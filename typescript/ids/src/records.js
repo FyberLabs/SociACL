@@ -1223,7 +1223,7 @@ function checkOwnerChainRotate(r, currentKey, ctx, history) {
   const t = time(r.issuedAt, ctx.now, skew); if (!t.ok) return t;
   if (r.prevKey !== currentKey || r.nextKey === currentKey) return fail('bad-sequence');
   if (hasNextEpub(r) && (r.nextEpub === r.nextKey || r.nextEpub === r.prevKey)) return fail('bad-sequence');
-  if (!keyVerify(r.nextKey, r.nextSig, bytes(r))) return fail('bad-signature');
+  if (!keyVerify(r.prevKey, r.nextSig, bytes(r))) return fail('bad-signature');
   if (history.some(h => h.nextKey === r.nextKey)) return fail('bad-sequence');
   return ok(r);
 }
@@ -1240,34 +1240,45 @@ export function resolveOwnerChain(genesis, rotations, ctx) {
   if (!bounded.ok) return { ...bounded, diagnostics };
   if (!integer(ctx.now)) return { ...fail('missing-history'), diagnostics };
   const g = parsePrincipalId(genesis); if (!g.ok) return { ...g, diagnostics };
+  if (!rotationsList.value.length) {
+    return { ...ok({ currentKey: g.value, currentEpub: null, bindingEpub: null, rotations: [] }), diagnostics };
+  }
   /** @type {Map<number, {r:Rotate,index:number}[]>} */ const groups = new Map();
+  let admitted = 0;
   for (const [index, raw] of rotations.entries()) {
     const p = rotationCandidate(raw);
-    const reason = !p.ok ? p.reason : p.value.kind !== 'rotate' || p.value.principal !== genesis ? 'bad-record' : p.value.issuedAt > ctx.now ? 'future-record' : null;
+    const reason = !p.ok ? p.reason : p.value.kind !== 'rotate' || p.value.principal !== g.value ? 'bad-record' : p.value.issuedAt > ctx.now ? 'future-record' : null;
     if (reason) { diagnostics.push({ source: 'rotation', index, reason }); continue; }
+    admitted++;
     const r = /** @type {Rotate} */ (/** @type {{ok:true,value:IdentityRecord}} */ (p).value);
     const list = groups.get(r.seq) ?? []; list.push({ r, index }); groups.set(r.seq, list);
   }
+  if (!admitted) return { ...fail('bad-record'), diagnostics };
+  const maxSeq = Math.max(...groups.keys());
   /** @type {Rotate[]} */ const history = [];
-  let current = genesis, currentEpub = /** @type {PrincipalId|null} */ (null), seq = 1, lastTime = -1;
-  for (const [n, group] of [...groups].sort((a, b) => a[0] - b[0])) {
+  let current = g.value, currentEpub = /** @type {PrincipalId|null} */ (null), lastTime = -1;
+  for (let expected = 1; expected <= maxSeq; expected++) {
+    const group = groups.get(expected);
+    if (!group) return { ...fail('bad-sequence'), diagnostics };
     /** @type {Map<string, Rotate>} */ const valid = new Map();
+    /** @type {import('./types.js').Reason | null} */ let fatal = null;
     for (const { r: raw, index } of group) {
-      let result = n !== seq || raw.issuedAt <= lastTime || raw.nextKey === genesis ? fail('bad-sequence')
-        : checkOwnerChainRotate(raw, current, ctx, history);
-      const id = hex(sha256(bytes(raw)));
-      if (!result.ok) { diagnostics.push({ source: 'rotation', index, reason: result.reason }); continue; }
-      valid.set(id, result.value);
+      const seqFail = raw.issuedAt <= lastTime || raw.nextKey === g.value;
+      const result = seqFail ? fail('bad-sequence') : checkOwnerChainRotate(raw, current, ctx, history);
+      if (!result.ok) {
+        diagnostics.push({ source: 'rotation', index, reason: result.reason });
+        if (!fatal) fatal = result.reason;
+        continue;
+      }
+      valid.set(hex(sha256(bytes(raw))), result.value);
     }
     if (valid.size > 1) return { ...fail('rotation-fork'), diagnostics };
     const next = [...valid.values()][0];
-    if (next) {
-      current = next.nextKey;
-      currentEpub = hasNextEpub(next) ? next.nextEpub : null;
-      lastTime = next.issuedAt;
-      history.push(next);
-      seq++;
-    }
+    if (!next) return { ...fail(fatal ?? 'bad-signature'), diagnostics };
+    current = next.nextKey;
+    currentEpub = hasNextEpub(next) ? next.nextEpub : null;
+    lastTime = next.issuedAt;
+    history.push(next);
   }
   return { ...ok({ currentKey: current, currentEpub, bindingEpub: null, rotations: history }), diagnostics };
 }
@@ -1289,4 +1300,13 @@ export function verifyOwnerSignOff(principal, rotations, ctx, bytes, sig, issued
   return ok(Object.freeze({ key: state.key, mode: /** @type {const} */ ('owner-chain') }));
 }
 
-export { resolveStoreAccount } from './store-write.js';
+/** Resolve the adapter-supplied history before recording a store head.
+ * @param {PrincipalId} principal @param {readonly unknown[]} rotations
+ * @param {ResolutionContext} context @param {Diagnostic[]} diagnostics
+ * @returns {import('./types.js').StoreWriteAccount} */
+export function resolveStoreAccount(principal, rotations, context, diagnostics) {
+  const resolved = resolveCurrentKey(principal, rotations, context);
+  for (const diagnostic of resolved.diagnostics) diagnostics.push(diagnostic);
+  if (!resolved.ok) throw new Error('store-rejected');
+  return resolved.value;
+}

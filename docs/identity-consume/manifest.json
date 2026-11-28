@@ -6,13 +6,12 @@
     "docs/first-contact.d.ts": "8383fae5eb1cac6b454ae3555c00abf0913e7934c300a4b4bd6a98a01ddd3824",
     "docs/identity-consume/agent-delegation.d.ts": "bed2b6f2749685037372fbd9df5e22498053249b64e101883fca044a26063b5f",
     "docs/identity-consume/ids.d.ts": "303db2a8e551483ed98430106e3868c4b448ef668cf89d48062e752e8a070dba",
-    "docs/identity-consume/index.d.ts": "0ec6c8d2ede2b7dd50a15d261f9cb7cc46acf67f9c38c134f7b4455d570c631e",
+    "docs/identity-consume/index.d.ts": "1eecfa39f3f2bb513fb9a21f74801922e473cd5e65564f2383fba6d7d5186d60",
     "docs/identity-consume/json.d.ts": "75cfd87ea3642d505228ae228eef7edf38dc5f729b5fded383d940a9a0a19f85",
     "docs/identity-consume/keyring.d.ts": "65623f7d684f8f8a34923721b162a6eb0aa13bf92b5d97ddb09dad6dfeeb4e44",
     "docs/identity-consume/owner-chain.d.ts": "ccb6bba76afe3366043bfd59dc7fba53139d2c45f6eb1d18e0c22fb40fe25fcd",
     "docs/identity-consume/reader-wrap.d.ts": "566facf33dbbfa61b2b3902fdbf959e40f383b76b9f7b36bc4d0364ba1dc656d",
-    "docs/identity-consume/records.d.ts": "015e204915853a33a621d15a10a8dda969468e5fd5808f3c92ccf881af230126",
-    "docs/identity-consume/store-write.d.ts": "3cee4f865cc63a5ecadf1f16b1e5b644db1375fb1d63b809f754647c83eb49af",
+    "docs/identity-consume/records.d.ts": "fa36880ac6ba86076083300be6e785eda633f4658564ef1185195105a8f01eec",
     "docs/identity-consume/types.d.ts": "a9d16d52381de2500e91d2f4d1e3bd03d181cb13d33dd58c3a19715d795a8704",
     "docs/identity-consume/util.d.ts": "c3d7454af8db7faed2e281e268d96c4ee8a8291049d660ac18cdf58b47cd3448",
     "docs/identity-consume/witness-checkpoint.d.ts": "e9ed1334f014be74b4c8391e3fa933fe253ff3e76e6f8b768df5d20d924d225f",
@@ -49,7 +48,6 @@
     "vectors/mesh/v2/group.json": "4cd5be28ad99f840646d0c001786d59f12dc86dbdea7ffd40873a63b258a83f2",
     "vectors/mesh/v2/post.json": "207ee510b4008db9c4c29337b6354aa6db1d67ba3501ae6d64815edd3f10f946",
     "vectors/mesh/v2/request.json": "fd991e94c452dd869f9bfaa3ab68c23e1a6795684abc5b6246d3e8381a16fdcc",
-    "vectors/mesh/v2/see.json": "3341d75e369e74fdb76a73781298a8739e490f1f11364883de72dc4b3af314d0",
-    "vectors/store-write/v1.json": "ce157d1218c6f41c4947b18a41b8254321db67e8e32d25fd9714f9b8e28fdd00"
+    "vectors/mesh/v2/see.json": "3341d75e369e74fdb76a73781298a8739e490f1f11364883de72dc4b3af314d0"
   }
 }

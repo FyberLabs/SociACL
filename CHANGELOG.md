@@ -333,14 +333,11 @@ The release tag is `ids-v0.11.2`.
 
 - `resolveOwnerChain` and `verifyOwnerSignOff` expose owner-chain rotation and
   owner sign-off for consume. Resolution walks only linked `prevKey`→`nextKey`
-  transitions that verify under `nextSig`. No Panopticon attestation, wallet
-  authorizer, OIDC authorizer, SIWE, or genesis-epub witness participates in
-  owner-chain mode. `verifyOwnerSignOff` checks the signing key active strictly
-  before `issuedAt` in that chain. No acl attestation or site witness is used.
-- `storeWriteMessage`, `signStoreWrite`, `verifyStoreWrite`, `HeadFloor`, and
-  `resolveStoreAccount` are re-exported from `sociacl-ids` for the recovery and
-  wrap-store owner sign-off path (`sociacl-store-write-v1`). Vectors:
-  `vectors/store-write/v1.json`.
+  transitions whose `nextSig` verifies under `prevKey`. No Panopticon
+  attestation, wallet authorizer, OIDC authorizer, SIWE, or genesis-epub witness
+  participates in owner-chain mode. `verifyOwnerSignOff` checks the signing key
+  active strictly before `issuedAt` in that chain. No acl attestation or site
+  witness is used.
 
 ## sociacl-ids 0.10.0 — unreleased
 
