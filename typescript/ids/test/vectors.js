@@ -35,7 +35,8 @@ function runOwnerChain(f, c) {
       result = ids.ownerSignOffBytes(genesis, input.purpose, unhex(input.payload));
       return result.ok ? { ok: true, value: hex(result.value) } : result;
     case 'signoff':
-      return ids.verifyOwnerSignOff(genesis, rotations, ctx, input.purpose, unhex(input.payload), input.sig);
+      result = ids.verifyOwnerSignOff(genesis, rotations, ctx, input.purpose, unhex(input.payload), input.sig);
+      break;
     case 'object':
       result = ids.verifyOwnerObjectRecord(input, rotations, ctx);
       break;
@@ -48,7 +49,7 @@ function runOwnerChain(f, c) {
     default:
       throw Error('unknown owner-chain operation: ' + c.operation);
   }
-  if (!result.ok) return result;
+  if (!result.ok) return { ok: false, reason: result.reason };
   const { key, mode } = result.value;
   return { ok: true, value: { key, mode } };
 }
