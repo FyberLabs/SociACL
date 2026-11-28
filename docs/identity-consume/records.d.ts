@@ -224,19 +224,61 @@ export function verifyObjectRecord(row: unknown, rotations: readonly unknown[], 
     record: import("./types.js").ObjectRecord;
     bytes: Uint8Array;
 }>;
-/** Resolve the published owner signing chain. Witnessed rotations and genesis-epub
- * bindings are not consulted; only a linked `prevKey`→`nextKey` path with `nextSig`.
- * @param {PrincipalId} genesis @param {readonly unknown[]} rotations @param {ResolutionContext} ctx
- * @returns {Resolution<ResolvedAccount>} */
-export function resolveOwnerChain(genesis: PrincipalId, rotations: readonly unknown[], ctx: ResolutionContext): Resolution<ResolvedAccount>;
-/** Owner sign-off at `issuedAt` using the owner-chain key active strictly before that instant.
- * No Panopticon or acl attestation. Site witnesses are not consulted.
- * @param {PrincipalId} principal @param {readonly unknown[]} rotations @param {ResolutionContext} ctx
- * @param {Uint8Array} bytes @param {string} sig @param {number} issuedAt @returns {Result<SignedAt>} */
-export function verifyOwnerSignOff(principal: PrincipalId, rotations: readonly unknown[], ctx: ResolutionContext, bytes: Uint8Array, sig: string, issuedAt: number): Result<SignedAt>;
+/** Owner-chain object row. Signs `sociacl-owner-signoff-v1` over the object row bytes.
+ * @param {unknown} row @param {readonly unknown[]} rotations @param {OwnerChainContext} ctx */
+export function verifyOwnerObjectRecord(row: unknown, rotations: readonly unknown[], ctx: OwnerChainContext): Result<Readonly<{
+    record: Readonly<{
+        object: import("./types.js").ObjectId;
+        owner: PrincipalId;
+        issuedAt: number;
+        sig: string;
+    }>;
+    bytes: Uint8Array<ArrayBufferLike>;
+    key: PrincipalId;
+    mode: import("./types.js").SignedAtMode;
+}>>;
+/** Owner-chain see grant. @param {unknown} row @param {readonly unknown[]} rotations @param {OwnerChainContext} ctx */
+export function verifyOwnerSeeGrant(row: unknown, rotations: readonly unknown[], ctx: OwnerChainContext): Result<Readonly<{
+    grant: Readonly<{
+        owner: PrincipalId;
+        object: import("./types.js").ObjectId;
+        accessor: PrincipalId;
+        stated: 0 | 1;
+        from: number;
+        until: number;
+        hamState: number;
+        issuedAt: number;
+        sig: string;
+        attest?: string;
+    }>;
+    bytes: Uint8Array<ArrayBufferLike>;
+    key: PrincipalId;
+    mode: import("./types.js").SignedAtMode;
+}>>;
+/** Owner-chain post grant. @param {unknown} row @param {readonly unknown[]} rotations @param {OwnerChainContext} ctx */
+export function verifyOwnerPostGrant(row: unknown, rotations: readonly unknown[], ctx: OwnerChainContext): Result<Readonly<{
+    grant: Readonly<{
+        owner: PrincipalId;
+        object: import("./types.js").ObjectId;
+        accessor: PrincipalId;
+        stated: 0 | 1;
+        from: number;
+        until: number;
+        hamState: number;
+        issuedAt: number;
+        sig: string;
+        attest?: string;
+    }>;
+    bytes: Uint8Array<ArrayBufferLike>;
+    key: PrincipalId;
+    mode: import("./types.js").SignedAtMode;
+}>>;
 /** Resolve the adapter-supplied history before recording a store head.
- * @param {PrincipalId} principal @param {readonly unknown[]} rotations
- * @param {ResolutionContext} context @param {Diagnostic[]} diagnostics
+ * The adapter authenticates the snapshot and checks its completeness and freshness.
+ * @param {PrincipalId} principal
+ * @param {readonly unknown[]} rotations
+ * @param {ResolutionContext} context
+ * @param {Diagnostic[]} diagnostics
  * @returns {import('./types.js').StoreWriteAccount} */
 export function resolveStoreAccount(principal: PrincipalId, rotations: readonly unknown[], context: ResolutionContext, diagnostics: Diagnostic[]): import("./types.js").StoreWriteAccount;
 /** Each resolution list, link map, and revocation list stops at this length. Longer input is `too-long` and is not truncated. */
@@ -265,4 +307,6 @@ import type { Eip55 } from './types.js';
 import type { AclAttestation } from './types.js';
 import type { SeeGrant } from './types.js';
 import type { SignedAt } from './types.js';
+import type { OwnerChainContext } from './types.js';
 import type { Diagnostic } from './types.js';
+export { OWNER_ROTATE_DOMAIN, OWNER_SIGNOFF_DOMAIN, OWNER_CHAIN_GENESIS_PREV_ID, MAX_OWNER_CHAIN_INPUT, ownerRotateBytes, ownerRotateId, ownerSignOffBytes, parseOwnerRotate, ownerKeyVerify, resolveOwnerChain, verifyOwnerSignOff } from "./owner-chain-core.js";

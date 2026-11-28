@@ -327,17 +327,28 @@
 - The recovery plaintext cap does not grow with the salt. `RECOVERY_ENVELOPE_MAX`
   is 262205. The pre-parse ceiling `RECOVERY_ABSOLUTE_MAX` is 262269.
 
+## sociacl-ids 0.11.3 — unreleased
+
+The release tag is `ids-v0.11.3`.
+
+- Owner-chain rotation uses kind `owner-rotate` and domain
+  `sociacl-owner-rotate-v1`: `prevId`, dual signatures (`prevSig` from the prior
+  key, `nextSig` proof-of-possession from the successor), low-S only, no
+  authorizer or attest fields. Lists mixing witnessed `rotate` and `owner-rotate`
+  fail `mixed-mode`.
+- `verifyOwnerSignOff` signs `sociacl-owner-signoff-v1` (domain, principal,
+  purpose, payload digest). Only the resolved current key is accepted;
+  signatures under retired keys return `retired-key`.
+- `verifyOwnerObjectRecord`, `verifyOwnerSeeGrant`, and `verifyOwnerPostGrant`
+  delegate to the same sign-off path for thin #749 callers.
+- `OwnerChainContext` drops unused witness/history requirements for owner-chain
+  resolution.
+
 ## sociacl-ids 0.11.2 — unreleased
 
 The release tag is `ids-v0.11.2`.
 
-- `resolveOwnerChain` and `verifyOwnerSignOff` expose owner-chain rotation and
-  owner sign-off for consume. Resolution walks only linked `prevKey`→`nextKey`
-  transitions whose `nextSig` verifies under `prevKey`. No Panopticon
-  attestation, wallet authorizer, OIDC authorizer, SIWE, or genesis-epub witness
-  participates in owner-chain mode. `verifyOwnerSignOff` checks the signing key
-  active strictly before `issuedAt` in that chain. No acl attestation or site
-  witness is used.
+- Superseded by 0.11.3 for owner-chain wire format and sign-off semantics.
 
 ## sociacl-ids 0.10.0 — unreleased
 

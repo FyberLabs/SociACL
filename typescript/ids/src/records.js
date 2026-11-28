@@ -6,7 +6,13 @@ import { keccak_256 } from '@noble/hashes/sha3.js';
 import { ok, fail, text, data, integer, b64, unb64, hex, unhex, utf8, lp } from './util.js';
 import { parsePrincipalId, parseObjectId, objectPrincipal, parseEip55, parseOidcCredential, checksum } from './ids.js';
 import { uniqueJson } from './json.js';
-/** @import {PrincipalId, Eip55, Result, WalletLink, OidcLink, Rotate, Revoke, GenesisEpub, IdentityRecord, UnsignedRecord, Jwks, Siwe, ResolutionContext, SiwePolicy, HistoryResolver, KeyState, Diagnostic, Resolution, ResolvedAccount, SignedAt, AclAttestation, SeeGrant} from './types.js' */
+import { verifyOwnerSignOff } from './owner-chain-core.js';
+export {
+  OWNER_ROTATE_DOMAIN, OWNER_SIGNOFF_DOMAIN, OWNER_CHAIN_GENESIS_PREV_ID, MAX_OWNER_CHAIN_INPUT,
+  ownerRotateBytes, ownerRotateId, ownerSignOffBytes, parseOwnerRotate, ownerKeyVerify,
+  resolveOwnerChain,
+} from './owner-chain-core.js';
+/** @import {PrincipalId, Eip55, Result, WalletLink, OidcLink, Rotate, Revoke, GenesisEpub, IdentityRecord, UnsignedRecord, Jwks, Siwe, ResolutionContext, SiwePolicy, HistoryResolver, KeyState, Diagnostic, Resolution, ResolvedAccount, SignedAt, AclAttestation, SeeGrant, OwnerChainContext} from './types.js' */
 
 /** @param {Record<string, unknown>} r @param {string[]} keys */
 const only = (r, keys) => Object.keys(r).every(k => keys.includes(k));
@@ -1215,94 +1221,45 @@ export function verifyObjectRecord(row, rotations, ctx) {
   return ok(Object.freeze({ ...signed.value, record: parsed.value.record, bytes: parsed.value.bytes }));
 }
 
-/** Owner-chain rotation: `nextSig` only. No site witness, link authorizer, or attestation.
- * @param {import('./types.js').Rotate} r @param {PrincipalId} currentKey @param {ResolutionContext} ctx
- * @param {readonly import('./types.js').Rotate[]} history @returns {Result<import('./types.js').Rotate>} */
-function checkOwnerChainRotate(r, currentKey, ctx, history) {
+export { verifyOwnerSignOff } from './owner-chain-core.js';
+
+/** Owner-chain object row. Signs `sociacl-owner-signoff-v1` over the object row bytes.
+ * @param {unknown} row @param {readonly unknown[]} rotations @param {OwnerChainContext} ctx */
+export function verifyOwnerObjectRecord(row, rotations, ctx) {
+  const parsed = parseObjectRecord(row); if (!parsed.ok) return parsed;
   const skew = ctx.policy?.clockSkewSeconds ?? 0;
-  const t = time(r.issuedAt, ctx.now, skew); if (!t.ok) return t;
-  if (r.prevKey !== currentKey || r.nextKey === currentKey) return fail('bad-sequence');
-  if (hasNextEpub(r) && (r.nextEpub === r.nextKey || r.nextEpub === r.prevKey)) return fail('bad-sequence');
-  if (!keyVerify(r.prevKey, r.nextSig, bytes(r))) return fail('bad-signature');
-  if (history.some(h => h.nextKey === r.nextKey)) return fail('bad-sequence');
-  return ok(r);
+  const when = time(parsed.value.record.issuedAt, ctx.now, skew); if (!when.ok) return when;
+  const signed = verifyOwnerSignOff(parsed.value.record.owner, rotations, ctx, OBJECT_DOMAIN, parsed.value.bytes, parsed.value.record.sig);
+  if (!signed.ok) return signed;
+  return ok(Object.freeze({ ...signed.value, record: parsed.value.record, bytes: parsed.value.bytes }));
 }
 
-/** Resolve the published owner signing chain. Witnessed rotations and genesis-epub
- * bindings are not consulted; only a linked `prevKey`→`nextKey` path with `nextSig`.
- * @param {PrincipalId} genesis @param {readonly unknown[]} rotations @param {ResolutionContext} ctx
- * @returns {Resolution<ResolvedAccount>} */
-export function resolveOwnerChain(genesis, rotations, ctx) {
-  /** @type {Diagnostic[]} */ const diagnostics = [];
-  const rotationsList = boundedList(rotations);
-  if (!rotationsList.ok) return { ...rotationsList, diagnostics };
-  const bounded = boundedContext(ctx);
-  if (!bounded.ok) return { ...bounded, diagnostics };
-  if (!integer(ctx.now)) return { ...fail('missing-history'), diagnostics };
-  const g = parsePrincipalId(genesis); if (!g.ok) return { ...g, diagnostics };
-  if (!rotationsList.value.length) {
-    return { ...ok({ currentKey: g.value, currentEpub: null, bindingEpub: null, rotations: [] }), diagnostics };
-  }
-  /** @type {Map<number, {r:Rotate,index:number}[]>} */ const groups = new Map();
-  let admitted = 0;
-  for (const [index, raw] of rotations.entries()) {
-    const p = rotationCandidate(raw);
-    const reason = !p.ok ? p.reason : p.value.kind !== 'rotate' || p.value.principal !== g.value ? 'bad-record' : p.value.issuedAt > ctx.now ? 'future-record' : null;
-    if (reason) { diagnostics.push({ source: 'rotation', index, reason }); continue; }
-    admitted++;
-    const r = /** @type {Rotate} */ (/** @type {{ok:true,value:IdentityRecord}} */ (p).value);
-    const list = groups.get(r.seq) ?? []; list.push({ r, index }); groups.set(r.seq, list);
-  }
-  if (!admitted) return { ...fail('bad-record'), diagnostics };
-  const maxSeq = Math.max(...groups.keys());
-  /** @type {Rotate[]} */ const history = [];
-  let current = g.value, currentEpub = /** @type {PrincipalId|null} */ (null), lastTime = -1;
-  for (let expected = 1; expected <= maxSeq; expected++) {
-    const group = groups.get(expected);
-    if (!group) return { ...fail('bad-sequence'), diagnostics };
-    /** @type {Map<string, Rotate>} */ const valid = new Map();
-    /** @type {import('./types.js').Reason | null} */ let fatal = null;
-    for (const { r: raw, index } of group) {
-      const seqFail = raw.issuedAt <= lastTime || raw.nextKey === g.value;
-      const result = seqFail ? fail('bad-sequence') : checkOwnerChainRotate(raw, current, ctx, history);
-      if (!result.ok) {
-        diagnostics.push({ source: 'rotation', index, reason: result.reason });
-        if (!fatal) fatal = result.reason;
-        continue;
-      }
-      valid.set(hex(sha256(bytes(raw))), result.value);
-    }
-    if (valid.size > 1) return { ...fail('rotation-fork'), diagnostics };
-    const next = [...valid.values()][0];
-    if (!next) return { ...fail(fatal ?? 'bad-signature'), diagnostics };
-    current = next.nextKey;
-    currentEpub = hasNextEpub(next) ? next.nextEpub : null;
-    lastTime = next.issuedAt;
-    history.push(next);
-  }
-  return { ...ok({ currentKey: current, currentEpub, bindingEpub: null, rotations: history }), diagnostics };
+/** Owner-chain see grant. @param {unknown} row @param {readonly unknown[]} rotations @param {OwnerChainContext} ctx */
+export function verifyOwnerSeeGrant(row, rotations, ctx) {
+  const parsed = parseSeeGrant(row); if (!parsed.ok) return parsed;
+  const skew = ctx.policy?.clockSkewSeconds ?? 0;
+  const when = time(parsed.value.grant.issuedAt, ctx.now, skew); if (!when.ok) return when;
+  const signed = verifyOwnerSignOff(parsed.value.grant.owner, rotations, ctx, SEE_DOMAIN, parsed.value.bytes, parsed.value.grant.sig);
+  if (!signed.ok) return signed;
+  return ok(Object.freeze({ ...signed.value, grant: parsed.value.grant, bytes: parsed.value.bytes }));
 }
 
-/** Owner sign-off at `issuedAt` using the owner-chain key active strictly before that instant.
- * No Panopticon or acl attestation. Site witnesses are not consulted.
- * @param {PrincipalId} principal @param {readonly unknown[]} rotations @param {ResolutionContext} ctx
- * @param {Uint8Array} bytes @param {string} sig @param {number} issuedAt @returns {Result<SignedAt>} */
-export function verifyOwnerSignOff(principal, rotations, ctx, bytes, sig, issuedAt) {
-  const p = parsePrincipalId(principal); if (!p.ok) return p;
-  const account = resolveOwnerChain(p.value, rotations, ctx);
-  if (!account.ok) return account;
-  if (!integer(issuedAt)) return fail('bad-record');
+/** Owner-chain post grant. @param {unknown} row @param {readonly unknown[]} rotations @param {OwnerChainContext} ctx */
+export function verifyOwnerPostGrant(row, rotations, ctx) {
+  const parsed = parsePostGrant(row); if (!parsed.ok) return parsed;
   const skew = ctx.policy?.clockSkewSeconds ?? 0;
-  const when = time(issuedAt, ctx.now, skew); if (!when.ok) return when;
-  const state = historyState(p.value, account.value.rotations, issuedAt, ctx.now);
-  const s = text(sig, 128);
-  if (!(bytes instanceof Uint8Array) || !s.ok || !keyVerify(state.key, s.value, bytes)) return fail('bad-signature');
-  return ok(Object.freeze({ key: state.key, mode: /** @type {const} */ ('owner-chain') }));
+  const when = time(parsed.value.grant.issuedAt, ctx.now, skew); if (!when.ok) return when;
+  const signed = verifyOwnerSignOff(parsed.value.grant.owner, rotations, ctx, POST_DOMAIN, parsed.value.bytes, parsed.value.grant.sig);
+  if (!signed.ok) return signed;
+  return ok(Object.freeze({ ...signed.value, grant: parsed.value.grant, bytes: parsed.value.bytes }));
 }
 
 /** Resolve the adapter-supplied history before recording a store head.
- * @param {PrincipalId} principal @param {readonly unknown[]} rotations
- * @param {ResolutionContext} context @param {Diagnostic[]} diagnostics
+ * The adapter authenticates the snapshot and checks its completeness and freshness.
+ * @param {PrincipalId} principal
+ * @param {readonly unknown[]} rotations
+ * @param {ResolutionContext} context
+ * @param {Diagnostic[]} diagnostics
  * @returns {import('./types.js').StoreWriteAccount} */
 export function resolveStoreAccount(principal, rotations, context, diagnostics) {
   const resolved = resolveCurrentKey(principal, rotations, context);

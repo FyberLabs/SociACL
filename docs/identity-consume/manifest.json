@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "contract": "sociacl-identity-consume-v1",
-  "packageVersion": "0.11.2",
+  "packageVersion": "0.11.3",
   "sha256": {
     "docs/first-contact.d.ts": "8383fae5eb1cac6b454ae3555c00abf0913e7934c300a4b4bd6a98a01ddd3824",
     "docs/identity-consume/agent-delegation.d.ts": "bed2b6f2749685037372fbd9df5e22498053249b64e101883fca044a26063b5f",
@@ -9,10 +9,10 @@
     "docs/identity-consume/index.d.ts": "1eecfa39f3f2bb513fb9a21f74801922e473cd5e65564f2383fba6d7d5186d60",
     "docs/identity-consume/json.d.ts": "75cfd87ea3642d505228ae228eef7edf38dc5f729b5fded383d940a9a0a19f85",
     "docs/identity-consume/keyring.d.ts": "65623f7d684f8f8a34923721b162a6eb0aa13bf92b5d97ddb09dad6dfeeb4e44",
-    "docs/identity-consume/owner-chain.d.ts": "ccb6bba76afe3366043bfd59dc7fba53139d2c45f6eb1d18e0c22fb40fe25fcd",
+    "docs/identity-consume/owner-chain.d.ts": "fde72e3ff70ca9686e69953e9ca47c919a769d3321a0627a489342ef73091ebc",
     "docs/identity-consume/reader-wrap.d.ts": "566facf33dbbfa61b2b3902fdbf959e40f383b76b9f7b36bc4d0364ba1dc656d",
-    "docs/identity-consume/records.d.ts": "fa36880ac6ba86076083300be6e785eda633f4658564ef1185195105a8f01eec",
-    "docs/identity-consume/types.d.ts": "a9d16d52381de2500e91d2f4d1e3bd03d181cb13d33dd58c3a19715d795a8704",
+    "docs/identity-consume/records.d.ts": "b3aafec59ba30a167d38f54ee77b9c0c43575c7528c018782544fb1ea22edbb5",
+    "docs/identity-consume/types.d.ts": "933cab2e087e0090ef362d608bf629cc3c952ff2da7b944a464900da95fcc81c",
     "docs/identity-consume/util.d.ts": "c3d7454af8db7faed2e281e268d96c4ee8a8291049d660ac18cdf58b47cd3448",
     "docs/identity-consume/witness-checkpoint.d.ts": "e9ed1334f014be74b4c8391e3fa933fe253ff3e76e6f8b768df5d20d924d225f",
     "docs/identity-consume/witness-policy.d.ts": "2c86c87c173cd136dcc1f38cefa90c0f114c1a9e89619dee68041a915b8ad115",
