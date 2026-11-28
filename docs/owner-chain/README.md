@@ -1,62 +1,58 @@
 # Owner-chain rotation and sign-off
 
-Rust and TypeScript expose owner-chain APIs from `sociacl-ids`. Both run
-the [shared owner-chain vectors](../../vectors/ids/owner-chain.json) in CI.
+Rust and TypeScript expose owner-chain APIs from `sociacl-ids`. Both CI suites
+read the same wire fixtures. [Owner-chain vectors](../../vectors/ids/owner-chain.json)
 
-## `owner-rotate` records (`sociacl-owner-rotate-v1`)
+## `owner-rotate` records
 
-Owner-chain mode uses kind `owner-rotate`, not witnessed `rotate`. Each record
-includes `prevId` (genesis uses 64 hex zeros; later steps hash the previous
-record's signing bytes), `prevSig` (prior key authority), and `nextSig` (proof
-that the successor key is held). Low-S signatures only. Records that still look
-like witnessed `rotate`, or any list mixing `rotate` with `owner-rotate` for one
-principal, fail closed with `mixed-mode`.
+Each rotation signs `sociacl-owner-rotate-v1` bytes with both the prior key
+(`prevSig`) and the successor key (`nextSig`). Both signatures must be low-S.
+The genesis predecessor ID is 64 hex zeros. Every later `prevId` is the
+SHA-256 of the previous rotation's signing bytes.
 
-Resolution walks complete `seq` 1…N. Gaps, forks, junk, or any parsed row that
-fails verification fail the whole list (no silent drop beside a valid copy).
-Identical verified copies at one sequence collapse; distinct ids at one sequence
-fork. Optional `ctx.minSeq` / `ctx.headId` pin completeness against withheld
-suffixes. A trusted floor must come from the caller. An empty list has sequence zero
-and the all-zero head ID, so it succeeds only if it meets both supplied floors.
+Resolution requires every sequence from 1 through the head. Gaps, forks,
+malformed rows, and failed signatures reject the entire list. Verified
+copies with the same ID count as one rotation. Distinct IDs at one sequence
+return `rotation-fork`. A witnessed `rotate` row returns `mixed-mode` in
+owner-chain resolution.
 
-## Owner sign-off (`sociacl-owner-signoff-v1`)
+Callers can supply a trusted minimum sequence and expected head ID to detect
+withheld history. An empty list has sequence zero and the all-zero head ID.
+Both supplied floors apply to it.
 
-`verifyOwnerSignOff` builds structured bytes: domain, principal, purpose (row
-domain such as `sociacl-see-grant-v2`), and `sha256(payload)` over the row's
-canonical signing bytes. The caller passes purpose and payload bytes, not an ad
-hoc message. Only the **resolved current** owner key verifies; a valid signature
-under an earlier key in the chain returns `retired-key`.
+## `sociacl-owner-signoff-v1`
 
-Typed verifiers reuse the canonical row parsers: `verifyOwnerObjectRecord`, `verifyOwnerSeeGrant`,
-`verifyOwnerPostGrant`.
+Sign-off bytes bind the stable principal, purpose, and SHA-256 of the
+canonical payload. Verification accepts the resolved current key, and a
+valid signature from an earlier key returns `retired-key`. The generic
+verifiers reserve `sociacl-*` purposes, including case variants. The typed row
+verifiers use the canonical bytes and domain for each row.
 
 ## Rust
 
-Use `parse_json_input` for raw wire JSON and `resolve_owner_chain` with the
-stable genesis principal and an `OwnerChainContext`. The context exposes
-`now`, `clock_skew_seconds`, `min_seq`, and `head_id`.
-`check_owner_chain_floor` takes an already verified, ordered history.
+Use `parse_json_input` for raw wire JSON. Pass the genesis principal and
+an `OwnerChainContext` to `resolve_owner_chain`. The context exposes `now`,
+`clock_skew_seconds`, `min_seq`, and `head_id`. Use
+`check_owner_chain_floor` with an already verified, ordered history.
 
-`owner_rotate_bytes`, `owner_rotate_id`, and `owner_sign_off_bytes` construct
-the same wire values as their TypeScript counterparts. Verify with
-`verify_owner_sign_off`, `verify_owner_object_record`, `verify_owner_see_grant`,
-and `verify_owner_post_grant`. These return `OwnerSignedAtMode::OwnerChain`
-when the signature matches the resolved current key. Sign with
-`sign_with_keyring` to emit low-S signatures.
+Use `owner_rotate_bytes`, `owner_rotate_id`, and `owner_sign_off_bytes`
+to construct the wire values. Verify with `verify_owner_sign_off`,
+`verify_owner_object_record`, `verify_owner_see_grant`, and
+`verify_owner_post_grant`. A successful verification returns
+`OwnerSignedAtMode::OwnerChain`. `sign_with_keyring` emits low-S signatures.
 
-## TypeScript context
+## TypeScript
 
-`OwnerChainContext` is `{ now, policy?, minSeq?, headId? }`. No site witness,
-`history`, JWKS, or link maps are consulted.
+`resolveOwnerChain` takes an `OwnerChainContext` with `now`, optional
+`policy.clockSkewSeconds`, `minSeq`, and `headId`. Use `verifyOwnerSignOff`
+for application payloads and `verifyOwnerObjectRecord`, `verifyOwnerSeeGrant`,
+or `verifyOwnerPostGrant` for rows. `signWithKeyring` emits low-S signatures.
+Callers signing with WebCrypto can use `normalizeLowS`.
 
-Low-S only: `signWithKeyring` emits low-S; WebCrypto callers use `normalizeLowS`.
+## Mode selection
 
-One mode per account: witnessed APIs fail **`mixed-mode`** on any `owner-rotate`
-row (including case/whitespace kind variants). A stripped owner-only list looks
-like genesis to witnessed consumers.
-
-Generic `verifyOwnerSignOff` rejects `sociacl-*` purposes (case-folded); row
-domains go through `verifyOwnerObjectRecord`, `verifyOwnerSeeGrant`, or
-`verifyOwnerPostGrant`.
-
-Witnessed identity and store-write paths are otherwise unchanged.
+Choose one mode per account. Witnessed APIs return `mixed-mode` when a list
+contains an `owner-rotate` row, including kind case and whitespace variants.
+A caller that strips the owner rows presents what looks like genesis to a
+witnessed resolver. Select the owner-chain resolver and supply trusted floors
+when verifying an owner-chain account.
