@@ -276,9 +276,32 @@ test('verifyOwnerSignOff empty list with floor rejects genesis-key signature', (
   );
 });
 
-test('witnessed mixed-mode catches owner-rotate kind case and whitespace', () => {
-  const row = { ...chain[0], kind: ' Owner-Rotate ' };
-  assert.equal(ids.resolveCurrentKey(k1, [row], witnessedCtx).reason, 'mixed-mode');
+test('witnessed history rejects owner-rotate variants and nonprintable kinds', () => {
+  const junk = { kind: 'unknown' };
+  const baseline = ids.resolveCurrentKey(k1, [junk], witnessedCtx);
+  assert.equal(baseline.ok, true);
+  assert.deepEqual(baseline.diagnostics, [{ source: 'rotation', index: 0, reason: 'bad-record' }]);
+
+  for (const kind of [
+    ' Owner-Rotate ',
+    'owner\u200b-rotate',
+    'owner\u2011rotate',
+    '\uff4fwner-rotate',
+    'owner-rotate\0',
+    'unknown\u00e9',
+    'unknown\x7f',
+  ]) {
+    const row = { ...chain[0], kind };
+    const rotations = [junk, row];
+    assert.deepEqual(ids.resolveCurrentKey(k1, rotations, witnessedCtx), {
+      ok: false,
+      reason: 'mixed-mode',
+      diagnostics: [{ source: 'rotation', index: 1, reason: 'mixed-mode' }],
+    });
+    assert.equal(ids.checkRotationPublish({}, [], k1, rotations, witnessedCtx).reason, 'mixed-mode');
+    assert.equal(ids.checkRotationDraft({}, [], k1, rotations, witnessedCtx).reason, 'mixed-mode');
+    assert.equal(ids.parseOwnerRotate(row).reason, 'bad-record');
+  }
 });
 
 test('generic verifyOwnerSignOff rejects sociacl-* purposes reserved for row verifiers', () => {

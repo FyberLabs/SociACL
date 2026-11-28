@@ -671,16 +671,17 @@ export function checkRotationPublish(candidate, siblings, genesis, priorRecords,
   return publishTail(raw, siblings, chain.value.genesis, history, chain.value.bindingEpub, ctx, false);
 }
 /** @param {unknown} raw */
-function ownerRotateShape(raw) {
+function hasDisallowedWitnessedKind(raw) {
   const d = data(raw);
   if (!d.ok || typeof d.value.kind !== 'string') return false;
-  return d.value.kind.trim().toLowerCase() === 'owner-rotate';
+  const kind = d.value.kind;
+  return /[^\x20-\x7e]/.test(kind) || kind.trim().toLowerCase() === 'owner-rotate';
 }
-/** Witnessed history cannot share a rotation list with owner-chain records.
+/** Witnessed history refuses owner-chain kinds and kinds outside printable ASCII.
  * @param {readonly unknown[]} rotations @param {Diagnostic[]} diagnostics @returns {Result<true>} */
 function rejectOwnerRotateInWitnessedList(rotations, diagnostics) {
   for (const [index, raw] of rotations.entries()) {
-    if (ownerRotateShape(raw)) {
+    if (hasDisallowedWitnessedKind(raw)) {
       diagnostics.push({ source: 'rotation', index, reason: 'mixed-mode' });
       return fail('mixed-mode');
     }

@@ -3,7 +3,7 @@ use sociacl_ids::*;
 use std::collections::{BTreeMap, BTreeSet};
 
 #[test]
-fn witnessed_resolve_fails_mixed_mode_on_owner_rotate() {
+fn witnessed_history_rejects_owner_rotate_variants_and_nonprintable_kinds() {
     let genesis = parse_principal_id(
         "axfR8uEsQkf4vOblY6RA8ncDfYEt6zOg9KE5RdiYwpY.T-NC4v4af5uO5-tKfA-eFivOM1drMV7Oy7ZAaDe_UfU",
     )
@@ -28,18 +28,47 @@ fn witnessed_resolve_fails_mixed_mode_on_owner_rotate() {
         history: &history,
         genesis_epub_bindings: &[],
     };
-    let owner = json!({
-        "v": 1,
-        "kind": " owner-rotate ",
-        "principal": genesis.as_ref(),
-        "seq": 1,
-        "prevKey": genesis.as_ref(),
-        "nextKey": genesis.as_ref(),
-        "prevId": "0".repeat(64),
-        "issuedAt": 1_700_000_010_i64,
-        "prevSig": "AA",
-        "nextSig": "AA",
-    });
-    let out = resolve_current_key(&genesis, &[owner], &ctx);
-    assert!(matches!(out.result, Err(Reason::MixedMode)));
+    let junk = json!({ "kind": "unknown" });
+    let baseline = resolve_current_key(&genesis, std::slice::from_ref(&junk), &ctx);
+    assert!(baseline.result.is_ok());
+    assert_eq!(
+        baseline.diagnostics,
+        [Diagnostic {
+            source: "rotation".into(),
+            index: 0,
+            reason: Reason::BadRecord,
+        }]
+    );
+
+    let candidate = json!({});
+    for kind in [
+        " Owner-Rotate ",
+        "owner\u{200b}-rotate",
+        "owner\u{2011}rotate",
+        "\u{ff4f}wner-rotate",
+        "owner-rotate\0",
+        "unknown\u{00e9}",
+        "unknown\x7f",
+    ] {
+        let rotations = [junk.clone(), json!({ "kind": kind })];
+        let out = resolve_current_key(&genesis, &rotations, &ctx);
+        assert!(matches!(out.result, Err(Reason::MixedMode)), "{kind:?}");
+        assert_eq!(
+            out.diagnostics,
+            [Diagnostic {
+                source: "rotation".into(),
+                index: 1,
+                reason: Reason::MixedMode,
+            }],
+            "{kind:?}"
+        );
+        assert!(matches!(
+            check_rotation_publish(&candidate, &[], &genesis, &rotations, &ctx),
+            Err(Reason::MixedMode)
+        ));
+        assert!(matches!(
+            check_rotation_draft(&candidate, &[], &genesis, &rotations, &ctx),
+            Err(Reason::MixedMode)
+        ));
+    }
 }
