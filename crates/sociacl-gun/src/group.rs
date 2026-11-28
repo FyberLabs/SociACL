@@ -538,7 +538,7 @@ fn cancel_list(value: Option<&Value>) -> Result<Vec<String>, Reason> {
     if items.len() > MAX_GROUP_CANCEL_IDS {
         return Err(Reason::BadRecord);
     }
-    let mut ids = Vec::new();
+    let mut ids: Vec<String> = Vec::new();
     for item in items {
         let Some(text) = item.as_str() else {
             return Err(Reason::BadRecord);
