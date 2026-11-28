@@ -76,6 +76,7 @@ fn run_owner_chain(f: &Family, c: &Case, v: &Value) -> Result<Value, Reason> {
         now: data["now"].as_u64().unwrap(),
         clock_skew_seconds: data["policy"]["clockSkewSeconds"].as_u64().unwrap_or(0),
         min_seq: data["minSeq"].as_u64(),
+        head_seq: data["headSeq"].as_u64(),
         head_id: data["headId"].as_str(),
     };
     let genesis = parse_principal_id(string(&data["genesis"])?)?;
@@ -125,6 +126,29 @@ fn run_owner_chain(f: &Family, c: &Case, v: &Value) -> Result<Value, Reason> {
         "post" => {
             let r = verify_owner_post_grant(v, rotations, &ctx)?;
             SignedAt { key: r.key, mode: r.mode }
+        }
+        "advance-floor" => {
+            let stored = data.get("stored");
+            let floor = match stored {
+                None | Some(Value::Null) => None,
+                Some(v) => parse_owner_chain_floor(v)?,
+            };
+            return match advance_owner_chain_floor(
+                floor.as_ref(),
+                &genesis,
+                v.as_array().unwrap(),
+                &ctx,
+            ) {
+                Ok(Some(f)) => Ok(serde_json::json!({
+                    "floor": {
+                        "minSeq": f.min_seq,
+                        "headSeq": f.head_seq,
+                        "headId": f.head_id,
+                    }
+                })),
+                Ok(None) => Ok(serde_json::Value::Null),
+                Err(reason) => Err(reason),
+            };
         }
         operation => panic!("unknown owner-chain operation: {operation}"),
     };

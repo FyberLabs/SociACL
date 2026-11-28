@@ -26,6 +26,7 @@ use crate::{
 const MEMBER_DOMAIN: &str = "sociacl-membership-assent-v2";
 const OBJECT_SET_DOMAIN: &str = "sociacl-object-set-v2";
 const CANCEL_DOMAIN: &str = "sociacl-cancel-v2";
+const MAX_GROUP_CANCEL_IDS: usize = 64;
 const MAX_SAFE: u64 = 9_007_199_254_740_991;
 
 /// `same-group` or `named-circle`. The accessor does not pick a richer one.
@@ -534,7 +535,10 @@ fn cancel_list(value: Option<&Value>) -> Result<Vec<String>, Reason> {
     let Some(Value::Array(items)) = value else {
         return Err(Reason::BadRecord);
     };
-    let mut ids = Vec::new();
+    if items.len() > MAX_GROUP_CANCEL_IDS {
+        return Err(Reason::BadRecord);
+    }
+    let mut ids: Vec<String> = Vec::new();
     for item in items {
         let Some(text) = item.as_str() else {
             return Err(Reason::BadRecord);
@@ -546,15 +550,12 @@ fn cancel_list(value: Option<&Value>) -> Result<Vec<String>, Reason> {
         {
             return Err(Reason::BadRecord);
         }
-        if ids.iter().any(|id: &String| id == text) {
-            return Err(Reason::BadRecord);
+        if let Some(prev) = ids.last() {
+            if text <= prev.as_str() {
+                return Err(Reason::BadRecord);
+            }
         }
         ids.push(text.to_string());
-    }
-    let mut sorted = ids.clone();
-    sorted.sort();
-    if ids != sorted {
-        return Err(Reason::BadRecord);
     }
     Ok(ids)
 }
@@ -1480,5 +1481,29 @@ impl MeshSeeGraph {
             });
             hidden.is_none_or(|member| member.stated != 0 || member.ham_state < ham)
         })
+    }
+}
+
+#[cfg(test)]
+mod cancel_list_tests {
+    use super::*;
+    use serde_json::Value;
+
+    fn hex_ids(n: usize) -> Vec<Value> {
+        (0..n)
+            .map(|i| Value::String(format!("{:064x}", i + 1)))
+            .collect()
+    }
+
+    #[test]
+    fn cancel_list_accepts_64() {
+        let ids = hex_ids(64);
+        assert_eq!(cancel_list(Some(&Value::Array(ids))).unwrap().len(), 64);
+    }
+
+    #[test]
+    fn cancel_list_rejects_65() {
+        let ids = hex_ids(65);
+        assert_eq!(cancel_list(Some(&Value::Array(ids))), Err(Reason::BadRecord));
     }
 }

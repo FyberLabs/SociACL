@@ -327,7 +327,31 @@
 - The recovery plaintext cap does not grow with the salt. `RECOVERY_ENVELOPE_MAX`
   is 262205. The pre-parse ceiling `RECOVERY_ABSOLUTE_MAX` is 262269.
 
+## sociacl-ids 0.11.5 — unreleased
+
+The release tag is `ids-v0.11.5`.
+
+- **Breaking:** `OwnerChainContext` anchor floors (`headSeq` / `headId`);
+  `advanceOwnerChainFloor` / `advance_owner_chain_floor` resolve rotations
+  first and return `{ ok, value | reason }` / `Result<Option<_>>` (no throws on
+  `undefined`). Stored floor wire objects reject extra keys. Empty verified
+  history with a non-genesis stored floor fails.
+- Owner forum `cancels` / `prior` id lists capped at 64 with linear strictly
+  ascending validation (before signature checks).
+- Public forum row sign/verify (`signOwnerMembershipAssent`,
+  `verifyOwnerMembershipAssent`, object-set, cancel) and
+  `verifyOwnerCurrentKeyRowSignOff` for application payloads (rejects reserved
+  `sociacl-*` purposes); typed row verifiers use an internal row sign-off path.
+- `verifyOwnerObjectRecord`, `verifyOwnerSeeGrant`, and `verifyOwnerPostGrant`
+  accept optional `claimedWriterKey`.
+- Owner-chain forum parsers reject unsigned `attest` injection; cancel `rowSoul`
+  uses `parseSoul` bounds.
+- Shared owner-chain vectors add `headSeq` and `advance-floor` cases; docs note
+  persisting the `headId` anchor against same-length forks.
+
 ## sociacl-ids 0.11.4 — unreleased
+
+The release tag is `ids-v0.11.4`.
 
 - Rust resolves owner-chain rotations and verifies current-key sign-off for
   application payloads, object ownership, and see and post grants. Owner-chain

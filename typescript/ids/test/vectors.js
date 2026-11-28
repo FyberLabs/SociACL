@@ -47,6 +47,11 @@ function runOwnerChain(f, c) {
     case 'post':
       result = ids.verifyOwnerPostGrant(input, rotations, ctx);
       break;
+    case 'advance-floor': {
+      result = ids.advanceOwnerChainFloor(c.stored ?? null, genesis, input, ctx);
+      if (!result.ok) return { ok: false, reason: result.reason };
+      return { ok: true, value: result.value ? { floor: result.value } : null };
+    }
     default:
       throw Error('unknown owner-chain operation: ' + c.operation);
   }

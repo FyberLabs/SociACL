@@ -1,6 +1,6 @@
 {
   "name": "sociacl-ids",
-  "version": "0.11.4",
+  "version": "0.11.5",
   "private": false,
   "type": "module",
   "license": "MIT",
@@ -68,6 +68,10 @@
     "./group-reader-wrap": {
       "types": "./dist/group-reader-wrap.d.ts",
       "default": "./dist/group-reader-wrap.js"
+    },
+    "./owner-chain": {
+      "types": "./dist/owner-chain.d.ts",
+      "default": "./dist/owner-chain.js"
     },
     "./keyring": {
       "types": "./dist/keyring.d.ts",

@@ -44,8 +44,41 @@ pub struct OwnerChainContext<'a> {
     pub clock_skew_seconds: u64,
     /// Minimum accepted rotation sequence. Genesis is sequence zero.
     pub min_seq: Option<u64>,
-    /// Exact ID of the expected tip. Genesis is the all-zero ID.
+    /// Anchor owner-rotate sequence (0 = genesis; 1..n indexes verified history).
+    pub head_seq: Option<u64>,
+    /// Require a verified rotation with this id at `head_seq`.
     pub head_id: Option<&'a str>,
+}
+
+/// Persisted owner-chain floor after a verified history update.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct OwnerChainFloor {
+    pub min_seq: u64,
+    pub head_seq: u64,
+    pub head_id: String,
+}
+
+const STORED_FLOOR_FIELDS: &[&str] = &["minSeq", "headSeq", "headId"];
+
+/// Parse a persisted floor snapshot; rejects unknown JSON keys.
+pub fn parse_owner_chain_floor(value: &Value) -> Result<Option<OwnerChainFloor>, Reason> {
+    if value.is_null() {
+        return Ok(None);
+    }
+    if !only(value, STORED_FLOOR_FIELDS) {
+        return Err(Reason::BadRecord);
+    }
+    let min_seq = number(&value["minSeq"]).map_err(|_| Reason::BadRecord)?;
+    let head_seq = number(&value["headSeq"]).map_err(|_| Reason::BadRecord)?;
+    let head_id = text(value["headId"].as_str().ok_or(Reason::BadRecord)?, 64)?;
+    if !is_hex(head_id, 64) {
+        return Err(Reason::BadRecord);
+    }
+    Ok(Some(OwnerChainFloor {
+        min_seq,
+        head_seq,
+        head_id: head_id.to_string(),
+    }))
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -129,7 +162,9 @@ impl OwnerChainContext<'_> {
         if self.now > MAX_SAFE
             || self.clock_skew_seconds > 300
             || self.min_seq.is_some_and(|seq| seq > MAX_SAFE)
+            || self.head_seq.is_some_and(|seq| seq > MAX_SAFE)
             || self.head_id.is_some_and(|id| !is_hex(id, 64))
+            || self.head_id.is_some() != self.head_seq.is_some()
         {
             return Err(Reason::BadRecord);
         }
@@ -143,19 +178,90 @@ pub fn check_owner_chain_floor(
     ctx: &OwnerChainContext<'_>,
 ) -> Result<(), Reason> {
     ctx.validate()?;
-    if ctx.min_seq.is_some_and(|seq| seq > history.len() as u64) {
+    if ctx.min_seq.is_some_and(|seq| seq > 0 && history.len() < seq as usize) {
         return Err(Reason::BadSequence);
     }
-    if let Some(expected) = ctx.head_id {
-        let matches = match history.last() {
-            Some(rotation) => owner_rotate_id(rotation) == expected,
-            None => expected == OWNER_CHAIN_GENESIS_PREV_ID,
+    let Some(seq) = ctx.head_seq else {
+        return Ok(());
+    };
+    let head_id = ctx.head_id.ok_or(Reason::BadRecord)?;
+    if seq == 0 {
+        return if head_id == OWNER_CHAIN_GENESIS_PREV_ID {
+            Ok(())
+        } else {
+            Err(Reason::BadSequence)
         };
-        if !matches {
-            return Err(Reason::BadSequence);
-        }
     }
-    Ok(())
+    let anchored = history.get((seq - 1) as usize);
+    match anchored {
+        Some(rotation) if owner_rotate_id(rotation) == head_id => Ok(()),
+        _ => Err(Reason::BadSequence),
+    }
+}
+
+fn floor_from_verified(
+    history: &[OwnerRotate],
+    stored: Option<OwnerChainFloor>,
+) -> Result<Option<OwnerChainFloor>, Reason> {
+    let tip_seq = history.len() as u64;
+    let tip_id = owner_rotate_id(history.last().unwrap());
+    let Some(stored) = stored else {
+        return Ok(Some(OwnerChainFloor {
+            min_seq: tip_seq,
+            head_seq: tip_seq,
+            head_id: tip_id,
+        }));
+    };
+    if stored.min_seq > tip_seq {
+        return Err(Reason::BadSequence);
+    }
+    if stored.head_seq > 0 {
+        let anchored = history.get((stored.head_seq - 1) as usize);
+        match anchored {
+            Some(rotation) if owner_rotate_id(rotation) == stored.head_id => {}
+            _ => return Err(Reason::BadSequence),
+        }
+    } else if stored.head_id != OWNER_CHAIN_GENESIS_PREV_ID {
+        return Err(Reason::BadSequence);
+    }
+    if tip_seq < stored.head_seq {
+        return Ok(Some(stored));
+    }
+    if tip_seq == stored.head_seq && tip_id == stored.head_id {
+        return Ok(Some(stored));
+    }
+    if tip_seq > stored.head_seq {
+        return Ok(Some(OwnerChainFloor {
+            min_seq: tip_seq,
+            head_seq: tip_seq,
+            head_id: tip_id,
+        }));
+    }
+    Ok(Some(stored))
+}
+
+/// Return the floor to persist when `rotations` resolve cleanly and extend `stored`.
+pub fn advance_owner_chain_floor(
+    stored: Option<&OwnerChainFloor>,
+    genesis: &PrincipalId,
+    rotations: &[Value],
+    ctx: &OwnerChainContext<'_>,
+) -> Result<Option<OwnerChainFloor>, Reason> {
+    let prior = stored.cloned();
+    let account = resolve_owner_chain(genesis, rotations, ctx).result?;
+    let history = account.rotations;
+    if history.is_empty() {
+        if let Some(ref s) = prior {
+            if s.head_seq > 0
+                || s.head_id != OWNER_CHAIN_GENESIS_PREV_ID
+                || s.min_seq > 0
+            {
+                return Err(Reason::BadSequence);
+            }
+        }
+        return Ok(prior);
+    }
+    floor_from_verified(&history, prior)
 }
 
 /// Resolve from genesis to the current owner. Every supplied copy must verify.
@@ -375,4 +481,23 @@ fn verify_grant(
         grant,
         bytes,
     })
+}
+
+#[cfg(test)]
+mod floor_tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn stored_floor_rejects_unknown_keys() {
+        assert_eq!(
+            parse_owner_chain_floor(&json!({
+                "minSeq": 0,
+                "headSeq": 0,
+                "headId": OWNER_CHAIN_GENESIS_PREV_ID,
+                "extra": 1,
+            })),
+            Err(Reason::BadRecord),
+        );
+    }
 }

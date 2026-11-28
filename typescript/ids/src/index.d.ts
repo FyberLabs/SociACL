@@ -10,7 +10,13 @@ export const REQUEST_DOMAIN: "sociacl-access-request-v2";
 export const REQUEST_ID_DOMAIN: "sociacl-request-id-v2";
 export const MAX_RESOLUTION_INPUT: 1024;
 export { signingBytes, linkId, verifyKeySignature, signWithKeyring, verifySignedAt, verifySeeGrant, parseSeeGrant, seeGrantBytes, verifyPostGrant, parsePostGrant, postGrantBytes, requestId, requestIdBytes, parseAccessRequest, accessRequestBytes, verifyAccessRequest, parseObjectRecord, objectRecordBytes, verifyObjectRecord, verifyAclAttestation, verifyWalletLink, verifyOidcLink, verifyRotate, verifyRotationRequest, verifyGenesisEpubRequest, verifyRevoke, verifyRevokeNow,
-  resolveCurrentKey, resolveStoreAccount, resolveOwnerChain, verifyOwnerSignOff, resolveWalletLink, resolveWalletLinkNow, resolveOidcLinkNow, prepareRetainedLinksNow, verifyingLinkMap, historyState, checkRotationPublish, checkRotationDraft } from './records.js';
+  resolveCurrentKey, resolveStoreAccount, resolveOwnerChain, verifyOwnerSignOff, verifyOwnerCurrentKeyRowSignOff, advanceOwnerChainFloor,
+  verifyOwnerObjectRecord, verifyOwnerSeeGrant, verifyOwnerPostGrant, verifyOwnerMembershipAssent, verifyOwnerObjectSetRow, verifyOwnerGroupCancel,
+  signOwnerMembershipAssent, signOwnerObjectSetRow, signOwnerGroupCancel,
+  OWNER_ROTATE_DOMAIN, OWNER_SIGNOFF_DOMAIN, OWNER_CHAIN_GENESIS_PREV_ID, ownerRotateBytes, ownerRotateId, ownerSignOffBytes, parseOwnerRotate, ownerKeyVerify, normalizeLowS,
+  MEMBERSHIP_ASSENT_DOMAIN, OWNER_OBJECT_SET_DOMAIN, GROUP_CANCEL_DOMAIN,
+  parseOwnerMembershipAssent, parseOwnerObjectSet, parseOwnerGroupCancel, membershipAssentBytes, ownerObjectSetBytes, groupCancelBytes,
+  resolveWalletLink, resolveWalletLinkNow, resolveOidcLinkNow, prepareRetainedLinksNow, verifyingLinkMap, historyState, checkRotationPublish, checkRotationDraft } from './records.js';
 export { parseJsonInput } from './json.js';
 export { verifyWitnessPolicyEnvelope, MAX_WITNESS_POLICY_BYTES, MAX_WITNESS_ENVELOPE_BYTES } from './witness-policy.js';
 export { advanceWitnessPolicy, MAX_WITNESS_POLICY_HISTORY, MAX_WITNESS_STATE_BYTES } from './witness-policy.js';
