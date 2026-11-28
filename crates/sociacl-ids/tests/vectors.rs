@@ -131,7 +131,7 @@ fn run_owner_chain(f: &Family, c: &Case, v: &Value) -> Result<Value, Reason> {
             let stored = data.get("stored");
             let floor = match stored {
                 None | Some(Value::Null) => None,
-                Some(v) => parse_owner_chain_floor(v)?.,
+                Some(v) => parse_owner_chain_floor(v)?,
             };
             return match advance_owner_chain_floor(
                 floor.as_ref(),
