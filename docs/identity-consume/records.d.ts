@@ -224,15 +224,16 @@ export function verifyObjectRecord(row: unknown, rotations: readonly unknown[], 
     record: import("./types.js").ObjectRecord;
     bytes: Uint8Array;
 }>;
-/** Resolve the adapter-supplied history before recording a store head.
- * The adapter authenticates the snapshot and checks its completeness and freshness.
- * @param {PrincipalId} principal
- * @param {readonly unknown[]} rotations
- * @param {ResolutionContext} context
- * @param {Diagnostic[]} diagnostics
- * @returns {import('./types.js').StoreWriteAccount}
- */
-export function resolveStoreAccount(principal: PrincipalId, rotations: readonly unknown[], context: ResolutionContext, diagnostics: Diagnostic[]): import("./types.js").StoreWriteAccount;
+/** Resolve the published owner signing chain. Witnessed rotations and genesis-epub
+ * bindings are not consulted; only a linked `prevKey`→`nextKey` path with `nextSig`.
+ * @param {PrincipalId} genesis @param {readonly unknown[]} rotations @param {ResolutionContext} ctx
+ * @returns {Resolution<ResolvedAccount>} */
+export function resolveOwnerChain(genesis: PrincipalId, rotations: readonly unknown[], ctx: ResolutionContext): Resolution<ResolvedAccount>;
+/** Owner sign-off at `issuedAt` using the owner-chain key active strictly before that instant.
+ * No Panopticon or acl attestation. Site witnesses are not consulted.
+ * @param {PrincipalId} principal @param {readonly unknown[]} rotations @param {ResolutionContext} ctx
+ * @param {Uint8Array} bytes @param {string} sig @param {number} issuedAt @returns {Result<SignedAt>} */
+export function verifyOwnerSignOff(principal: PrincipalId, rotations: readonly unknown[], ctx: ResolutionContext, bytes: Uint8Array, sig: string, issuedAt: number): Result<SignedAt>;
 /** Each resolution list, link map, and revocation list stops at this length. Longer input is `too-long` and is not truncated. */
 export const MAX_RESOLUTION_INPUT: 1024;
 /** Length-prefixed domain for postGrantBytes. */
@@ -241,6 +242,7 @@ export const POST_DOMAIN: "sociacl-post-grant-v2";
 export const REQUEST_ID_DOMAIN: "sociacl-request-id-v2";
 /** Length-prefixed domain for an access request. */
 export const REQUEST_DOMAIN: "sociacl-access-request-v2";
+export { resolveStoreAccount } from "./store-write.js";
 import type { UnsignedRecord } from './types.js';
 import type { Result } from './types.js';
 import type { Jwks } from './types.js';
@@ -259,4 +261,3 @@ import type { Eip55 } from './types.js';
 import type { AclAttestation } from './types.js';
 import type { SeeGrant } from './types.js';
 import type { SignedAt } from './types.js';
-import type { Diagnostic } from './types.js';

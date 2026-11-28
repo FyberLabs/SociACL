@@ -15,6 +15,8 @@ Do not treat successful TypeScript compilation as verification of a record.
 | Linked wallet/OIDC credentials | `verifyWalletLink`, `resolveWalletLinkNow`, `verifyOidcLink`, `resolveOidcLinkNow`, `prepareRetainedLinksNow` | `vectors/ids/*.json` link cases |
 | Forum need/offer transitions outside Check | `acceptForumNeedTransition`, `acceptForumOfferTransition` in `../s3rch-check.d.ts` | `vectors/mesh/forum-transitions.json`, `vectors/mesh/forums.json` |
 | Scoped agent credentials and revocation | `parseAgentDelegation`, `verifyAgentDelegation`, `parseAgentRevocation` | `vectors/agent-delegation/v1.json` |
+| Owner-chain rotation and sign-off (no site witness) | `resolveOwnerChain`, `verifyOwnerSignOff` | `vectors/store-write/v1.json` |
+| Recovery/wrap store owner sign-off | `storeWriteMessage`, `verifyStoreWrite`, `resolveStoreAccount` | `vectors/store-write/v1.json` |
 | Signed object and grant authority | `verifyObjectRecord`, `verifySeeGrant`, `verifyPostGrant`, `verifySignedAt` | `vectors/mesh/v2/{see,post}.json` |
 
 The principal is always the stable SEA genesis identity. Wallet addresses and

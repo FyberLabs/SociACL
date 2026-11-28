@@ -28,7 +28,7 @@ export type Collection = 'items' | 'rooms' | 'users-legacy';
 export type ParsedSoul = { template: 'object' | 'user' | 'acl' | 'grant' | 'post' | 'membership' | 'objset'; ids: readonly string[] };
 export type MembershipPredicate = 'same-group' | 'named-circle';
 /** `witnessed` is returned only for a retired see cancel whose signed `stated` is `0`. */
-export type SignedAtMode = 'present' | 'witnessed';
+export type SignedAtMode = 'present' | 'witnessed' | 'owner-chain';
 export type ObjectRecord = Readonly<{
   object: ObjectId;
   owner: PrincipalId;

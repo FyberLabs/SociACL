@@ -1215,17 +1215,78 @@ export function verifyObjectRecord(row, rotations, ctx) {
   return ok(Object.freeze({ ...signed.value, record: parsed.value.record, bytes: parsed.value.bytes }));
 }
 
-/** Resolve the adapter-supplied history before recording a store head.
- * The adapter authenticates the snapshot and checks its completeness and freshness.
- * @param {PrincipalId} principal
- * @param {readonly unknown[]} rotations
- * @param {ResolutionContext} context
- * @param {Diagnostic[]} diagnostics
- * @returns {import('./types.js').StoreWriteAccount}
- */
-export function resolveStoreAccount(principal, rotations, context, diagnostics) {
-  const resolved = resolveCurrentKey(principal, rotations, context);
-  for (const diagnostic of resolved.diagnostics) diagnostics.push(diagnostic);
-  if (!resolved.ok) throw new Error('store-rejected');
-  return resolved.value;
+/** Owner-chain rotation: `nextSig` only. No site witness, link authorizer, or attestation.
+ * @param {import('./types.js').Rotate} r @param {PrincipalId} currentKey @param {ResolutionContext} ctx
+ * @param {readonly import('./types.js').Rotate[]} history @returns {Result<import('./types.js').Rotate>} */
+function checkOwnerChainRotate(r, currentKey, ctx, history) {
+  const skew = ctx.policy?.clockSkewSeconds ?? 0;
+  const t = time(r.issuedAt, ctx.now, skew); if (!t.ok) return t;
+  if (r.prevKey !== currentKey || r.nextKey === currentKey) return fail('bad-sequence');
+  if (hasNextEpub(r) && (r.nextEpub === r.nextKey || r.nextEpub === r.prevKey)) return fail('bad-sequence');
+  if (!keyVerify(r.nextKey, r.nextSig, bytes(r))) return fail('bad-signature');
+  if (history.some(h => h.nextKey === r.nextKey)) return fail('bad-sequence');
+  return ok(r);
 }
+
+/** Resolve the published owner signing chain. Witnessed rotations and genesis-epub
+ * bindings are not consulted; only a linked `prevKey`→`nextKey` path with `nextSig`.
+ * @param {PrincipalId} genesis @param {readonly unknown[]} rotations @param {ResolutionContext} ctx
+ * @returns {Resolution<ResolvedAccount>} */
+export function resolveOwnerChain(genesis, rotations, ctx) {
+  /** @type {Diagnostic[]} */ const diagnostics = [];
+  const rotationsList = boundedList(rotations);
+  if (!rotationsList.ok) return { ...rotationsList, diagnostics };
+  const bounded = boundedContext(ctx);
+  if (!bounded.ok) return { ...bounded, diagnostics };
+  if (!integer(ctx.now)) return { ...fail('missing-history'), diagnostics };
+  const g = parsePrincipalId(genesis); if (!g.ok) return { ...g, diagnostics };
+  /** @type {Map<number, {r:Rotate,index:number}[]>} */ const groups = new Map();
+  for (const [index, raw] of rotations.entries()) {
+    const p = rotationCandidate(raw);
+    const reason = !p.ok ? p.reason : p.value.kind !== 'rotate' || p.value.principal !== genesis ? 'bad-record' : p.value.issuedAt > ctx.now ? 'future-record' : null;
+    if (reason) { diagnostics.push({ source: 'rotation', index, reason }); continue; }
+    const r = /** @type {Rotate} */ (/** @type {{ok:true,value:IdentityRecord}} */ (p).value);
+    const list = groups.get(r.seq) ?? []; list.push({ r, index }); groups.set(r.seq, list);
+  }
+  /** @type {Rotate[]} */ const history = [];
+  let current = genesis, currentEpub = /** @type {PrincipalId|null} */ (null), seq = 1, lastTime = -1;
+  for (const [n, group] of [...groups].sort((a, b) => a[0] - b[0])) {
+    /** @type {Map<string, Rotate>} */ const valid = new Map();
+    for (const { r: raw, index } of group) {
+      let result = n !== seq || raw.issuedAt <= lastTime || raw.nextKey === genesis ? fail('bad-sequence')
+        : checkOwnerChainRotate(raw, current, ctx, history);
+      const id = hex(sha256(bytes(raw)));
+      if (!result.ok) { diagnostics.push({ source: 'rotation', index, reason: result.reason }); continue; }
+      valid.set(id, result.value);
+    }
+    if (valid.size > 1) return { ...fail('rotation-fork'), diagnostics };
+    const next = [...valid.values()][0];
+    if (next) {
+      current = next.nextKey;
+      currentEpub = hasNextEpub(next) ? next.nextEpub : null;
+      lastTime = next.issuedAt;
+      history.push(next);
+      seq++;
+    }
+  }
+  return { ...ok({ currentKey: current, currentEpub, bindingEpub: null, rotations: history }), diagnostics };
+}
+
+/** Owner sign-off at `issuedAt` using the owner-chain key active strictly before that instant.
+ * No Panopticon or acl attestation. Site witnesses are not consulted.
+ * @param {PrincipalId} principal @param {readonly unknown[]} rotations @param {ResolutionContext} ctx
+ * @param {Uint8Array} bytes @param {string} sig @param {number} issuedAt @returns {Result<SignedAt>} */
+export function verifyOwnerSignOff(principal, rotations, ctx, bytes, sig, issuedAt) {
+  const p = parsePrincipalId(principal); if (!p.ok) return p;
+  const account = resolveOwnerChain(p.value, rotations, ctx);
+  if (!account.ok) return account;
+  if (!integer(issuedAt)) return fail('bad-record');
+  const skew = ctx.policy?.clockSkewSeconds ?? 0;
+  const when = time(issuedAt, ctx.now, skew); if (!when.ok) return when;
+  const state = historyState(p.value, account.value.rotations, issuedAt, ctx.now);
+  const s = text(sig, 128);
+  if (!(bytes instanceof Uint8Array) || !s.ok || !keyVerify(state.key, s.value, bytes)) return fail('bad-signature');
+  return ok(Object.freeze({ key: state.key, mode: /** @type {const} */ ('owner-chain') }));
+}
+
+export { resolveStoreAccount } from './store-write.js';
