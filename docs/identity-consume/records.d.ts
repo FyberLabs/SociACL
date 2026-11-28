@@ -279,7 +279,8 @@ export function verifyOwnerPostGrant(row: unknown, rotations: readonly unknown[]
  * @param {readonly unknown[]} rotations
  * @param {ResolutionContext} context
  * @param {Diagnostic[]} diagnostics
- * @returns {import('./types.js').StoreWriteAccount} */
+ * @returns {import('./types.js').StoreWriteAccount}
+ */
 export function resolveStoreAccount(principal: PrincipalId, rotations: readonly unknown[], context: ResolutionContext, diagnostics: Diagnostic[]): import("./types.js").StoreWriteAccount;
 /** Each resolution list, link map, and revocation list stops at this length. Longer input is `too-long` and is not truncated. */
 export const MAX_RESOLUTION_INPUT: 1024;
@@ -309,4 +310,4 @@ import type { SeeGrant } from './types.js';
 import type { SignedAt } from './types.js';
 import type { OwnerChainContext } from './types.js';
 import type { Diagnostic } from './types.js';
-export { OWNER_ROTATE_DOMAIN, OWNER_SIGNOFF_DOMAIN, OWNER_CHAIN_GENESIS_PREV_ID, MAX_OWNER_CHAIN_INPUT, ownerRotateBytes, ownerRotateId, ownerSignOffBytes, parseOwnerRotate, ownerKeyVerify, resolveOwnerChain, verifyOwnerSignOff } from "./owner-chain-core.js";
+export { OWNER_ROTATE_DOMAIN, OWNER_SIGNOFF_DOMAIN, OWNER_CHAIN_GENESIS_PREV_ID, MAX_OWNER_CHAIN_INPUT, ownerRotateBytes, ownerRotateId, ownerSignOffBytes, parseOwnerRotate, ownerKeyVerify, resolveOwnerChain, verifyOwnerSignOff, verifyOwnerRowSignOff } from "./owner-chain-core.js";
