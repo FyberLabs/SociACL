@@ -10,7 +10,7 @@
  * @typedef {import('./see.js').SeeResolver} SeeResolver
  * @typedef {{
  *   key: PrincipalId,
- *   mode: 'present' | 'witnessed',
+ *   mode: 'present' | 'witnessed' | 'owner-chain',
  *   grant: PostGrant,
  *   bytes: Uint8Array,
  *   source: PostGrant,
@@ -112,7 +112,7 @@ function sourceOf(grant) {
 }
 
 /**
- * @param {{ key: PrincipalId, mode: 'present' | 'witnessed', grant: PostGrant, bytes: Uint8Array }} verifiedRow
+ * @param {{ key: PrincipalId, mode: 'present' | 'witnessed' | 'owner-chain', grant: PostGrant, bytes: Uint8Array }} verifiedRow
  * @param {ResolutionContext} ctx
  * @returns {SealedPost}
  */

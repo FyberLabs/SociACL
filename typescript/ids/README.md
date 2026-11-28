@@ -398,9 +398,11 @@ commit the lockfile integrity. A declared version is not a published release.
 
 Grammar, vector acceptance/rejection, or signing-domain changes bump the minor
 version before 1.0, and the major version from 1.0 onward. The next identity
-package version is 0.11.0. Its JavaScript API adds signed agent delegations;
-see [the consume contract](../../docs/agent-delegation/README.md). No Rust
-agent-delegation verifier is claimed by this JavaScript addition.
+package version is 0.11.3. Its JavaScript API adds owner-chain rotation and
+owner sign-off (`resolveOwnerChain`, `verifyOwnerSignOff`) with no site witness; see
+[owner-chain](../../docs/owner-chain/README.md) and
+[agent delegation](../../docs/agent-delegation/README.md). No Rust owner-chain or
+agent-delegation verifier is claimed by these JavaScript additions.
 
 ## Signed witness-policy exports
 

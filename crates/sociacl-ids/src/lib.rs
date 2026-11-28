@@ -75,6 +75,8 @@ pub enum Reason {
     NotKept,
     /// `now` equals the latest resolved rotation time. Retry on the next second.
     RotationBoundary,
+    /// Witnessed history lists an owner-chain `owner-rotate` record.
+    MixedMode,
 }
 impl fmt::Display for Reason {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {

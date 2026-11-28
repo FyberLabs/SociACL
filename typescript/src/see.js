@@ -17,7 +17,7 @@
  * }} SeeStore
  * @typedef {{
  *   key: PrincipalId,
- *   mode: 'present' | 'witnessed',
+ *   mode: 'present' | 'witnessed' | 'owner-chain',
  *   grant: SeeGrant,
  *   bytes: Uint8Array,
  *   source: SeeGrant,
@@ -157,7 +157,7 @@ function sourceOf(grant) {
 }
 
 /**
- * @param {{ key: PrincipalId, mode: 'present' | 'witnessed', grant: SeeGrant, bytes: Uint8Array }} verifiedRow
+ * @param {{ key: PrincipalId, mode: 'present' | 'witnessed' | 'owner-chain', grant: SeeGrant, bytes: Uint8Array }} verifiedRow
  * @param {ResolutionContext} ctx
  * @returns {SealedRow}
  */

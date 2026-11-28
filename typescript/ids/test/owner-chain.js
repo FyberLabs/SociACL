@@ -1,0 +1,314 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { p256 } from '@noble/curves/nist.js';
+import * as ids from '../src/index.js';
+
+const secret = n => Uint8Array.from([...Array(31).fill(0), n]);
+const principal = n => ids.principalFromSec1(p256.getPublicKey(secret(n), false)).value;
+const b64 = b => Buffer.from(b).toString('base64url');
+const signScalar = (msg, n, lowS = true) => b64(p256.sign(msg, secret(n), { prehash: true, lowS, format: 'compact' }));
+const utf8 = s => new TextEncoder().encode(s);
+
+const k1 = principal(1), k2 = principal(2), k3 = principal(4), kAlice = principal(7), kOther = principal(9);
+const at = 1_700_000_000;
+const ctx = { now: at + 100, policy: { clockSkewSeconds: 0 } };
+const witnessedCtx = {
+  now: at + 100,
+  policy: { clockSkewSeconds: 0, allowedDomains: [], allowedUris: [], allowedChainIds: [] },
+  jwks: { keys: [] },
+  links: new Map(),
+  revocations: [],
+  pinnedIss: new Set(),
+  genesisEpubBindings: [],
+  history: (p, a, u) => ({ ok: true, value: ids.historyState(p, [], a, u) }),
+};
+
+function unsignedOwnerRotate(principalId, seq, prev, next, prevId, issuedAt) {
+  return { v: 1, kind: 'owner-rotate', principal: principalId, seq, prevKey: prev, nextKey: next, prevId, issuedAt };
+}
+
+function signedOwnerRotate(body, prevScalar, nextScalar) {
+  const msg = ids.ownerRotateBytes(body);
+  return { ...body, prevSig: signScalar(msg, prevScalar), nextSig: signScalar(msg, nextScalar) };
+}
+
+function chainBody(k = k1) {
+  const r1u = unsignedOwnerRotate(k, 1, k1, k2, ids.OWNER_CHAIN_GENESIS_PREV_ID, at + 10);
+  const r1 = signedOwnerRotate(r1u, 1, 2);
+  const r2u = unsignedOwnerRotate(k, 2, k2, k3, ids.ownerRotateId(r1), at + 20);
+  const r2 = signedOwnerRotate(r2u, 2, 4);
+  return [r1, r2];
+}
+
+function signOff(owner, purpose, payload, scalar, rotations) {
+  const built = ids.ownerSignOffBytes(owner, purpose, payload);
+  assert.equal(built.ok, true);
+  const sig = signScalar(built.value, scalar);
+  return ids.verifyOwnerSignOff(owner, rotations, ctx, purpose, payload, sig);
+}
+
+const P256_N = 0xFFFFFFFF00000000FFFFFFFFFFFFFFFFBCE6FAADA7179E84F3B9CAC2FC632551n;
+function highS(sig) {
+  const u = Buffer.from(sig, 'base64url');
+  let s = BigInt(`0x${u.subarray(32).toString('hex')}`);
+  const half = P256_N / 2n;
+  if (s <= half) s = P256_N - s;
+  const out = Buffer.alloc(64);
+  u.copy(out, 0, 0, 32);
+  out.write(s.toString(16).padStart(64, '0'), 32, 'hex');
+  return out.toString('base64url');
+}
+
+const chain = chainBody();
+
+test('resolves a valid owner-rotate chain with dual signatures', () => {
+  const r = ids.resolveOwnerChain(k1, chain, ctx);
+  assert.equal(r.ok, true);
+  assert.equal(r.value.currentKey, k3);
+});
+
+test('cross-account replay is rejected', () => {
+  const foreign = signedOwnerRotate(unsignedOwnerRotate(kOther, 1, kOther, k2, ids.OWNER_CHAIN_GENESIS_PREV_ID, at + 10), 9, 2);
+  const r = ids.resolveOwnerChain(k1, [foreign], ctx);
+  assert.equal(r.ok, false);
+  assert.equal(r.reason, 'bad-record');
+});
+
+test('reordered chain still resolves when sequence is linked', () => {
+  const r = ids.resolveOwnerChain(k1, [chain[1], chain[0]], ctx);
+  assert.equal(r.ok, true);
+  assert.equal(r.value.currentKey, k3);
+});
+
+test('valid r1 plus same-seq bad-signature row fails closed', () => {
+  const bad = { ...chain[0], nextSig: b64(new Uint8Array(64)) };
+  assert.equal(ids.resolveOwnerChain(k1, [chain[0], bad], ctx).ok, false);
+});
+
+test('valid r1 plus bad-signature copy of r1 fails closed', () => {
+  const copy = { ...chain[0], prevSig: b64(new Uint8Array(64)) };
+  assert.equal(ids.resolveOwnerChain(k1, [chain[0], copy], ctx).ok, false);
+});
+
+test('bad-signature row at any sequence fails closed', () => {
+  assert.equal(ids.resolveOwnerChain(k1, [{ ...chain[1], prevSig: 'AA'.repeat(43) }], ctx).ok, false);
+});
+
+test('identical verified duplicate at the same sequence is collapsed; distinct same-seq still forks', () => {
+  const dup = ids.resolveOwnerChain(k1, [chain[0], chain[0]], ctx);
+  assert.equal(dup.ok, true);
+  const forkAlt = signedOwnerRotate(unsignedOwnerRotate(k1, 1, k1, principal(5), ids.OWNER_CHAIN_GENESIS_PREV_ID, at + 11), 1, 5);
+  assert.equal(ids.resolveOwnerChain(k1, [chain[0], forkAlt], ctx).reason, 'rotation-fork');
+});
+
+test('high-S malleated rotation signature is rejected', () => {
+  const bad = { ...chain[0], nextSig: highS(chain[0].nextSig) };
+  const r = ids.resolveOwnerChain(k1, [bad], ctx);
+  assert.equal(r.ok, false);
+});
+
+test('retired-key backdated sign-off fork is rejected', () => {
+  const payload = utf8('backdated');
+  const purpose = 'test-purpose';
+  const retired = signOff(k1, purpose, payload, 1, chain);
+  assert.equal(retired.ok, false);
+  assert.equal(retired.reason, 'retired-key');
+});
+
+test('new-key-only record (missing prior authority) fails closed', () => {
+  const body = unsignedOwnerRotate(k1, 1, kAlice, k3, ids.OWNER_CHAIN_GENESIS_PREV_ID, at + 10);
+  const msg = ids.ownerRotateBytes(body);
+  const onlyNext = { ...body, prevSig: signScalar(msg, 1), nextSig: signScalar(msg, 4) };
+  assert.equal(ids.resolveOwnerChain(k1, [onlyNext], ctx).ok, false);
+});
+
+test('junk-only list fails closed', () => {
+  const r = ids.resolveOwnerChain(k1, [{ v: 1, kind: 'owner-rotate', extra: true }], ctx);
+  assert.equal(r.ok, false);
+});
+
+test('junk plus valid record fails closed like junk-only', () => {
+  const r = ids.resolveOwnerChain(k1, [{ noop: 1 }, chain[0]], ctx);
+  assert.equal(r.ok, false);
+});
+
+test('tampered nextKey after signing fails closed', () => {
+  const tampered = { ...chain[0], nextKey: kAlice };
+  const r = ids.resolveOwnerChain(k1, [tampered], ctx);
+  assert.equal(r.ok, false);
+});
+
+test('future record fails closed', () => {
+  const body = unsignedOwnerRotate(k1, 1, k1, k2, ids.OWNER_CHAIN_GENESIS_PREV_ID, ctx.now + 50);
+  const r = ids.resolveOwnerChain(k1, [signedOwnerRotate(body, 1, 2)], { ...ctx, now: at });
+  assert.equal(r.ok, false);
+  assert.equal(r.reason, 'future-record');
+});
+
+test('rotate onto alice public key without her proof-of-possession is rejected', () => {
+  const body = unsignedOwnerRotate(k1, 1, k1, kAlice, ids.OWNER_CHAIN_GENESIS_PREV_ID, at + 10);
+  const msg = ids.ownerRotateBytes(body);
+  const forged = { ...body, prevSig: signScalar(msg, 1), nextSig: signScalar(msg, 1) };
+  const r = ids.resolveOwnerChain(k1, [forged], ctx);
+  assert.equal(r.ok, false);
+});
+
+test("alice's signature is not accepted as k1 owner sign-off", () => {
+  const payload = utf8('alice-forgery');
+  const r = ids.verifyOwnerSignOff(k1, chain, ctx, 'purpose', payload, signScalar(ids.ownerSignOffBytes(k1, 'purpose', payload).value, 7));
+  assert.equal(r.ok, false);
+  assert.equal(r.reason, 'bad-signature');
+});
+
+test('retired key1 sign-off rejected; current key3 sign-off accepted', () => {
+  const payload = utf8('timeline');
+  const purpose = 'timeline-purpose';
+  assert.equal(signOff(k1, purpose, payload, 1, chain).reason, 'retired-key');
+  assert.equal(signOff(k1, purpose, payload, 2, chain).reason, 'retired-key');
+  const ok3 = signOff(k1, purpose, payload, 4, chain);
+  assert.equal(ok3.ok, true);
+  assert.equal(ok3.value.key, k3);
+});
+
+test('rotation signature reused as owner sign-off is rejected', () => {
+  const payload = ids.ownerRotateBytes(chain[0]);
+  const purpose = ids.OWNER_ROTATE_DOMAIN;
+  const r = ids.verifyOwnerSignOff(k1, chain, ctx, purpose, payload, chain[0].prevSig);
+  assert.equal(r.ok, false);
+});
+
+test('padded signature, extra fields, and seq-as-string are rejected', () => {
+  const padded = `${chain[0].nextSig}AA`;
+  assert.equal(ids.resolveOwnerChain(k1, [{ ...chain[0], nextSig: padded }], ctx).ok, false);
+  assert.equal(ids.resolveOwnerChain(k1, [{ ...chain[0], junk: 1 }], ctx).ok, false);
+  const seqString = { ...chain[0], seq: '1' };
+  assert.equal(ids.resolveOwnerChain(k1, [seqString], ctx).ok, false);
+});
+
+test('mixed witnessed rotate and owner-rotate list fails closed', () => {
+  const witnessed = {
+    v: 1, kind: 'rotate', principal: k1, seq: 1, prevKey: k1, nextKey: k2, issuedAt: at + 10,
+    retainedLinks: [], authorizer: { kind: 'oidc-fresh-login', link: 'ab'.repeat(32) },
+    attest: 'x', nextSig: 'A'.repeat(86),
+  };
+  const r = ids.resolveOwnerChain(k1, [witnessed, chain[0]], ctx);
+  assert.equal(r.ok, false);
+  assert.equal(r.reason, 'mixed-mode');
+});
+
+test('sequence gap and fork fail closed', () => {
+  assert.equal(ids.resolveOwnerChain(k1, [chain[1]], ctx).reason, 'bad-sequence');
+  const alt = signedOwnerRotate(unsignedOwnerRotate(k1, 1, k1, principal(5), ids.OWNER_CHAIN_GENESIS_PREV_ID, at + 11), 1, 5);
+  assert.equal(ids.resolveOwnerChain(k1, [chain[0], alt], ctx).reason, 'rotation-fork');
+});
+
+test('exported verifiers return discriminated { ok: false } on failure', () => {
+  const bad = ids.verifyOwnerSignOff('not-a-principal', [], ctx, 'p', utf8('x'), signScalar(new Uint8Array(32), 1));
+  assert.equal(bad.ok, false);
+  assert.ok('reason' in bad && !('value' in bad));
+});
+
+test('witnessed resolveCurrentKey, verifySignedAt, resolveStoreAccount, and publish checks fail mixed-mode', () => {
+  const ownerChain = chain;
+  const cur = ids.resolveCurrentKey(k1, ownerChain, witnessedCtx);
+  assert.equal(cur.ok, false);
+  assert.equal(cur.reason, 'mixed-mode');
+  const payload = utf8('witnessed');
+  const sig = signScalar(ids.ownerSignOffBytes(k1, 'app-purpose', payload).value, 4);
+  assert.equal(ids.verifySignedAt(k1, ownerChain, witnessedCtx, payload, sig, at + 25).reason, 'mixed-mode');
+  const diags = [];
+  assert.throws(() => ids.resolveStoreAccount(k1, ownerChain, witnessedCtx, diags), /store-rejected/);
+  assert.equal(ids.checkRotationPublish({}, [], k1, ownerChain, witnessedCtx).reason, 'mixed-mode');
+  assert.equal(ids.checkRotationDraft({}, [], k1, ownerChain, witnessedCtx).reason, 'mixed-mode');
+});
+
+test('signWithKeyring round-trips owner sign-off and owner-rotate over many messages', () => {
+  const scalar4 = secret(4);
+  for (let i = 0; i < 40; i++) {
+    const payload = utf8(`round-trip-${i}`);
+    const built = ids.ownerSignOffBytes(k1, 'app-purpose', payload);
+    assert.equal(built.ok, true);
+    const signed = ids.signWithKeyring(scalar4, built.value, k3);
+    assert.equal(signed.ok, true);
+    assert.equal(ids.verifyOwnerSignOff(k1, chain, ctx, 'app-purpose', payload, signed.value).ok, true);
+  }
+  const body = unsignedOwnerRotate(k1, 1, k1, k2, ids.OWNER_CHAIN_GENESIS_PREV_ID, at + 10);
+  const msg = ids.ownerRotateBytes(body);
+  const row = signedOwnerRotate(body, 1, 2);
+  assert.equal(ids.resolveOwnerChain(k1, [row], ctx).ok, true);
+  const hi = highS(signScalar(msg, 1));
+  assert.equal(ids.ownerKeyVerify(k1, hi, msg), false);
+  const norm = ids.normalizeLowS(hi);
+  assert.equal(norm.ok, true);
+  assert.equal(ids.ownerKeyVerify(k1, norm.value, msg), true);
+});
+
+test('minSeq and headId floor fail withheld suffix rollback', () => {
+  assert.equal(ids.resolveOwnerChain(k1, [chain[0]], { ...ctx, minSeq: 2 }).reason, 'bad-sequence');
+  const tip = ids.ownerRotateId(chain[1]);
+  assert.equal(ids.resolveOwnerChain(k1, chain, { ...ctx, headId: tip }).ok, true);
+  assert.equal(ids.resolveOwnerChain(k1, [chain[0]], { ...ctx, headId: tip }).reason, 'bad-sequence');
+});
+
+test('empty owner list fails floor when minSeq or headId require history', () => {
+  assert.equal(ids.resolveOwnerChain(k1, [], { ...ctx, minSeq: 1 }).reason, 'bad-sequence');
+  const tip = ids.ownerRotateId(chain[1]);
+  assert.equal(ids.resolveOwnerChain(k1, [], { ...ctx, headId: tip }).reason, 'bad-sequence');
+  assert.equal(
+    ids.resolveOwnerChain(k1, [], { ...ctx, headId: ids.OWNER_CHAIN_GENESIS_PREV_ID }).ok,
+    true,
+  );
+});
+
+test('verifyOwnerSignOff empty list with floor rejects genesis-key signature', () => {
+  const payload = utf8('floored-empty-list');
+  const built = ids.ownerSignOffBytes(k1, 'app-purpose', payload);
+  assert.equal(built.ok, true);
+  const sig = signScalar(built.value, 1);
+  const tip = ids.ownerRotateId(chain[1]);
+  assert.equal(
+    ids.verifyOwnerSignOff(k1, [], { ...ctx, minSeq: 1 }, 'app-purpose', payload, sig).reason,
+    'bad-sequence',
+  );
+  assert.equal(
+    ids.verifyOwnerSignOff(k1, [], { ...ctx, headId: tip }, 'app-purpose', payload, sig).reason,
+    'bad-sequence',
+  );
+});
+
+test('witnessed mixed-mode catches owner-rotate kind case and whitespace', () => {
+  const row = { ...chain[0], kind: ' Owner-Rotate ' };
+  assert.equal(ids.resolveCurrentKey(k1, [row], witnessedCtx).reason, 'mixed-mode');
+});
+
+test('generic verifyOwnerSignOff rejects sociacl-* purposes reserved for row verifiers', () => {
+  const object = ids.mintObjectId('room', k1).value;
+  const grant = { owner: k1, object, accessor: k2, stated: 1, from: at, until: at + 200, hamState: 0, issuedAt: at + 25 };
+  const bytes = ids.seeGrantBytes(grant);
+  const sig = signScalar(ids.ownerSignOffBytes(k1, 'sociacl-see-grant-v2', bytes).value, 4);
+  const bypass = ids.verifyOwnerSignOff(k1, chain, ctx, 'sociacl-see-grant-v2', bytes, sig);
+  assert.equal(bypass.ok, false);
+  assert.equal(bypass.reason, 'bad-record');
+  const fold = ids.verifyOwnerSignOff(k1, chain, ctx, 'SOCIACL-custom', bytes, sig);
+  assert.equal(fold.ok, false);
+  assert.equal(fold.reason, 'bad-record');
+});
+
+test('owner-chain see/post/object verifiers use signoff-v1', () => {
+  const object = ids.mintObjectId('room', k1).value;
+  const grant = { owner: k1, object, accessor: k2, stated: 1, from: at, until: at + 200, hamState: 0, issuedAt: at + 25 };
+  const bytes = ids.seeGrantBytes(grant);
+  const sig = signScalar(ids.ownerSignOffBytes(k1, 'sociacl-see-grant-v2', bytes).value, 4);
+  assert.equal(ids.verifyOwnerSeeGrant({ ...grant, sig }, chain, ctx).ok, true);
+  const post = { ...grant, stated: 0 };
+  const postBytes = ids.postGrantBytes(post);
+  const postSig = signScalar(ids.ownerSignOffBytes(k1, ids.POST_DOMAIN, postBytes).value, 4);
+  assert.equal(ids.verifyOwnerPostGrant({ ...post, sig: postSig }, chain, ctx).ok, true);
+  const obj = ids.mintObjectId('forum', k1).value;
+  const rec = { object: obj, owner: k1, issuedAt: at + 25 };
+  const objBytes = ids.objectRecordBytes(rec);
+  const objSig = signScalar(ids.ownerSignOffBytes(k1, 'sociacl-object-v2', objBytes).value, 4);
+  const objRow = ids.verifyOwnerObjectRecord({ ...rec, sig: objSig }, chain, ctx);
+  assert.equal(objRow.ok, true);
+  assert.equal(objRow.value.mode, 'owner-chain');
+});

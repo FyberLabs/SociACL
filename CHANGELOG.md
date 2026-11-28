@@ -327,6 +327,37 @@
 - The recovery plaintext cap does not grow with the salt. `RECOVERY_ENVELOPE_MAX`
   is 262205. The pre-parse ceiling `RECOVERY_ABSOLUTE_MAX` is 262269.
 
+## sociacl-ids 0.11.3 — unreleased
+
+The release tag is `ids-v0.11.3`.
+
+- Owner-chain rotation uses kind `owner-rotate` and domain
+  `sociacl-owner-rotate-v1`: `prevId`, dual signatures (`prevSig` from the prior
+  key, `nextSig` proof-of-possession from the successor), low-S only, no
+  authorizer or attest fields. Lists mixing witnessed `rotate` and `owner-rotate`
+  fail `mixed-mode`.
+- `verifyOwnerSignOff` signs `sociacl-owner-signoff-v1` (domain, principal,
+  purpose, payload digest). Only the resolved current key is accepted;
+  signatures under retired keys return `retired-key`.
+- `verifyOwnerObjectRecord`, `verifyOwnerSeeGrant`, and `verifyOwnerPostGrant`
+  delegate to the same sign-off path for thin #749 callers.
+- `OwnerChainContext` drops unused witness/history requirements for owner-chain
+  resolution.
+- Witnessed `resolveCurrentKey`, `checkRotationPublish`, and `checkRotationDraft`
+  fail `mixed-mode` when any `owner-rotate` row appears in the priors list.
+- Identical verified owner-rotate copies at one sequence collapse; distinct ids
+  still fork; any other failed verification beside a valid copy fails resolution.
+  Generic `verifyOwnerSignOff` rejects reserved `sociacl-*` purposes (case-folded).
+  `normalizeLowS` and low-S `signWithKeyring` for owner-chain; optional `minSeq` /
+  `headId` on `OwnerChainContext`. Witnessed `resolve_current_key` returns
+  `mixed-mode` for owner-rotate rows (Rust + JS).
+
+## sociacl-ids 0.11.2 — unreleased
+
+The release tag is `ids-v0.11.2`.
+
+- Superseded by 0.11.3 for owner-chain wire format and sign-off semantics.
+
 ## sociacl-ids 0.10.0 — unreleased
 
 0.10.0 is the next minor after the still-untagged 0.9.0. The release tag

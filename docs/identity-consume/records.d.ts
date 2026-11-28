@@ -224,6 +224,55 @@ export function verifyObjectRecord(row: unknown, rotations: readonly unknown[], 
     record: import("./types.js").ObjectRecord;
     bytes: Uint8Array;
 }>;
+/** Owner-chain object row. Signs `sociacl-owner-signoff-v1` over the object row bytes.
+ * @param {unknown} row @param {readonly unknown[]} rotations @param {OwnerChainContext} ctx */
+export function verifyOwnerObjectRecord(row: unknown, rotations: readonly unknown[], ctx: OwnerChainContext): Result<Readonly<{
+    record: Readonly<{
+        object: import("./types.js").ObjectId;
+        owner: PrincipalId;
+        issuedAt: number;
+        sig: string;
+    }>;
+    bytes: Uint8Array<ArrayBufferLike>;
+    key: PrincipalId;
+    mode: import("./types.js").SignedAtMode;
+}>>;
+/** Owner-chain see grant. @param {unknown} row @param {readonly unknown[]} rotations @param {OwnerChainContext} ctx */
+export function verifyOwnerSeeGrant(row: unknown, rotations: readonly unknown[], ctx: OwnerChainContext): Result<Readonly<{
+    grant: Readonly<{
+        owner: PrincipalId;
+        object: import("./types.js").ObjectId;
+        accessor: PrincipalId;
+        stated: 0 | 1;
+        from: number;
+        until: number;
+        hamState: number;
+        issuedAt: number;
+        sig: string;
+        attest?: string;
+    }>;
+    bytes: Uint8Array<ArrayBufferLike>;
+    key: PrincipalId;
+    mode: import("./types.js").SignedAtMode;
+}>>;
+/** Owner-chain post grant. @param {unknown} row @param {readonly unknown[]} rotations @param {OwnerChainContext} ctx */
+export function verifyOwnerPostGrant(row: unknown, rotations: readonly unknown[], ctx: OwnerChainContext): Result<Readonly<{
+    grant: Readonly<{
+        owner: PrincipalId;
+        object: import("./types.js").ObjectId;
+        accessor: PrincipalId;
+        stated: 0 | 1;
+        from: number;
+        until: number;
+        hamState: number;
+        issuedAt: number;
+        sig: string;
+        attest?: string;
+    }>;
+    bytes: Uint8Array<ArrayBufferLike>;
+    key: PrincipalId;
+    mode: import("./types.js").SignedAtMode;
+}>>;
 /** Resolve the adapter-supplied history before recording a store head.
  * The adapter authenticates the snapshot and checks its completeness and freshness.
  * @param {PrincipalId} principal
@@ -259,4 +308,6 @@ import type { Eip55 } from './types.js';
 import type { AclAttestation } from './types.js';
 import type { SeeGrant } from './types.js';
 import type { SignedAt } from './types.js';
+import type { OwnerChainContext } from './types.js';
 import type { Diagnostic } from './types.js';
+export { OWNER_ROTATE_DOMAIN, OWNER_SIGNOFF_DOMAIN, OWNER_CHAIN_GENESIS_PREV_ID, MAX_OWNER_CHAIN_INPUT, ownerRotateBytes, ownerRotateId, ownerSignOffBytes, parseOwnerRotate, ownerKeyVerify, normalizeLowS, resolveOwnerChain, verifyOwnerSignOff } from "./owner-chain-core.js";

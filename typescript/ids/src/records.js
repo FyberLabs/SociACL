@@ -6,7 +6,13 @@ import { keccak_256 } from '@noble/hashes/sha3.js';
 import { ok, fail, text, data, integer, b64, unb64, hex, unhex, utf8, lp } from './util.js';
 import { parsePrincipalId, parseObjectId, objectPrincipal, parseEip55, parseOidcCredential, checksum } from './ids.js';
 import { uniqueJson } from './json.js';
-/** @import {PrincipalId, Eip55, Result, WalletLink, OidcLink, Rotate, Revoke, GenesisEpub, IdentityRecord, UnsignedRecord, Jwks, Siwe, ResolutionContext, SiwePolicy, HistoryResolver, KeyState, Diagnostic, Resolution, ResolvedAccount, SignedAt, AclAttestation, SeeGrant} from './types.js' */
+import { verifyOwnerRowSignOff } from './owner-chain-core.js';
+export {
+  OWNER_ROTATE_DOMAIN, OWNER_SIGNOFF_DOMAIN, OWNER_CHAIN_GENESIS_PREV_ID, MAX_OWNER_CHAIN_INPUT,
+  ownerRotateBytes, ownerRotateId, ownerSignOffBytes, parseOwnerRotate, ownerKeyVerify, normalizeLowS,
+  resolveOwnerChain, verifyOwnerSignOff,
+} from './owner-chain-core.js';
+/** @import {PrincipalId, Eip55, Result, WalletLink, OidcLink, Rotate, Revoke, GenesisEpub, IdentityRecord, UnsignedRecord, Jwks, Siwe, ResolutionContext, SiwePolicy, HistoryResolver, KeyState, Diagnostic, Resolution, ResolvedAccount, SignedAt, AclAttestation, SeeGrant, OwnerChainContext} from './types.js' */
 
 /** @param {Record<string, unknown>} r @param {string[]} keys */
 const only = (r, keys) => Object.keys(r).every(k => keys.includes(k));
@@ -623,6 +629,8 @@ function publishTail(raw, siblings, genesis, history, bindingEpub, ctx, draft) {
  * `rotateKeyring` / `rotate_keyring` calls this.
  * @param {unknown} candidate @param {readonly unknown[]} siblings @param {PrincipalId} genesis @param {readonly unknown[]} priorRecords @param {ResolutionContext} ctx @returns {Result<Rotate>} */
 export function checkRotationDraft(candidate, siblings, genesis, priorRecords, ctx) {
+  const mixed = rejectOwnerRotateInWitnessedList(priorRecords ?? [], []);
+  if (!mixed.ok) return mixed;
   const chain = loadChain(genesis, priorRecords, ctx); if (!chain.ok) return chain;
   const structural = draftRotation(candidate); if (!structural.ok) return structural;
   if (structural.value.principal !== chain.value.genesis) return fail('bad-record');
@@ -647,6 +655,8 @@ export function checkRotationDraft(candidate, siblings, genesis, priorRecords, c
  * Does not replace verifyRotate. Historical v2 records still verify there.
  * @param {unknown} candidate @param {readonly unknown[]} siblings @param {PrincipalId} genesis @param {readonly unknown[]} priorRecords @param {ResolutionContext} ctx @returns {Result<Rotate>} */
 export function checkRotationPublish(candidate, siblings, genesis, priorRecords, ctx) {
+  const mixed = rejectOwnerRotateInWitnessedList(priorRecords ?? [], []);
+  if (!mixed.ok) return mixed;
   const described = data(candidate);
   const signedRequest = described.ok && described.value.kind === 'rotate' && !Object.hasOwn(described.value, 'attest') && (Object.hasOwn(described.value, 'nextSig') || Object.hasOwn(described.value, 'authorizer'));
   const parsed = rotationCandidate(candidate);
@@ -660,6 +670,23 @@ export function checkRotationPublish(candidate, siblings, genesis, priorRecords,
   if (!hasNextEpub(raw) || raw.principal !== chain.value.genesis) return fail('bad-record');
   return publishTail(raw, siblings, chain.value.genesis, history, chain.value.bindingEpub, ctx, false);
 }
+/** @param {unknown} raw */
+function ownerRotateShape(raw) {
+  const d = data(raw);
+  if (!d.ok || typeof d.value.kind !== 'string') return false;
+  return d.value.kind.trim().toLowerCase() === 'owner-rotate';
+}
+/** Witnessed history cannot share a rotation list with owner-chain records.
+ * @param {readonly unknown[]} rotations @param {Diagnostic[]} diagnostics @returns {Result<true>} */
+function rejectOwnerRotateInWitnessedList(rotations, diagnostics) {
+  for (const [index, raw] of rotations.entries()) {
+    if (ownerRotateShape(raw)) {
+      diagnostics.push({ source: 'rotation', index, reason: 'mixed-mode' });
+      return fail('mixed-mode');
+    }
+  }
+  return ok(true);
+}
 /** Copies share signing-byte identity: any fully verified copy satisfies that rotation ID.
  * Unauthenticated junk is diagnostic; unresolved authenticated evidence fails closed.
  * @param {PrincipalId} genesis @param {readonly unknown[]} rotations @param {ResolutionContext} ctx @returns {Resolution<ResolvedAccount>} */
@@ -671,6 +698,8 @@ export function resolveCurrentKey(genesis, rotations, ctx) {
   if (!bounded.ok) return { ...bounded, diagnostics };
   if (!integer(ctx.now)) return { ...fail('missing-history'), diagnostics };
   const g = parsePrincipalId(genesis); if (!g.ok) return { ...g, diagnostics };
+  const mixed = rejectOwnerRotateInWitnessedList(rotationsList.value, diagnostics);
+  if (!mixed.ok) return { ...mixed, diagnostics };
   const listed = genesisBindings(ctx); if (!listed.ok) return { ...listed, diagnostics };
   /** @type {{row: GenesisEpub, index: number}[]} */
   let pending = [];
@@ -924,7 +953,7 @@ export function signWithKeyring(scalar, bytes, expectedKey) {
     const pub = p256.getPublicKey(held, false);
     const derived = parsePrincipalId(b64(pub.subarray(1, 33)) + '.' + b64(pub.subarray(33)));
     if (!derived.ok || derived.value !== key.value) return fail('bad-key');
-    return ok(b64(p256.sign(bytes, held, { prehash: true, lowS: false, format: 'compact' })));
+    return ok(b64(p256.sign(bytes, held, { prehash: true, lowS: true, format: 'compact' })));
   } catch { return fail('bad-key'); }
   finally { held.fill(0); }
 }
@@ -1213,6 +1242,37 @@ export function verifyObjectRecord(row, rotations, ctx) {
   const signed = verifySignedAt(parsed.value.record.owner, rotations, ctx, parsed.value.bytes, parsed.value.record.sig, parsed.value.record.issuedAt);
   if (!signed.ok) return signed;
   return ok(Object.freeze({ ...signed.value, record: parsed.value.record, bytes: parsed.value.bytes }));
+}
+
+/** Owner-chain object row. Signs `sociacl-owner-signoff-v1` over the object row bytes.
+ * @param {unknown} row @param {readonly unknown[]} rotations @param {OwnerChainContext} ctx */
+export function verifyOwnerObjectRecord(row, rotations, ctx) {
+  const parsed = parseObjectRecord(row); if (!parsed.ok) return parsed;
+  const skew = ctx.policy?.clockSkewSeconds ?? 0;
+  const when = time(parsed.value.record.issuedAt, ctx.now, skew); if (!when.ok) return when;
+  const signed = verifyOwnerRowSignOff(parsed.value.record.owner, rotations, ctx, OBJECT_DOMAIN, parsed.value.bytes, parsed.value.record.sig);
+  if (!signed.ok) return signed;
+  return ok(Object.freeze({ ...signed.value, record: parsed.value.record, bytes: parsed.value.bytes }));
+}
+
+/** Owner-chain see grant. @param {unknown} row @param {readonly unknown[]} rotations @param {OwnerChainContext} ctx */
+export function verifyOwnerSeeGrant(row, rotations, ctx) {
+  const parsed = parseSeeGrant(row); if (!parsed.ok) return parsed;
+  const skew = ctx.policy?.clockSkewSeconds ?? 0;
+  const when = time(parsed.value.grant.issuedAt, ctx.now, skew); if (!when.ok) return when;
+  const signed = verifyOwnerRowSignOff(parsed.value.grant.owner, rotations, ctx, SEE_DOMAIN, parsed.value.bytes, parsed.value.grant.sig);
+  if (!signed.ok) return signed;
+  return ok(Object.freeze({ ...signed.value, grant: parsed.value.grant, bytes: parsed.value.bytes }));
+}
+
+/** Owner-chain post grant. @param {unknown} row @param {readonly unknown[]} rotations @param {OwnerChainContext} ctx */
+export function verifyOwnerPostGrant(row, rotations, ctx) {
+  const parsed = parsePostGrant(row); if (!parsed.ok) return parsed;
+  const skew = ctx.policy?.clockSkewSeconds ?? 0;
+  const when = time(parsed.value.grant.issuedAt, ctx.now, skew); if (!when.ok) return when;
+  const signed = verifyOwnerRowSignOff(parsed.value.grant.owner, rotations, ctx, POST_DOMAIN, parsed.value.bytes, parsed.value.grant.sig);
+  if (!signed.ok) return signed;
+  return ok(Object.freeze({ ...signed.value, grant: parsed.value.grant, bytes: parsed.value.bytes }));
 }
 
 /** Resolve the adapter-supplied history before recording a store head.

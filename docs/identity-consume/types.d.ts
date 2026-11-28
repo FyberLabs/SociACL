@@ -22,13 +22,13 @@ export type Reason = 'not-string' | 'empty' | 'too-long' | 'control-char' | 'inv
   | 'rng-failure' | 'missing-history' | 'unretained-link' | 'wallet-required'
   | 'unwitnessed-retired-key' | 'bad-key' | 'legacy-row' | 'unknown'
   | 'withdrawn' | 'owner-mismatch' | 'not-member' | 'see-ceiling' | 'post-ceiling' | 'not-kept'
-  | 'rotation-boundary';
+  | 'rotation-boundary' | 'retired-key' | 'mixed-mode';
 export type Result<T> = { ok: true; value: T } | { ok: false; reason: Reason };
 export type Collection = 'items' | 'rooms' | 'users-legacy';
 export type ParsedSoul = { template: 'object' | 'user' | 'acl' | 'grant' | 'post' | 'membership' | 'objset'; ids: readonly string[] };
 export type MembershipPredicate = 'same-group' | 'named-circle';
 /** `witnessed` is returned only for a retired see cancel whose signed `stated` is `0`. */
-export type SignedAtMode = 'present' | 'witnessed';
+export type SignedAtMode = 'present' | 'witnessed' | 'owner-chain';
 export type ObjectRecord = Readonly<{
   object: ObjectId;
   owner: PrincipalId;
@@ -57,6 +57,8 @@ export type OidcLink = Readonly<{ v: 1; kind: 'oidc'; principal: PrincipalId; cr
 export type Rotate = Readonly<{ v: 1; kind: 'rotate'; principal: PrincipalId; seq: number;
   prevKey: PrincipalId; nextKey: PrincipalId; nextEpub?: PrincipalId; retainedLinks: readonly string[]; issuedAt: number; nextSig: string;
   authorizer: { kind: 'wallet'; link: string; siwe: Siwe } | { kind: 'oidc-fresh-login'; link: string }; attest: string }>;
+export type OwnerRotate = Readonly<{ v: 1; kind: 'owner-rotate'; principal: PrincipalId; seq: number;
+  prevKey: PrincipalId; nextKey: PrincipalId; prevId: string; issuedAt: number; prevSig: string; nextSig: string }>;
 export type Revoke = Readonly<{ v: 1; kind: 'revoke'; principal: PrincipalId; linkId: string;
   issuedAt: number; keySig: string; attest?: string }>;
 /** Genesis key signs the account's first epub. Panopticon attests it at signup. No wallet. */
@@ -80,6 +82,15 @@ export type Resolution<T> = Result<T> & { diagnostics: readonly Diagnostic[] };
 export type ResolvedAccount = Readonly<{ currentKey: PrincipalId; currentEpub: PrincipalId | null;
   /** In-force witnessed genesis epub. Null when none was attested, or the only one was issued too late. */
   bindingEpub: PrincipalId | null; rotations: readonly Rotate[] }>;
+export type ResolvedOwnerAccount = Readonly<{ currentKey: PrincipalId; rotations: readonly OwnerRotate[] }>;
+export type OwnerChainContext = Readonly<{
+  now: number;
+  policy?: Readonly<{ clockSkewSeconds?: number }>;
+  /** Require at least this many admitted owner-rotate steps. */
+  minSeq?: number;
+  /** Require the resolved tip transition id (`ownerRotateId` of the last step). */
+  headId?: string;
+}>;
 export type ResolutionContext = Readonly<{ jwks: Jwks; links: ReadonlyMap<string, unknown>;
   revocations?: readonly unknown[]; now: number; policy: SiwePolicy; pinnedIss: ReadonlySet<string>; history: HistoryResolver;
   /** Witnessed `genesis-epub` records. Gun `user.epub` is not this list and is never read. */
