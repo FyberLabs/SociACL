@@ -176,48 +176,69 @@ pub fn check_owner_chain_floor(
     }
 }
 
-/// Return the floor to persist when `history` verifies and extends `stored`.
-pub fn advance_owner_chain_floor(
-    stored: Option<&OwnerChainFloor>,
+fn floor_from_verified(
     history: &[OwnerRotate],
-) -> Option<OwnerChainFloor> {
-    if history.is_empty() {
-        return stored.cloned();
-    }
+    stored: Option<OwnerChainFloor>,
+) -> Result<Option<OwnerChainFloor>, Reason> {
     let tip_seq = history.len() as u64;
     let tip_id = owner_rotate_id(history.last().unwrap());
     let Some(stored) = stored else {
-        return Some(OwnerChainFloor {
+        return Ok(Some(OwnerChainFloor {
             min_seq: tip_seq,
             head_seq: tip_seq,
             head_id: tip_id,
-        });
+        }));
     };
     if stored.min_seq > tip_seq {
-        return None;
+        return Err(Reason::BadSequence);
     }
     if stored.head_seq > 0 {
-        let anchored = history.get((stored.head_seq - 1) as usize)?;
-        if owner_rotate_id(anchored) != stored.head_id {
-            return None;
+        let anchored = history.get((stored.head_seq - 1) as usize);
+        match anchored {
+            Some(rotation) if owner_rotate_id(rotation) == stored.head_id => {}
+            _ => return Err(Reason::BadSequence),
         }
     } else if stored.head_id != OWNER_CHAIN_GENESIS_PREV_ID {
-        return None;
+        return Err(Reason::BadSequence);
     }
     if tip_seq < stored.head_seq {
-        return Some(stored.clone());
+        return Ok(Some(stored));
     }
     if tip_seq == stored.head_seq && tip_id == stored.head_id {
-        return Some(stored.clone());
+        return Ok(Some(stored));
     }
     if tip_seq > stored.head_seq {
-        return Some(OwnerChainFloor {
+        return Ok(Some(OwnerChainFloor {
             min_seq: tip_seq,
             head_seq: tip_seq,
             head_id: tip_id,
-        });
+        }));
     }
-    Some(stored.clone())
+    Ok(Some(stored))
+}
+
+/// Return the floor to persist when `rotations` resolve cleanly and extend `stored`.
+pub fn advance_owner_chain_floor(
+    stored: Option<&OwnerChainFloor>,
+    genesis: &PrincipalId,
+    rotations: &[Value],
+    ctx: &OwnerChainContext<'_>,
+) -> Result<Option<OwnerChainFloor>, Reason> {
+    let prior = stored.cloned();
+    let account = resolve_owner_chain(genesis, rotations, ctx).result?;
+    let history = account.rotations;
+    if history.is_empty() {
+        if let Some(ref s) = prior {
+            if s.head_seq > 0
+                || s.head_id != OWNER_CHAIN_GENESIS_PREV_ID
+                || s.min_seq > 0
+            {
+                return Err(Reason::BadSequence);
+            }
+        }
+        return Ok(prior);
+    }
+    floor_from_verified(&history, prior)
 }
 
 /// Resolve from genesis to the current owner. Every supplied copy must verify.

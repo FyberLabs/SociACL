@@ -126,26 +126,64 @@ function checkOwnerChainFloor(history, ctx) {
   return ok(true);
 }
 
-/** @param {import('./types.js').OwnerChainFloor | null | undefined} stored
- * @param {readonly OwnerRotate[]} history @returns {import('./types.js').OwnerChainFloor | null} */
-export function advanceOwnerChainFloor(stored, history) {
-  if (!history.length) return stored ?? null;
+/** @param {unknown} stored @returns {Result<import('./types.js').OwnerChainFloor | null>} */
+function parseStoredFloor(stored) {
+  if (stored === null || stored === undefined) return ok(null);
+  const d = data(stored); if (!d.ok) return d;
+  const r = d.value;
+  const minSeq = r.minSeq;
+  const headSeq = r.headSeq;
+  if (!integer(minSeq) || /** @type {number} */ (minSeq) < 0 || !integer(headSeq) || /** @type {number} */ (headSeq) < 0) {
+    return fail('bad-record');
+  }
+  const headId = text(r.headId, 64);
+  if (!headId.ok || !/^[0-9a-f]{64}$/.test(headId.value)) return fail('bad-record');
+  return ok(Object.freeze({
+    minSeq: /** @type {number} */ (minSeq),
+    headSeq: /** @type {number} */ (headSeq),
+    headId: headId.value,
+  }));
+}
+
+/** @param {readonly OwnerRotate[]} history @param {import('./types.js').OwnerChainFloor | null} stored
+ * @returns {Result<import('./types.js').OwnerChainFloor>} */
+function floorFromVerifiedHistory(history, stored) {
   const tipSeq = history.length;
   const tipId = ownerRotateId(history[tipSeq - 1]);
   if (!stored) {
-    return Object.freeze({ minSeq: tipSeq, headSeq: tipSeq, headId: tipId });
+    return ok(Object.freeze({ minSeq: tipSeq, headSeq: tipSeq, headId: tipId }));
   }
-  if (stored.minSeq > tipSeq) return null;
+  if (stored.minSeq > tipSeq) return fail('bad-sequence');
   if (stored.headSeq > 0) {
     const anchored = history[stored.headSeq - 1];
-    if (!anchored || ownerRotateId(anchored) !== stored.headId) return null;
-  } else if (stored.headId !== OWNER_CHAIN_GENESIS_PREV_ID) return null;
-  if (tipSeq < stored.headSeq) return stored;
-  if (tipSeq === stored.headSeq && tipId === stored.headId) return stored;
+    if (!anchored || ownerRotateId(anchored) !== stored.headId) return fail('bad-sequence');
+  } else if (stored.headId !== OWNER_CHAIN_GENESIS_PREV_ID) return fail('bad-sequence');
+  if (tipSeq < stored.headSeq) return ok(stored);
+  if (tipSeq === stored.headSeq && tipId === stored.headId) return ok(stored);
   if (tipSeq > stored.headSeq) {
-    return Object.freeze({ minSeq: tipSeq, headSeq: tipSeq, headId: tipId });
+    return ok(Object.freeze({ minSeq: tipSeq, headSeq: tipSeq, headId: tipId }));
   }
-  return stored;
+  return ok(stored);
+}
+
+/** Advance a stored floor using only a verified owner chain. @param {unknown} stored
+ * @param {PrincipalId} genesis @param {readonly unknown[]} rotations @param {OwnerChainContext} ctx
+ * @returns {Result<import('./types.js').OwnerChainFloor | null>} */
+export function advanceOwnerChainFloor(stored, genesis, rotations, ctx) {
+  if (genesis === undefined || rotations === undefined || ctx === undefined) return fail('bad-record');
+  const prior = parseStoredFloor(stored); if (!prior.ok) return prior;
+  const g = parsePrincipalId(genesis); if (!g.ok) return g;
+  const list = rotations === null ? [] : rotations;
+  if (!Array.isArray(list)) return fail('bad-record');
+  const resolved = resolveOwnerChain(g.value, list, ctx);
+  if (!resolved.ok) return fail(resolved.reason);
+  const history = resolved.value.rotations;
+  if (!history.length) {
+    const s = prior.value;
+    if (s && (s.headSeq > 0 || s.headId !== OWNER_CHAIN_GENESIS_PREV_ID || s.minSeq > 0)) return fail('bad-sequence');
+    return ok(s);
+  }
+  return floorFromVerifiedHistory(history, prior.value);
 }
 
 /** @param {PrincipalId} principal @param {string} purposeKind @param {Uint8Array} payload */
@@ -272,7 +310,7 @@ export function verifyOwnerSignOff(principal, rotations, ctx, purposeKind, paylo
  * @param {string} purposeKind @param {Uint8Array} payload @param {string} sig
  * @param {PrincipalId} [claimedWriterKey] @returns {Result<SignedAt>} */
 export function verifyOwnerCurrentKeyRowSignOff(principal, rotations, ctx, purposeKind, payload, sig, claimedWriterKey) {
-  const signed = verifyOwnerSignOffImpl(principal, rotations, ctx, purposeKind, payload, sig, true);
+  const signed = verifyOwnerSignOffImpl(principal, rotations, ctx, purposeKind, payload, sig, false);
   if (!signed.ok) return signed;
   if (claimedWriterKey !== undefined) {
     const claimed = parsePrincipalId(claimedWriterKey);
@@ -282,9 +320,17 @@ export function verifyOwnerCurrentKeyRowSignOff(principal, rotations, ctx, purpo
   return signed;
 }
 
-/** Row verifiers only (`verifyOwnerObjectRecord`, `verifyOwnerSeeGrant`, `verifyOwnerPostGrant`).
+/** Typed row verifiers only; reserved `sociacl-*` purposes are allowed here.
  * @param {PrincipalId} principal @param {readonly unknown[]} rotations @param {OwnerChainContext} ctx
- * @param {string} purposeKind @param {Uint8Array} payload @param {string} sig @returns {Result<SignedAt>} */
-export function verifyOwnerRowSignOff(principal, rotations, ctx, purposeKind, payload, sig) {
-  return verifyOwnerSignOffImpl(principal, rotations, ctx, purposeKind, payload, sig, true);
+ * @param {string} purposeKind @param {Uint8Array} payload @param {string} sig
+ * @param {PrincipalId} [claimedWriterKey] @returns {Result<SignedAt>} */
+export function verifyOwnerRowSignOff(principal, rotations, ctx, purposeKind, payload, sig, claimedWriterKey) {
+  const signed = verifyOwnerSignOffImpl(principal, rotations, ctx, purposeKind, payload, sig, true);
+  if (!signed.ok) return signed;
+  if (claimedWriterKey !== undefined) {
+    const claimed = parsePrincipalId(claimedWriterKey);
+    if (!claimed.ok) return claimed;
+    if (claimed.value !== signed.value.key) return fail('bad-record');
+  }
+  return signed;
 }

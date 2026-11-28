@@ -225,8 +225,8 @@ export function verifyObjectRecord(row: unknown, rotations: readonly unknown[], 
     bytes: Uint8Array;
 }>;
 /** Owner-chain object row. Signs `sociacl-owner-signoff-v1` over the object row bytes.
- * @param {unknown} row @param {readonly unknown[]} rotations @param {OwnerChainContext} ctx */
-export function verifyOwnerObjectRecord(row: unknown, rotations: readonly unknown[], ctx: OwnerChainContext): Result<Readonly<{
+ * @param {unknown} row @param {readonly unknown[]} rotations @param {OwnerChainContext} ctx @param {PrincipalId} [claimedWriterKey] */
+export function verifyOwnerObjectRecord(row: unknown, rotations: readonly unknown[], ctx: OwnerChainContext, claimedWriterKey?: PrincipalId): Result<Readonly<{
     record: Readonly<{
         object: import("./types.js").ObjectId;
         owner: PrincipalId;
@@ -237,8 +237,8 @@ export function verifyOwnerObjectRecord(row: unknown, rotations: readonly unknow
     key: PrincipalId;
     mode: import("./types.js").SignedAtMode;
 }>>;
-/** Owner-chain see grant. @param {unknown} row @param {readonly unknown[]} rotations @param {OwnerChainContext} ctx */
-export function verifyOwnerSeeGrant(row: unknown, rotations: readonly unknown[], ctx: OwnerChainContext): Result<Readonly<{
+/** Owner-chain see grant. @param {unknown} row @param {readonly unknown[]} rotations @param {OwnerChainContext} ctx @param {PrincipalId} [claimedWriterKey] */
+export function verifyOwnerSeeGrant(row: unknown, rotations: readonly unknown[], ctx: OwnerChainContext, claimedWriterKey?: PrincipalId): Result<Readonly<{
     grant: Readonly<{
         owner: PrincipalId;
         object: import("./types.js").ObjectId;
@@ -255,8 +255,8 @@ export function verifyOwnerSeeGrant(row: unknown, rotations: readonly unknown[],
     key: PrincipalId;
     mode: import("./types.js").SignedAtMode;
 }>>;
-/** Owner-chain post grant. @param {unknown} row @param {readonly unknown[]} rotations @param {OwnerChainContext} ctx */
-export function verifyOwnerPostGrant(row: unknown, rotations: readonly unknown[], ctx: OwnerChainContext): Result<Readonly<{
+/** Owner-chain post grant. @param {unknown} row @param {readonly unknown[]} rotations @param {OwnerChainContext} ctx @param {PrincipalId} [claimedWriterKey] */
+export function verifyOwnerPostGrant(row: unknown, rotations: readonly unknown[], ctx: OwnerChainContext, claimedWriterKey?: PrincipalId): Result<Readonly<{
     grant: Readonly<{
         owner: PrincipalId;
         object: import("./types.js").ObjectId;

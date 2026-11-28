@@ -296,32 +296,40 @@ test('verifyOwnerSignOff empty list with floor rejects genesis-key signature', (
   );
 });
 
-test('advanceOwnerChainFloor advances only when history extends the stored head', () => {
+test('advanceOwnerChainFloor resolves rotations and returns a result object', () => {
   const r1 = ids.ownerRotateId(chain[0]);
   const r2 = ids.ownerRotateId(chain[1]);
   const stored = { minSeq: 1, headSeq: 1, headId: r1 };
-  assert.deepEqual(ids.advanceOwnerChainFloor(stored, chain), { minSeq: 2, headSeq: 2, headId: r2 });
-  assert.deepEqual(ids.advanceOwnerChainFloor(stored, [chain[0]]), stored);
-  assert.equal(ids.advanceOwnerChainFloor(stored, []), stored);
+  assert.deepEqual(ids.advanceOwnerChainFloor(stored, k1, chain, ctx), { ok: true, value: { minSeq: 2, headSeq: 2, headId: r2 } });
+  assert.deepEqual(ids.advanceOwnerChainFloor(stored, k1, [chain[0]], ctx), { ok: true, value: stored });
+  assert.equal(ids.advanceOwnerChainFloor(stored, k1, [chain[0], { ...chain[1], nextSig: b64(new Uint8Array(64)) }], ctx).reason, 'bad-signature');
+  assert.equal(ids.advanceOwnerChainFloor(stored, k1, [], ctx).reason, 'bad-sequence');
+  assert.equal(ids.advanceOwnerChainFloor(stored, k1, undefined, ctx).reason, 'bad-record');
+  assert.equal(ids.advanceOwnerChainFloor(stored, undefined, chain, ctx).reason, 'bad-record');
 });
 
-test('verifyOwnerCurrentKeyRowSignOff rejects writerKey mismatch and retired keys', () => {
+test('verifyOwnerCurrentKeyRowSignOff rejects sociacl-* and writerKey mismatch', () => {
   const payload = utf8('writer-key');
-  const built = ids.ownerSignOffBytes(k1, ids.MEMBERSHIP_ASSENT_DOMAIN, payload);
-  const sig = signScalar(built.value, 1);
-  assert.equal(
-    ids.verifyOwnerCurrentKeyRowSignOff(k1, chain, ctx, ids.MEMBERSHIP_ASSENT_DOMAIN, payload, sig, k3).reason,
-    'retired-key',
-  );
-  const good = signScalar(built.value, 4);
-  assert.equal(
-    ids.verifyOwnerCurrentKeyRowSignOff(k1, chain, ctx, ids.MEMBERSHIP_ASSENT_DOMAIN, payload, good, k2).reason,
-    'bad-record',
-  );
-  assert.equal(
-    ids.verifyOwnerCurrentKeyRowSignOff(k1, chain, ctx, ids.MEMBERSHIP_ASSENT_DOMAIN, payload, good, k3).ok,
-    true,
-  );
+  const built = ids.ownerSignOffBytes(k1, 'sociacl-made-up-v9', payload);
+  assert.equal(built.ok, true);
+  const sig = signScalar(built.value, 4);
+  assert.equal(ids.verifyOwnerCurrentKeyRowSignOff(k1, chain, ctx, 'sociacl-made-up-v9', payload, sig).reason, 'bad-record');
+  const app = ids.ownerSignOffBytes(k1, 'application-purpose', payload);
+  const appSig = signScalar(app.value, 1);
+  assert.equal(ids.verifyOwnerCurrentKeyRowSignOff(k1, chain, ctx, 'application-purpose', payload, appSig).reason, 'retired-key');
+  const good = signScalar(app.value, 4);
+  assert.equal(ids.verifyOwnerCurrentKeyRowSignOff(k1, chain, ctx, 'application-purpose', payload, good, k2).reason, 'bad-record');
+  assert.equal(ids.verifyOwnerCurrentKeyRowSignOff(k1, chain, ctx, 'application-purpose', payload, good, k3).ok, true);
+});
+
+test('owner object verifier enforces claimedWriterKey', () => {
+  const object = ids.mintObjectId('forum', k1).value;
+  const rec = { object, owner: k1, issuedAt: at + 25 };
+  const objBytes = ids.objectRecordBytes(rec);
+  const objSig = signScalar(ids.ownerSignOffBytes(k1, 'sociacl-object-v2', objBytes).value, 4);
+  const row = { ...rec, sig: objSig };
+  assert.equal(ids.verifyOwnerObjectRecord(row, chain, ctx, k2).reason, 'bad-record');
+  assert.equal(ids.verifyOwnerObjectRecord(row, chain, ctx, k3).ok, true);
 });
 
 test('owner forum row verifiers sign and reject retired keys', () => {

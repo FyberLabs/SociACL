@@ -7,7 +7,7 @@ import { ok, fail, text, data, integer, b64, unb64, hex, unhex, utf8, lp } from 
 import { parsePrincipalId, parseObjectId, objectPrincipal, parseEip55, parseOidcCredential, checksum } from './ids.js';
 import { uniqueJson } from './json.js';
 import {
-  verifyOwnerCurrentKeyRowSignOff, ownerSignOffBytes as ownerSignOffMessage,
+  verifyOwnerCurrentKeyRowSignOff, verifyOwnerRowSignOff, ownerSignOffBytes as ownerSignOffMessage,
   normalizeLowS,
 } from './owner-chain-core.js';
 import {
@@ -1258,32 +1258,38 @@ export function verifyObjectRecord(row, rotations, ctx) {
 }
 
 /** Owner-chain object row. Signs `sociacl-owner-signoff-v1` over the object row bytes.
- * @param {unknown} row @param {readonly unknown[]} rotations @param {OwnerChainContext} ctx */
-export function verifyOwnerObjectRecord(row, rotations, ctx) {
+ * @param {unknown} row @param {readonly unknown[]} rotations @param {OwnerChainContext} ctx @param {PrincipalId} [claimedWriterKey] */
+export function verifyOwnerObjectRecord(row, rotations, ctx, claimedWriterKey) {
   const parsed = parseObjectRecord(row); if (!parsed.ok) return parsed;
   const skew = ctx.policy?.clockSkewSeconds ?? 0;
   const when = time(parsed.value.record.issuedAt, ctx.now, skew); if (!when.ok) return when;
-  const signed = verifyOwnerCurrentKeyRowSignOff(parsed.value.record.owner, rotations, ctx, OBJECT_DOMAIN, parsed.value.bytes, parsed.value.record.sig);
+  const signed = verifyOwnerRowSignOff(
+    parsed.value.record.owner, rotations, ctx, OBJECT_DOMAIN, parsed.value.bytes, parsed.value.record.sig, claimedWriterKey,
+  );
   if (!signed.ok) return signed;
   return ok(Object.freeze({ ...signed.value, record: parsed.value.record, bytes: parsed.value.bytes }));
 }
 
-/** Owner-chain see grant. @param {unknown} row @param {readonly unknown[]} rotations @param {OwnerChainContext} ctx */
-export function verifyOwnerSeeGrant(row, rotations, ctx) {
+/** Owner-chain see grant. @param {unknown} row @param {readonly unknown[]} rotations @param {OwnerChainContext} ctx @param {PrincipalId} [claimedWriterKey] */
+export function verifyOwnerSeeGrant(row, rotations, ctx, claimedWriterKey) {
   const parsed = parseSeeGrant(row); if (!parsed.ok) return parsed;
   const skew = ctx.policy?.clockSkewSeconds ?? 0;
   const when = time(parsed.value.grant.issuedAt, ctx.now, skew); if (!when.ok) return when;
-  const signed = verifyOwnerCurrentKeyRowSignOff(parsed.value.grant.owner, rotations, ctx, SEE_DOMAIN, parsed.value.bytes, parsed.value.grant.sig);
+  const signed = verifyOwnerRowSignOff(
+    parsed.value.grant.owner, rotations, ctx, SEE_DOMAIN, parsed.value.bytes, parsed.value.grant.sig, claimedWriterKey,
+  );
   if (!signed.ok) return signed;
   return ok(Object.freeze({ ...signed.value, grant: parsed.value.grant, bytes: parsed.value.bytes }));
 }
 
-/** Owner-chain post grant. @param {unknown} row @param {readonly unknown[]} rotations @param {OwnerChainContext} ctx */
-export function verifyOwnerPostGrant(row, rotations, ctx) {
+/** Owner-chain post grant. @param {unknown} row @param {readonly unknown[]} rotations @param {OwnerChainContext} ctx @param {PrincipalId} [claimedWriterKey] */
+export function verifyOwnerPostGrant(row, rotations, ctx, claimedWriterKey) {
   const parsed = parsePostGrant(row); if (!parsed.ok) return parsed;
   const skew = ctx.policy?.clockSkewSeconds ?? 0;
   const when = time(parsed.value.grant.issuedAt, ctx.now, skew); if (!when.ok) return when;
-  const signed = verifyOwnerCurrentKeyRowSignOff(parsed.value.grant.owner, rotations, ctx, POST_DOMAIN, parsed.value.bytes, parsed.value.grant.sig);
+  const signed = verifyOwnerRowSignOff(
+    parsed.value.grant.owner, rotations, ctx, POST_DOMAIN, parsed.value.bytes, parsed.value.grant.sig, claimedWriterKey,
+  );
   if (!signed.ok) return signed;
   return ok(Object.freeze({ ...signed.value, grant: parsed.value.grant, bytes: parsed.value.bytes }));
 }
@@ -1304,7 +1310,7 @@ export function verifyOwnerMembershipAssent(row, rotations, ctx, claimedWriterKe
   const parsed = parseOwnerMembershipAssent(row); if (!parsed.ok) return parsed;
   const skew = ctx.policy?.clockSkewSeconds ?? 0;
   const when = time(parsed.value.assent.issuedAt, ctx.now, skew); if (!when.ok) return when;
-  const signed = verifyOwnerCurrentKeyRowSignOff(
+  const signed = verifyOwnerRowSignOff(
     parsed.value.account, rotations, ctx, MEMBERSHIP_ASSENT_DOMAIN, parsed.value.bytes, parsed.value.assent.sig, claimedWriterKey,
   );
   if (!signed.ok) return signed;
@@ -1325,7 +1331,7 @@ export function verifyOwnerObjectSetRow(row, rotations, ctx, claimedWriterKey) {
   const parsed = parseOwnerObjectSet(row); if (!parsed.ok) return parsed;
   const skew = ctx.policy?.clockSkewSeconds ?? 0;
   const when = time(parsed.value.assent.issuedAt, ctx.now, skew); if (!when.ok) return when;
-  const signed = verifyOwnerCurrentKeyRowSignOff(
+  const signed = verifyOwnerRowSignOff(
     parsed.value.account, rotations, ctx, OWNER_OBJECT_SET_DOMAIN, parsed.value.bytes, parsed.value.assent.sig, claimedWriterKey,
   );
   if (!signed.ok) return signed;
@@ -1346,7 +1352,7 @@ export function verifyOwnerGroupCancel(row, rotations, ctx, claimedWriterKey) {
   const parsed = parseOwnerGroupCancel(row); if (!parsed.ok) return parsed;
   const skew = ctx.policy?.clockSkewSeconds ?? 0;
   const when = time(parsed.value.cancel.issuedAt, ctx.now, skew); if (!when.ok) return when;
-  const signed = verifyOwnerCurrentKeyRowSignOff(
+  const signed = verifyOwnerRowSignOff(
     parsed.value.account, rotations, ctx, GROUP_CANCEL_DOMAIN, parsed.value.bytes, parsed.value.cancel.sig, claimedWriterKey,
   );
   if (!signed.ok) return signed;

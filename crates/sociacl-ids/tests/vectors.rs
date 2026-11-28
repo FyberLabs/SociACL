@@ -127,6 +127,33 @@ fn run_owner_chain(f: &Family, c: &Case, v: &Value) -> Result<Value, Reason> {
             let r = verify_owner_post_grant(v, rotations, &ctx)?;
             SignedAt { key: r.key, mode: r.mode }
         }
+        "advance-floor" => {
+            let stored = data.get("stored");
+            let floor = match stored {
+                None | Some(Value::Null) => None,
+                Some(v) => Some(OwnerChainFloor {
+                    min_seq: v["minSeq"].as_u64().ok_or(Reason::BadRecord)?,
+                    head_seq: v["headSeq"].as_u64().ok_or(Reason::BadRecord)?,
+                    head_id: string(&v["headId"])?.to_string(),
+                }),
+            };
+            return match advance_owner_chain_floor(
+                floor.as_ref(),
+                &genesis,
+                v.as_array().unwrap(),
+                &ctx,
+            ) {
+                Ok(Some(f)) => Ok(serde_json::json!({
+                    "floor": {
+                        "minSeq": f.min_seq,
+                        "headSeq": f.head_seq,
+                        "headId": f.head_id,
+                    }
+                })),
+                Ok(None) => Ok(serde_json::Value::Null),
+                Err(reason) => Err(reason),
+            };
+        }
         operation => panic!("unknown owner-chain operation: {operation}"),
     };
     Ok(serde_json::to_value(verified).unwrap())

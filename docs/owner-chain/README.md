@@ -26,9 +26,16 @@ chain). A chain that extends past the anchor still passes; a shorter chain,
 a fork that does not include the anchor, or an empty list when the floors
 require history fails with `bad-sequence`.
 
+Persist the anchor (`headId` with `headSeq`) in durable state, not only
+`minSeq`. A floor that records `minSeq` without the anchor can still accept a
+same-length fork that omits the stored head rotation.
+
 After verification, `advanceOwnerChainFloor` (TypeScript) /
-`advance_owner_chain_floor` (Rust) returns the floor to persist when the
-history extends the stored head, otherwise the previous floor or `null`.
+`advance_owner_chain_floor` (Rust) resolves the supplied rotations, then returns
+`{ ok: true, floor }` when the verified chain extends the stored head or
+`{ ok: false, reason }` when resolution fails or the stored anchor is missing
+from the verified history. Empty verified history with a non-genesis stored floor
+fails closed.
 
 ## `sociacl-owner-signoff-v1`
 

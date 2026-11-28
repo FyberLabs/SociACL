@@ -1,5 +1,5 @@
 /** Owner-chain forum row domains, signing bytes and parsers (`sociacl-*-v2`). */
-import { parseObjectId, parsePrincipalId, objectPrincipal, membershipSoul, objectSetSoul } from './ids.js';
+import { parseObjectId, parsePrincipalId, parseSoul, objectPrincipal, membershipSoul, objectSetSoul } from './ids.js';
 import { data, fail, integer, lp, ok, text } from './util.js';
 
 export const MEMBERSHIP_ASSENT_DOMAIN = 'sociacl-membership-assent-v2';
@@ -20,7 +20,7 @@ function cancelList(value) {
     if (typeof id !== 'string' || !/^[0-9a-f]{64}$/.test(id) || ids.includes(id)) return fail('bad-record');
     ids.push(id);
   }
-  const sorted = [...ids].sort((a, b) => a.localeCompare(b));
+  const sorted = [...ids].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
   for (let i = 0; i < ids.length; i += 1) if (ids[i] !== sorted[i]) return fail('bad-record');
   return ok(Object.freeze(ids));
 }
@@ -75,7 +75,7 @@ export function parseOwnerMembershipAssent(row) {
   if (!integer(r.hamState) || !integer(r.issuedAt)) return fail('bad-record');
   const cancels = cancelList(r.cancels); if (!cancels.ok) return cancels;
   const sig = text(r.sig, 128); if (!sig.ok) return fail('bad-signature');
-  if (Object.hasOwn(r, 'attest') && typeof r.attest !== 'string') return fail('bad-record');
+  if (Object.hasOwn(r, 'attest')) return fail('bad-record');
   /** @type {import('./group-signing.d.ts').MembershipAssent} */
   const assent = Object.freeze({
     role: /** @type {'member'|'set'} */ (r.role),
@@ -88,7 +88,6 @@ export function parseOwnerMembershipAssent(row) {
     issuedAt: /** @type {number} */ (r.issuedAt),
     cancels: cancels.value,
     sig: sig.value,
-    ...(typeof r.attest === 'string' ? { attest: r.attest } : {}),
   });
   return ok(Object.freeze({ assent, bytes: membershipAssentBytes(assent), account: assent.role === 'member' ? member.value : setOwner.value }));
 }
@@ -108,7 +107,7 @@ export function parseOwnerObjectSet(row) {
   if (!integer(r.hamState) || !integer(r.issuedAt)) return fail('bad-record');
   const cancels = cancelList(r.cancels); if (!cancels.ok) return cancels;
   const sig = text(r.sig, 128); if (!sig.ok) return fail('bad-signature');
-  if (Object.hasOwn(r, 'attest') && typeof r.attest !== 'string') return fail('bad-record');
+  if (Object.hasOwn(r, 'attest')) return fail('bad-record');
   /** @type {import('./group-signing.d.ts').ObjectSetRow} */
   const assent = Object.freeze({
     owner: owner.value,
@@ -120,7 +119,6 @@ export function parseOwnerObjectSet(row) {
     issuedAt: /** @type {number} */ (r.issuedAt),
     cancels: cancels.value,
     sig: sig.value,
-    ...(typeof r.attest === 'string' ? { attest: r.attest } : {}),
   });
   return ok(Object.freeze({ assent, bytes: ownerObjectSetBytes(assent), account: owner.value }));
 }
@@ -143,7 +141,7 @@ export function parseOwnerGroupCancel(row) {
   if (prior.value.includes(cancelId.value)) return fail('bad-record');
   if (!integer(r.issuedAt)) return fail('bad-record');
   const sig = text(r.sig, 128); if (!sig.ok) return fail('bad-signature');
-  const rowSoul = text(r.rowSoul, 512); if (!rowSoul.ok) return fail('bad-record');
+  const soul = parseSoul(r.rowSoul); if (!soul.ok) return fail('bad-record');
   /** @type {string} */
   let expected;
   /** @type {import('./types.js').ObjectId | undefined} */
@@ -158,11 +156,12 @@ export function parseOwnerGroupCancel(row) {
     expected = objectSetSoul(embedded.value, id.value, r.predicate, set.value.id);
     if (signer.value !== embedded.value) return fail('bad-record');
   }
-  if (rowSoul.value !== expected) return fail('bad-record');
+  if (typeof r.rowSoul !== 'string' || r.rowSoul !== expected) return fail('bad-record');
+  if (Object.hasOwn(r, 'attest')) return fail('bad-record');
   /** @type {import('./group-signing.d.ts').GroupCancel} */
   const cancel = Object.freeze({
     kind: /** @type {'membership'|'object-set'} */ (r.kind),
-    rowSoul: rowSoul.value,
+    rowSoul: expected,
     cancelId: cancelId.value,
     prior: prior.value,
     signer: signer.value,
@@ -173,7 +172,6 @@ export function parseOwnerGroupCancel(row) {
     ...(object ? { object } : {}),
     issuedAt: /** @type {number} */ (r.issuedAt),
     sig: sig.value,
-    ...(typeof r.attest === 'string' ? { attest: r.attest } : {}),
   });
   return ok(Object.freeze({ cancel, bytes: groupCancelBytes(cancel), account: signer.value }));
 }
