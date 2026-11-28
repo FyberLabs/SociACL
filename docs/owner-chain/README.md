@@ -36,9 +36,10 @@ Thin helpers wrap row parsers: `verifyOwnerObjectRecord`, `verifyOwnerSeeGrant`,
 
 Low-S only: `signWithKeyring` emits low-S; WebCrypto callers use `normalizeLowS`.
 
-One mode per account: witnessed APIs fail **`mixed-mode`** on any `owner-rotate`
-row (including case/whitespace kind variants). A stripped owner-only list looks
-like genesis to witnessed consumers.
+Witnessed history returns **`mixed-mode`** for an `owner-rotate` kind
+(ignoring ASCII case and surrounding spaces) or any string kind outside
+printable ASCII. A stripped owner-only list looks like genesis to witnessed
+consumers.
 
 Generic `verifyOwnerSignOff` rejects `sociacl-*` purposes (case-folded); row
 domains go through `verifyOwnerObjectRecord`, `verifyOwnerSeeGrant`, or
