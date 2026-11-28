@@ -1,7 +1,7 @@
 import { p256 } from '@noble/curves/nist.js';
 import { sha256 } from '@noble/hashes/sha2.js';
 import { parsePrincipalId } from './ids.js';
-import { data, fail, hex, integer, lp, ok, text, unb64 } from './util.js';
+import { b64, data, fail, hex, integer, lp, ok, text, unb64, unhex } from './util.js';
 
 /** @import { OwnerRotate, OwnerChainContext, PrincipalId, Reason, Resolution, ResolvedOwnerAccount, Result, SignedAt, Diagnostic } from './types.js' */
 
@@ -26,7 +26,32 @@ function boundedOwnerContext(ctx) {
   if (!ctx || !integer(ctx.now)) return fail('bad-record');
   const skew = ctx.policy?.clockSkewSeconds;
   if (skew !== undefined && (!integer(skew) || skew > 300)) return fail('bad-record');
+  if (ctx.minSeq !== undefined && (!integer(ctx.minSeq) || ctx.minSeq < 0)) return fail('bad-record');
+  if (ctx.headId !== undefined) {
+    const h = text(ctx.headId, 64);
+    if (!h.ok || !/^[0-9a-f]{64}$/.test(h.value)) return fail('bad-record');
+  }
   return ok(true);
+}
+
+const P256_ORDER = 0xFFFFFFFF00000000FFFFFFFFFFFFFFFFBCE6FAADA7179E84F3B9CAC2FC632551n;
+
+/** Normalize a compact P-256 signature to low-S base64url (WebCrypto callers).
+ * @param {string} sig @returns {Result<string>} */
+export function normalizeLowS(sig) {
+  const s = text(sig, 128); if (!s.ok) return s;
+  try {
+    const compact = unb64(s.value);
+    if (compact.length !== 64) return fail('bad-signature');
+    let sPart = BigInt(`0x${hex(compact.subarray(32))}`);
+    const half = P256_ORDER / 2n;
+    if (sPart > half) sPart = P256_ORDER - sPart;
+    if (sPart === 0n) return fail('bad-signature');
+    const out = new Uint8Array(64);
+    out.set(compact.subarray(0, 32), 0);
+    out.set(unhex(sPart.toString(16).padStart(64, '0')), 32);
+    return ok(b64(out));
+  } catch { return fail('bad-signature'); }
 }
 
 /** @param {number} issuedAt @param {number} now @param {number} [skew] */
@@ -36,9 +61,9 @@ function time(issuedAt, now, skew = 0) {
 
 /** @param {PrincipalId} p @param {string} sig @param {Uint8Array} message */
 export function ownerKeyVerify(p, sig, message) {
+  const s = text(sig, 128); if (!s.ok) return false;
   try {
-    const compact = unb64(sig);
-    if (compact.length !== 64) return false;
+    const compact = unb64(s.value);
     const key = new Uint8Array([4, ...unb64(p.slice(0, 43)), ...unb64(p.slice(44))]);
     return p256.verify(compact, message, key, { prehash: true, lowS: true, format: 'compact' });
   } catch { return false; }
@@ -79,6 +104,17 @@ export function parseOwnerRotate(raw) {
 function witnessedRotateShape(raw) {
   const d = data(raw);
   return d.ok && d.value.kind === 'rotate';
+}
+
+/** @param {readonly OwnerRotate[]} history @param {OwnerChainContext} ctx */
+function checkOwnerChainFloor(history, ctx) {
+  if (ctx.minSeq !== undefined && ctx.minSeq > 0 && history.length < ctx.minSeq) return fail('bad-sequence');
+  if (ctx.headId !== undefined) {
+    const tip = history.length ? ownerRotateId(history[history.length - 1]) : OWNER_CHAIN_GENESIS_PREV_ID;
+    const h = text(ctx.headId, 64);
+    if (!h.ok || tip !== h.value) return fail('bad-sequence');
+  }
+  return ok(true);
 }
 
 /** @param {PrincipalId} principal @param {string} purposeKind @param {Uint8Array} payload */
@@ -147,7 +183,7 @@ export function resolveOwnerChain(genesis, rotations, ctx) {
       const result = seqFail ? fail('bad-sequence') : checkOwnerRotate(r, current, prevId, ctx, history);
       if (!result.ok) {
         diagnostics.push({ source: 'rotation', index, reason: result.reason });
-        continue;
+        return { ...fail(result.reason), diagnostics };
       }
       const id = ownerRotateId(result.value);
       if (!validById.has(id)) validById.set(id, result.value);
@@ -163,6 +199,8 @@ export function resolveOwnerChain(genesis, rotations, ctx) {
     lastTime = next.issuedAt;
     history.push(next);
   }
+  const floor = checkOwnerChainFloor(history, ctx);
+  if (!floor.ok) return { ...floor, diagnostics };
   return { ...ok({ currentKey: current, rotations: Object.freeze(history) }), diagnostics };
 }
 
@@ -175,7 +213,7 @@ function verifyOwnerSignOffImpl(principal, rotations, ctx, purposeKind, payload,
   if (!account.ok) return account;
   if (!(payload instanceof Uint8Array)) return fail('bad-record');
   const purpose = text(purposeKind, 128); if (!purpose.ok) return purpose;
-  if (!allowSociaclPurpose && purpose.value.startsWith('sociacl-')) return fail('bad-record');
+  if (!allowSociaclPurpose && purpose.value.toLowerCase().startsWith('sociacl-')) return fail('bad-record');
   const message = lp([OWNER_SIGNOFF_DOMAIN, p.value, purpose.value, hex(sha256(payload))]);
   const s = text(sig, 128); if (!s.ok) return fail('bad-signature');
   if (ownerKeyVerify(account.value.currentKey, s.value, message)) {

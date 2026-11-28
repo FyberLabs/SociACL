@@ -1548,6 +1548,7 @@ pub fn check_rotation_draft(
     prior_records: &[Value],
     ctx: &ResolutionContext<'_>,
 ) -> Result<Rotate, Reason> {
+    reject_owner_rotate_in_witnessed_list(prior_records, &mut Vec::new())?;
     let chain = load_chain(genesis, prior_records, ctx)?;
     let raw = draft_rotation(candidate)?;
     if &raw.principal != genesis {
@@ -1588,6 +1589,7 @@ pub fn check_rotation_publish(
     prior_records: &[Value],
     ctx: &ResolutionContext<'_>,
 ) -> Result<Rotate, Reason> {
+    reject_owner_rotate_in_witnessed_list(prior_records, &mut Vec::new())?;
     let signed_request = candidate["kind"] == "rotate"
         && candidate.get("attest").is_none()
         && (candidate.get("nextSig").is_some() || candidate.get("authorizer").is_some());
@@ -1883,6 +1885,26 @@ fn check_rotate_record(
     }
     Ok(rot.clone())
 }
+fn owner_rotate_shape(v: &Value) -> bool {
+    v.get("kind")
+        .and_then(|k| k.as_str())
+        .map(|s| s.trim().eq_ignore_ascii_case("owner-rotate"))
+        .unwrap_or(false)
+}
+
+fn reject_owner_rotate_in_witnessed_list(
+    rotations: &[Value],
+    diagnostics: &mut Vec<Diagnostic>,
+) -> Result<(), Reason> {
+    for (index, raw) in rotations.iter().enumerate() {
+        if owner_rotate_shape(raw) {
+            diagnostic(diagnostics, "rotation", index, Reason::MixedMode);
+            return Err(Reason::MixedMode);
+        }
+    }
+    Ok(())
+}
+
 /// Copies share signing-byte identity: any fully verified copy satisfies that rotation ID.
 /// Unresolved authenticated evidence still fails closed.
 pub fn resolve_current_key(
@@ -1899,6 +1921,7 @@ pub fn resolve_current_key(
         if ctx.now > MAX_SAFE {
             return Err(Reason::MissingHistory);
         }
+        reject_owner_rotate_in_witnessed_list(rotations, &mut diagnostics)?;
         let mut pending = verified_bindings(genesis, ctx, &mut diagnostics)?;
         // A binding issued at or after the first accepted rotation is not a fork.
         let mut binding: Option<(usize, GenesisEpub)> = None;

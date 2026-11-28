@@ -9,8 +9,8 @@ import { uniqueJson } from './json.js';
 import { verifyOwnerRowSignOff } from './owner-chain-core.js';
 export {
   OWNER_ROTATE_DOMAIN, OWNER_SIGNOFF_DOMAIN, OWNER_CHAIN_GENESIS_PREV_ID, MAX_OWNER_CHAIN_INPUT,
-  ownerRotateBytes, ownerRotateId, ownerSignOffBytes, parseOwnerRotate, ownerKeyVerify,
-  resolveOwnerChain, verifyOwnerSignOff, verifyOwnerRowSignOff,
+  ownerRotateBytes, ownerRotateId, ownerSignOffBytes, parseOwnerRotate, ownerKeyVerify, normalizeLowS,
+  resolveOwnerChain, verifyOwnerSignOff,
 } from './owner-chain-core.js';
 /** @import {PrincipalId, Eip55, Result, WalletLink, OidcLink, Rotate, Revoke, GenesisEpub, IdentityRecord, UnsignedRecord, Jwks, Siwe, ResolutionContext, SiwePolicy, HistoryResolver, KeyState, Diagnostic, Resolution, ResolvedAccount, SignedAt, AclAttestation, SeeGrant, OwnerChainContext} from './types.js' */
 
@@ -670,12 +670,17 @@ export function checkRotationPublish(candidate, siblings, genesis, priorRecords,
   if (!hasNextEpub(raw) || raw.principal !== chain.value.genesis) return fail('bad-record');
   return publishTail(raw, siblings, chain.value.genesis, history, chain.value.bindingEpub, ctx, false);
 }
+/** @param {unknown} raw */
+function ownerRotateShape(raw) {
+  const d = data(raw);
+  if (!d.ok || typeof d.value.kind !== 'string') return false;
+  return d.value.kind.trim().toLowerCase() === 'owner-rotate';
+}
 /** Witnessed history cannot share a rotation list with owner-chain records.
  * @param {readonly unknown[]} rotations @param {Diagnostic[]} diagnostics @returns {Result<true>} */
 function rejectOwnerRotateInWitnessedList(rotations, diagnostics) {
   for (const [index, raw] of rotations.entries()) {
-    const d = data(raw);
-    if (d.ok && d.value.kind === 'owner-rotate') {
+    if (ownerRotateShape(raw)) {
       diagnostics.push({ source: 'rotation', index, reason: 'mixed-mode' });
       return fail('mixed-mode');
     }
@@ -948,7 +953,7 @@ export function signWithKeyring(scalar, bytes, expectedKey) {
     const pub = p256.getPublicKey(held, false);
     const derived = parsePrincipalId(b64(pub.subarray(1, 33)) + '.' + b64(pub.subarray(33)));
     if (!derived.ok || derived.value !== key.value) return fail('bad-key');
-    return ok(b64(p256.sign(bytes, held, { prehash: true, lowS: false, format: 'compact' })));
+    return ok(b64(p256.sign(bytes, held, { prehash: true, lowS: true, format: 'compact' })));
   } catch { return fail('bad-key'); }
   finally { held.fill(0); }
 }

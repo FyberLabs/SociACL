@@ -12,10 +12,11 @@ that the successor key is held). Low-S signatures only. Records that still look
 like witnessed `rotate`, or any list mixing `rotate` with `owner-rotate` for one
 principal, fail closed with `mixed-mode`.
 
-Resolution walks complete `seq` 1…N. Gaps, forks, duplicate seq winners (even
-identical duplicates), junk alongside valid rows, or non-canonical records fail
-closed. With no witness, consumers only see the published list: a withheld prefix
-or an old key that keeps publishing forks cannot be detected on-chain.
+Resolution walks complete `seq` 1…N. Gaps, forks, junk, or any parsed row that
+fails verification fail the whole list (no silent drop beside a valid copy).
+Identical verified copies at one sequence collapse; distinct ids at one sequence
+fork. Optional `ctx.minSeq` / `ctx.headId` pin completeness against withheld
+suffixes. With no witness, withheld prefixes cannot be detected on-chain.
 
 ## Owner sign-off (`sociacl-owner-signoff-v1`)
 
@@ -30,17 +31,17 @@ Thin helpers wrap row parsers: `verifyOwnerObjectRecord`, `verifyOwnerSeeGrant`,
 
 ## Context
 
-`OwnerChainContext` is `{ now, policy?: { clockSkewSeconds? } }`. No site
-witness, `history`, JWKS, or link maps are consulted.
+`OwnerChainContext` is `{ now, policy?, minSeq?, headId? }`. No site witness,
+`history`, JWKS, or link maps are consulted.
 
-Witnessed `resolveCurrentKey`, `checkRotationPublish`, `checkRotationDraft`, and
-store adapters that call `resolveStoreAccount` fail **`mixed-mode`** when the
-rotation list contains any `owner-rotate` record.
+Low-S only: `signWithKeyring` emits low-S; WebCrypto callers use `normalizeLowS`.
 
-Identical verified `owner-rotate` copies at the same sequence collapse to one
-transition; distinct ids at the same seq remain a fork.
+One mode per account: witnessed APIs fail **`mixed-mode`** on any `owner-rotate`
+row (including case/whitespace kind variants). A stripped owner-only list looks
+like genesis to witnessed consumers.
 
-Generic `verifyOwnerSignOff` rejects `sociacl-*` purposes; use
-`verifyOwnerObjectRecord`, `verifyOwnerSeeGrant`, or `verifyOwnerPostGrant`.
+Generic `verifyOwnerSignOff` rejects `sociacl-*` purposes (case-folded); row
+domains go through `verifyOwnerObjectRecord`, `verifyOwnerSeeGrant`, or
+`verifyOwnerPostGrant`.
 
 Witnessed identity and store-write paths are otherwise unchanged.

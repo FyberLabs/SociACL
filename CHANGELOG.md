@@ -346,7 +346,11 @@ The release tag is `ids-v0.11.3`.
 - Witnessed `resolveCurrentKey`, `checkRotationPublish`, and `checkRotationDraft`
   fail `mixed-mode` when any `owner-rotate` row appears in the priors list.
 - Identical verified owner-rotate copies at one sequence collapse; distinct ids
-  still fork. Generic `verifyOwnerSignOff` rejects reserved `sociacl-*` purposes.
+  still fork; any other failed verification beside a valid copy fails resolution.
+  Generic `verifyOwnerSignOff` rejects reserved `sociacl-*` purposes (case-folded).
+  `normalizeLowS` and low-S `signWithKeyring` for owner-chain; optional `minSeq` /
+  `headId` on `OwnerChainContext`. Witnessed `resolve_current_key` returns
+  `mixed-mode` for owner-rotate rows (Rust + JS).
 
 ## sociacl-ids 0.11.2 — unreleased
 

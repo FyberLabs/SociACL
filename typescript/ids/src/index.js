@@ -8,7 +8,7 @@ export {
 export { lengthPrefixed } from './util.js';
 export { POST_DOMAIN, REQUEST_DOMAIN, REQUEST_ID_DOMAIN, MAX_RESOLUTION_INPUT, signingBytes, linkId, verifyKeySignature, signWithKeyring, verifySignedAt, verifySeeGrant, parseSeeGrant, seeGrantBytes, verifyPostGrant, parsePostGrant, postGrantBytes, requestId, requestIdBytes, parseAccessRequest, accessRequestBytes, verifyAccessRequest, parseObjectRecord, objectRecordBytes, verifyObjectRecord, verifyAclAttestation, verifyWalletLink, verifyOidcLink, verifyRotate, verifyRotationRequest, verifyGenesisEpubRequest, verifyRevoke, verifyRevokeNow,
   resolveCurrentKey, resolveStoreAccount, resolveOwnerChain, verifyOwnerSignOff, verifyOwnerObjectRecord, verifyOwnerSeeGrant, verifyOwnerPostGrant, resolveWalletLink, resolveWalletLinkNow, resolveOidcLinkNow, prepareRetainedLinksNow, verifyingLinkMap, historyState, checkRotationPublish, checkRotationDraft,
-  OWNER_ROTATE_DOMAIN, OWNER_SIGNOFF_DOMAIN, OWNER_CHAIN_GENESIS_PREV_ID, ownerRotateBytes, ownerRotateId, ownerSignOffBytes, parseOwnerRotate, ownerKeyVerify } from './records.js';
+  OWNER_ROTATE_DOMAIN, OWNER_SIGNOFF_DOMAIN, OWNER_CHAIN_GENESIS_PREV_ID, ownerRotateBytes, ownerRotateId, ownerSignOffBytes, parseOwnerRotate, ownerKeyVerify, normalizeLowS } from './records.js';
 export { parseJsonInput } from './json.js';
 export { verifyWitnessPolicyEnvelope, MAX_WITNESS_POLICY_BYTES, MAX_WITNESS_ENVELOPE_BYTES } from './witness-policy.js';
 export { advanceWitnessPolicy, MAX_WITNESS_POLICY_HISTORY, MAX_WITNESS_STATE_BYTES } from './witness-policy.js';
