@@ -167,15 +167,17 @@ function floorFromVerifiedHistory(history, stored) {
 }
 
 /** Advance a stored floor using only a verified owner chain. @param {unknown} stored
- * @param {PrincipalId} genesis @param {readonly unknown[]} rotations @param {OwnerChainContext} ctx
+ * @param {unknown} genesis @param {unknown} rotations @param {unknown} ctx
  * @returns {Result<import('./types.js').OwnerChainFloor | null>} */
 export function advanceOwnerChainFloor(stored, genesis, rotations, ctx) {
-  if (genesis === undefined || rotations === undefined || ctx === undefined) return fail('bad-record');
+  if (genesis == null || rotations == null || ctx == null) return fail('bad-record');
   const prior = parseStoredFloor(stored); if (!prior.ok) return prior;
+  const bounded = boundedOwnerContext(/** @type {OwnerChainContext} */ (ctx));
+  if (!bounded.ok) return bounded;
   const g = parsePrincipalId(genesis); if (!g.ok) return g;
   const list = rotations === null ? [] : rotations;
   if (!Array.isArray(list)) return fail('bad-record');
-  const resolved = resolveOwnerChain(g.value, list, ctx);
+  const resolved = resolveOwnerChain(g.value, list, /** @type {OwnerChainContext} */ (ctx));
   if (!resolved.ok) return fail(resolved.reason);
   const history = resolved.value.rotations;
   if (!history.length) {
