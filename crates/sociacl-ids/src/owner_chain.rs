@@ -70,7 +70,7 @@ pub fn parse_owner_chain_floor(value: &Value) -> Result<Option<OwnerChainFloor>,
     }
     let min_seq = number(&value["minSeq"]).map_err(|_| Reason::BadRecord)?;
     let head_seq = number(&value["headSeq"]).map_err(|_| Reason::BadRecord)?;
-    let head_id = text(value["headId"].as_str().ok_or(Reason::BadRecord)?)?;
+    let head_id = text(value["headId"].as_str().ok_or(Reason::BadRecord)?, 64)?;
     if !is_hex(head_id, 64) {
         return Err(Reason::BadRecord);
     }
