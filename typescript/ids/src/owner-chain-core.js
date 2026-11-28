@@ -175,9 +175,8 @@ export function advanceOwnerChainFloor(stored, genesis, rotations, ctx) {
   const bounded = boundedOwnerContext(/** @type {OwnerChainContext} */ (ctx));
   if (!bounded.ok) return bounded;
   const g = parsePrincipalId(genesis); if (!g.ok) return g;
-  const list = rotations === null ? [] : rotations;
-  if (!Array.isArray(list)) return fail('bad-record');
-  const resolved = resolveOwnerChain(g.value, list, /** @type {OwnerChainContext} */ (ctx));
+  if (!Array.isArray(rotations)) return fail('bad-record');
+  const resolved = resolveOwnerChain(g.value, rotations, /** @type {OwnerChainContext} */ (ctx));
   if (!resolved.ok) return fail(resolved.reason);
   const history = resolved.value.rotations;
   if (!history.length) {
