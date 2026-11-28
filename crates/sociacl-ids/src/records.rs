@@ -2442,7 +2442,7 @@ pub fn verify_key_signature(key: &PrincipalId, sig: &str, message: &[u8]) -> Res
 }
 /// Sign ids bytes with a 32-byte SEA scalar. `expected_key` is the resolver's current key.
 /// The working copy of the scalar is [`Zeroizing`]. A bad scalar or a different public key is [`Reason::BadKey`].
-/// The result is raw r||s, base64url, the encoding [`verify_key_signature`] accepts.
+/// The result is raw r||s, base64url, low-S canonical, matching TS `signWithKeyring`.
 pub fn sign_with_keyring(
     scalar: &[u8],
     message: &[u8],
@@ -2460,7 +2460,7 @@ pub fn sign_with_keyring(
         return Err(Reason::BadKey);
     }
     let sig: Signature = signing.sign(message);
-    Ok(b64(&sig.to_bytes()))
+    Ok(b64(&sig.normalize_s().to_bytes()))
 }
 fn record_id_of(message: &[u8]) -> String {
     hex(&Sha256::digest(message))
@@ -3045,6 +3045,28 @@ pub fn parse_json_input(s: &str) -> Result<Value, Reason> {
     })
 }
 
+
+#[cfg(test)]
+mod signing_tests {
+    use super::*;
+
+    #[test]
+    fn sign_with_keyring_emits_low_s() {
+        let mut scalar = [0u8; 32];
+        scalar[31] = 1;
+        let signing = SigningKey::from_slice(&scalar).unwrap();
+        let key =
+            principal_from_sec1(signing.verifying_key().to_sec1_point(false).as_bytes()).unwrap();
+        let messages: [&[u8]; 3] = [b"round-trip", b"sociacl-owner-signoff-v1", &[0u8; 64]];
+        for msg in messages {
+            let encoded = sign_with_keyring(&scalar, msg, &key).unwrap();
+            let raw = unb64(&encoded).unwrap();
+            let sig = Signature::from_slice(&raw).unwrap();
+            assert_eq!(sig, sig.normalize_s(), "sign_with_keyring must emit low-S");
+            verify_key_signature(&key, &encoded, msg).unwrap();
+        }
+    }
+}
 
 #[cfg(test)]
 mod rotation_capacity_tests {
