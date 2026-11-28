@@ -33,4 +33,14 @@ Thin helpers wrap row parsers: `verifyOwnerObjectRecord`, `verifyOwnerSeeGrant`,
 `OwnerChainContext` is `{ now, policy?: { clockSkewSeconds? } }`. No site
 witness, `history`, JWKS, or link maps are consulted.
 
-Witnessed identity and store-write paths are unchanged.
+Witnessed `resolveCurrentKey`, `checkRotationPublish`, `checkRotationDraft`, and
+store adapters that call `resolveStoreAccount` fail **`mixed-mode`** when the
+rotation list contains any `owner-rotate` record.
+
+Identical verified `owner-rotate` copies at the same sequence collapse to one
+transition; distinct ids at the same seq remain a fork.
+
+Generic `verifyOwnerSignOff` rejects `sociacl-*` purposes; use
+`verifyOwnerObjectRecord`, `verifyOwnerSeeGrant`, or `verifyOwnerPostGrant`.
+
+Witnessed identity and store-write paths are otherwise unchanged.

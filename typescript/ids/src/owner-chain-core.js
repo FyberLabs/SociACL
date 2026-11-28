@@ -141,7 +141,7 @@ export function resolveOwnerChain(genesis, rotations, ctx) {
   for (let expected = 1; expected <= maxSeq; expected++) {
     const group = groups.get(expected);
     if (!group) return { ...fail('bad-sequence'), diagnostics };
-    /** @type {OwnerRotate[]} */ const valids = [];
+    /** @type {Map<string, OwnerRotate>} */ const validById = new Map();
     for (const { r, index } of group) {
       const seqFail = r.issuedAt <= lastTime || r.nextKey === g.value;
       const result = seqFail ? fail('bad-sequence') : checkOwnerRotate(r, current, prevId, ctx, history);
@@ -149,10 +149,11 @@ export function resolveOwnerChain(genesis, rotations, ctx) {
         diagnostics.push({ source: 'rotation', index, reason: result.reason });
         continue;
       }
-      valids.push(result.value);
+      const id = ownerRotateId(result.value);
+      if (!validById.has(id)) validById.set(id, result.value);
     }
-    if (valids.length > 1) return { ...fail('rotation-fork'), diagnostics };
-    const next = valids[0];
+    if (validById.size > 1) return { ...fail('rotation-fork'), diagnostics };
+    const next = [...validById.values()][0];
     if (!next) {
       const fatal = diagnostics.at(-1)?.reason ?? 'bad-signature';
       return { ...fail(fatal), diagnostics };
@@ -166,20 +167,38 @@ export function resolveOwnerChain(genesis, rotations, ctx) {
 }
 
 /** @param {PrincipalId} principal @param {readonly unknown[]} rotations @param {OwnerChainContext} ctx
- * @param {string} purposeKind @param {Uint8Array} payload @param {string} sig @returns {Result<SignedAt>} */
-export function verifyOwnerSignOff(principal, rotations, ctx, purposeKind, payload, sig) {
+ * @param {string} purposeKind @param {Uint8Array} payload @param {string} sig @param {boolean} allowSociaclPurpose
+ * @returns {Result<SignedAt>} */
+function verifyOwnerSignOffImpl(principal, rotations, ctx, purposeKind, payload, sig, allowSociaclPurpose) {
   const p = parsePrincipalId(principal); if (!p.ok) return p;
   const account = resolveOwnerChain(p.value, rotations, ctx);
   if (!account.ok) return account;
-  const message = ownerSignOffBytes(p.value, purposeKind, payload); if (!message.ok) return message;
+  if (!(payload instanceof Uint8Array)) return fail('bad-record');
+  const purpose = text(purposeKind, 128); if (!purpose.ok) return purpose;
+  if (!allowSociaclPurpose && purpose.value.startsWith('sociacl-')) return fail('bad-record');
+  const message = lp([OWNER_SIGNOFF_DOMAIN, p.value, purpose.value, hex(sha256(payload))]);
   const s = text(sig, 128); if (!s.ok) return fail('bad-signature');
-  if (ownerKeyVerify(account.value.currentKey, s.value, message.value)) {
+  if (ownerKeyVerify(account.value.currentKey, s.value, message)) {
     return ok(Object.freeze({ key: account.value.currentKey, mode: /** @type {const} */ ('owner-chain') }));
   }
   /** @type {PrincipalId[]} */
   const retired = [p.value, ...account.value.rotations.flatMap(r => [r.prevKey, r.nextKey])];
   for (const key of retired) {
-    if (key !== account.value.currentKey && ownerKeyVerify(key, s.value, message.value)) return fail('retired-key');
+    if (key !== account.value.currentKey && ownerKeyVerify(key, s.value, message)) return fail('retired-key');
   }
   return fail('bad-signature');
+}
+
+/** Generic owner sign-off; `sociacl-*` purposes are reserved for the row verifiers.
+ * @param {PrincipalId} principal @param {readonly unknown[]} rotations @param {OwnerChainContext} ctx
+ * @param {string} purposeKind @param {Uint8Array} payload @param {string} sig @returns {Result<SignedAt>} */
+export function verifyOwnerSignOff(principal, rotations, ctx, purposeKind, payload, sig) {
+  return verifyOwnerSignOffImpl(principal, rotations, ctx, purposeKind, payload, sig, false);
+}
+
+/** Row verifiers only (`verifyOwnerObjectRecord`, `verifyOwnerSeeGrant`, `verifyOwnerPostGrant`).
+ * @param {PrincipalId} principal @param {readonly unknown[]} rotations @param {OwnerChainContext} ctx
+ * @param {string} purposeKind @param {Uint8Array} payload @param {string} sig @returns {Result<SignedAt>} */
+export function verifyOwnerRowSignOff(principal, rotations, ctx, purposeKind, payload, sig) {
+  return verifyOwnerSignOffImpl(principal, rotations, ctx, purposeKind, payload, sig, true);
 }

@@ -343,6 +343,10 @@ The release tag is `ids-v0.11.3`.
   delegate to the same sign-off path for thin #749 callers.
 - `OwnerChainContext` drops unused witness/history requirements for owner-chain
   resolution.
+- Witnessed `resolveCurrentKey`, `checkRotationPublish`, and `checkRotationDraft`
+  fail `mixed-mode` when any `owner-rotate` row appears in the priors list.
+- Identical verified owner-rotate copies at one sequence collapse; distinct ids
+  still fork. Generic `verifyOwnerSignOff` rejects reserved `sociacl-*` purposes.
 
 ## sociacl-ids 0.11.2 — unreleased
 
