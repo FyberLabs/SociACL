@@ -51,8 +51,9 @@ Callers signing with WebCrypto can use `normalizeLowS`.
 
 ## Mode selection
 
-Choose one mode per account. Witnessed APIs return `mixed-mode` when a list
-contains an `owner-rotate` row, including kind case and whitespace variants.
-A caller that strips the owner rows presents what looks like genesis to a
-witnessed resolver. Select the owner-chain resolver and supply trusted floors
-when verifying an owner-chain account.
+Choose one mode per account. Witnessed APIs return `mixed-mode` for an
+`owner-rotate` kind with any ASCII case or surrounding spaces. They also
+reject string kinds containing bytes outside printable ASCII with the same
+reason. A caller that strips the owner rows presents what looks like genesis
+to a witnessed resolver. Select the owner-chain resolver and supply trusted
+floors when verifying an owner-chain account.

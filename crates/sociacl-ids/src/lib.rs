@@ -77,7 +77,7 @@ pub enum Reason {
     NotKept,
     /// `now` equals the latest resolved rotation time. Retry on the next second.
     RotationBoundary,
-    /// Witnessed history lists an owner-chain `owner-rotate` record.
+    /// Witnessed history contains an owner-chain kind or a kind outside printable ASCII.
     MixedMode,
     /// Owner sign-off was made by a superseded key.
     RetiredKey,

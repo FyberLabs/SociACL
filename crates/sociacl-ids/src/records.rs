@@ -1897,11 +1897,11 @@ fn check_rotate_record(
     }
     Ok(rot.clone())
 }
-fn owner_rotate_shape(v: &Value) -> bool {
-    v.get("kind")
-        .and_then(|k| k.as_str())
-        .map(|s| s.trim().eq_ignore_ascii_case("owner-rotate"))
-        .unwrap_or(false)
+fn has_disallowed_witnessed_kind(v: &Value) -> bool {
+    v.get("kind").and_then(Value::as_str).is_some_and(|kind| {
+        kind.bytes().any(|byte| !(b' '..=b'~').contains(&byte))
+            || kind.trim().eq_ignore_ascii_case("owner-rotate")
+    })
 }
 
 fn reject_owner_rotate_in_witnessed_list(
@@ -1909,7 +1909,7 @@ fn reject_owner_rotate_in_witnessed_list(
     diagnostics: &mut Vec<Diagnostic>,
 ) -> Result<(), Reason> {
     for (index, raw) in rotations.iter().enumerate() {
-        if owner_rotate_shape(raw) {
+        if has_disallowed_witnessed_kind(raw) {
             diagnostic(diagnostics, "rotation", index, Reason::MixedMode);
             return Err(Reason::MixedMode);
         }

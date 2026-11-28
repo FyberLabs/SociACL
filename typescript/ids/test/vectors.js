@@ -23,7 +23,8 @@ function runOwnerChain(f, c) {
         assert.deepEqual(result.diagnostics.map(d => d.reason), c.diagnosticReasons, c.name);
       }
       if (!result.ok) return { ok: false, reason: result.reason };
-      return { ok: true, value: { currentKey: result.value.currentKey, ids: result.value.rotations.map(ids.ownerRotateId) } };
+      const { currentKey, rotations } = result.value;
+      return { ok: true, value: { currentKey, ids: rotations.map(row => ids.ownerRotateId(row)) } };
     }
     case 'rotate-bytes': {
       result = ids.parseOwnerRotate(input);
