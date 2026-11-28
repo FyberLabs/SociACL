@@ -20,7 +20,7 @@ function cancelList(value) {
     if (typeof id !== 'string' || !/^[0-9a-f]{64}$/.test(id) || ids.includes(id)) return fail('bad-record');
     ids.push(id);
   }
-  const sorted = [...ids].sort();
+  const sorted = [...ids].sort((a, b) => a.localeCompare(b));
   for (let i = 0; i < ids.length; i += 1) if (ids[i] !== sorted[i]) return fail('bad-record');
   return ok(Object.freeze(ids));
 }
