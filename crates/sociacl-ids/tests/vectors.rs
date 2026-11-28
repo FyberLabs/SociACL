@@ -70,7 +70,71 @@ fn resolution<T>(r: Resolution<T>, c: &Case) -> Result<T, Reason> {
     }
     r.result
 }
+fn run_owner_chain(f: &Family, c: &Case, v: &Value) -> Result<Value, Reason> {
+    let data = context(f, c);
+    let ctx = OwnerChainContext {
+        now: data["now"].as_u64().unwrap(),
+        clock_skew_seconds: data["policy"]["clockSkewSeconds"].as_u64().unwrap_or(0),
+        min_seq: data["minSeq"].as_u64(),
+        head_id: data["headId"].as_str(),
+    };
+    let genesis = parse_principal_id(string(&data["genesis"])?)?;
+    let rotations = data["rotations"].as_array().unwrap();
+    let verified = match data["operation"].as_str().unwrap() {
+        "resolve" => {
+            let account = resolution(resolve_owner_chain(&genesis, v.as_array().unwrap(), &ctx), c)?;
+            return Ok(serde_json::json!({
+                "currentKey": account.current_key,
+                "ids": account.rotations.iter().map(owner_rotate_id).collect::<Vec<_>>(),
+            }));
+        }
+        "rotate-bytes" => {
+            let rotation = parse_owner_rotate(v)?;
+            assert_eq!(serde_json::to_value(&rotation).unwrap(), *v, "wire row");
+            let restored: OwnerRotate = serde_json::from_value(v.clone()).unwrap();
+            assert_eq!(restored, rotation, "typed wire reader");
+            return Ok(serde_json::json!({
+                "bytes": hex(&owner_rotate_bytes(&rotation)),
+                "id": owner_rotate_id(&rotation),
+            }));
+        }
+        "signoff-bytes" => {
+            let bytes = owner_sign_off_bytes(
+                &genesis,
+                string(&v["purpose"])?,
+                &unhex_vec(string(&v["payload"])?),
+            )?;
+            return Ok(hex(&bytes).into());
+        }
+        "signoff" => verify_owner_sign_off(
+            &genesis,
+            rotations,
+            &ctx,
+            string(&v["purpose"])?,
+            &unhex_vec(string(&v["payload"])?),
+            string(&v["sig"])?,
+        )?,
+        "object" => {
+            let r = verify_owner_object_record(v, rotations, &ctx)?;
+            SignedAt { key: r.key, mode: r.mode }
+        }
+        "see" => {
+            let r = verify_owner_see_grant(v, rotations, &ctx)?;
+            SignedAt { key: r.key, mode: r.mode }
+        }
+        "post" => {
+            let r = verify_owner_post_grant(v, rotations, &ctx)?;
+            SignedAt { key: r.key, mode: r.mode }
+        }
+        operation => panic!("unknown owner-chain operation: {operation}"),
+    };
+    Ok(serde_json::to_value(verified).unwrap())
+}
+
 fn run(f: &Family, c: &Case, v: &Value) -> Result<Value, Reason> {
+    if f.family == "owner-chain" {
+        return run_owner_chain(f, c, v);
+    }
     if f.family == "witness-checkpoint" {
         let ctx = context(f, c);
         let expected = WitnessCheckpointExpectations {
@@ -585,7 +649,7 @@ fn every_shared_vector() {
         .filter(|p| p.extension().is_some_and(|s| s == "json"))
         .collect();
     paths.sort();
-    assert_eq!(paths.len(), 15);
+    assert_eq!(paths.len(), 16);
     let mut names = BTreeSet::new();
     for path in paths {
         let f: Family = serde_json::from_str(&fs::read_to_string(path).unwrap()).unwrap();

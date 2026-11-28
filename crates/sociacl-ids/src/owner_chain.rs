@@ -1,0 +1,378 @@
+//! Owner-authorized P-256 rotation and current-key sign-off.
+use crate::records::{
+    bounded, field, number, only, proof_time, record_id_of, verify_p256_signature, MAX_SAFE,
+    OBJECT_DOMAIN, POST_DOMAIN, SEE_DOMAIN,
+};
+use crate::{
+    is_hex, lp, parse_object_record, parse_post_grant, parse_principal_id, parse_see_grant, text,
+    Diagnostic, PrincipalId, Reason, Resolution, SignedAt, VerifiedObject, VerifiedSee,
+    MAX_RESOLUTION_INPUT,
+};
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+use std::collections::{BTreeMap, BTreeSet};
+
+pub const OWNER_ROTATE_DOMAIN: &str = "sociacl-owner-rotate-v1";
+pub const OWNER_SIGNOFF_DOMAIN: &str = "sociacl-owner-signoff-v1";
+pub const OWNER_CHAIN_GENESIS_PREV_ID: &str =
+    "0000000000000000000000000000000000000000000000000000000000000000";
+pub const MAX_OWNER_CHAIN_INPUT: usize = MAX_RESOLUTION_INPUT;
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize)]
+#[serde(tag = "kind", rename = "owner-rotate", rename_all = "camelCase")]
+pub struct OwnerRotate {
+    pub v: u8,
+    pub principal: PrincipalId,
+    pub seq: u64,
+    pub prev_key: PrincipalId,
+    pub next_key: PrincipalId,
+    pub prev_id: String,
+    pub issued_at: u64,
+    pub prev_sig: String,
+    pub next_sig: String,
+}
+
+impl<'de> Deserialize<'de> for OwnerRotate {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        parse_owner_rotate(&Value::deserialize(d)?).map_err(serde::de::Error::custom)
+    }
+}
+
+#[derive(Clone, Copy, Debug, Default)]
+pub struct OwnerChainContext<'a> {
+    pub now: u64,
+    pub clock_skew_seconds: u64,
+    /// Minimum accepted rotation sequence. Genesis is sequence zero.
+    pub min_seq: Option<u64>,
+    /// Exact ID of the expected tip. Genesis is the all-zero ID.
+    pub head_id: Option<&'a str>,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct ResolvedOwnerAccount {
+    pub current_key: PrincipalId,
+    pub rotations: Vec<OwnerRotate>,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum OwnerSignedAtMode {
+    OwnerChain,
+}
+
+/// Parse a strict owner-rotate wire row. Signature verification requires the chain.
+pub fn parse_owner_rotate(row: &Value) -> Result<OwnerRotate, Reason> {
+    const FIELDS: &[&str] = &[
+        "v",
+        "kind",
+        "principal",
+        "seq",
+        "prevKey",
+        "nextKey",
+        "prevId",
+        "issuedAt",
+        "prevSig",
+        "nextSig",
+    ];
+    if row["kind"].as_str() != Some("owner-rotate")
+        || number(&row["v"]) != Ok(1)
+        || !only(row, FIELDS)
+    {
+        return Err(Reason::BadRecord);
+    }
+    let principal = parse_principal_id(row["principal"].as_str().ok_or(Reason::NotString)?)?;
+    let seq = number(&row["seq"]).map_err(|_| Reason::BadSequence)?;
+    if seq == 0 {
+        return Err(Reason::BadSequence);
+    }
+    let prev_key = parse_principal_id(row["prevKey"].as_str().ok_or(Reason::NotString)?)?;
+    let next_key = parse_principal_id(row["nextKey"].as_str().ok_or(Reason::NotString)?)?;
+    let prev_id = row["prevId"]
+        .as_str()
+        .filter(|id| is_hex(id, 64))
+        .ok_or(Reason::BadRecord)?;
+    let issued_at = number(&row["issuedAt"])?;
+    let prev_sig = field(row, "prevSig", 128).map_err(|_| Reason::BadSignature)?;
+    let next_sig = field(row, "nextSig", 128).map_err(|_| Reason::BadSignature)?;
+    Ok(OwnerRotate {
+        v: 1,
+        principal,
+        seq,
+        prev_key,
+        next_key,
+        prev_id: prev_id.into(),
+        issued_at,
+        prev_sig: prev_sig.into(),
+        next_sig: next_sig.into(),
+    })
+}
+
+/// Both keys sign these bytes. The record ID excludes both signatures.
+pub fn owner_rotate_bytes(rotation: &OwnerRotate) -> Vec<u8> {
+    lp(&[
+        OWNER_ROTATE_DOMAIN,
+        rotation.principal.as_ref(),
+        &rotation.seq.to_string(),
+        &rotation.prev_id,
+        rotation.prev_key.as_ref(),
+        rotation.next_key.as_ref(),
+        &rotation.issued_at.to_string(),
+    ])
+}
+
+pub fn owner_rotate_id(rotation: &OwnerRotate) -> String {
+    record_id_of(&owner_rotate_bytes(rotation))
+}
+
+impl OwnerChainContext<'_> {
+    fn validate(&self) -> Result<(), Reason> {
+        if self.now > MAX_SAFE
+            || self.clock_skew_seconds > 300
+            || self.min_seq.is_some_and(|seq| seq > MAX_SAFE)
+            || self.head_id.is_some_and(|id| !is_hex(id, 64))
+        {
+            return Err(Reason::BadRecord);
+        }
+        Ok(())
+    }
+}
+
+/// Check the caller's floor against an already verified, ordered rotation history.
+pub fn check_owner_chain_floor(
+    history: &[OwnerRotate],
+    ctx: &OwnerChainContext<'_>,
+) -> Result<(), Reason> {
+    ctx.validate()?;
+    if ctx.min_seq.is_some_and(|seq| seq > history.len() as u64) {
+        return Err(Reason::BadSequence);
+    }
+    if let Some(expected) = ctx.head_id {
+        let matches = match history.last() {
+            Some(rotation) => owner_rotate_id(rotation) == expected,
+            None => expected == OWNER_CHAIN_GENESIS_PREV_ID,
+        };
+        if !matches {
+            return Err(Reason::BadSequence);
+        }
+    }
+    Ok(())
+}
+
+/// Resolve from genesis to the current owner. Every supplied copy must verify.
+/// Diagnostics identify the original input index for invalid rows.
+pub fn resolve_owner_chain(
+    genesis: &PrincipalId,
+    rotations: &[Value],
+    ctx: &OwnerChainContext<'_>,
+) -> Resolution<ResolvedOwnerAccount> {
+    let mut diagnostics = Vec::new();
+    let result = resolve(genesis, rotations, ctx, &mut diagnostics);
+    Resolution {
+        result,
+        diagnostics,
+    }
+}
+
+fn resolve(
+    genesis: &PrincipalId,
+    rotations: &[Value],
+    ctx: &OwnerChainContext<'_>,
+    diagnostics: &mut Vec<Diagnostic>,
+) -> Result<ResolvedOwnerAccount, Reason> {
+    bounded(rotations.len())?;
+    ctx.validate()?;
+    let mut at_row = |index, reason| {
+        diagnostics.push(Diagnostic {
+            source: "rotation".into(),
+            index,
+            reason,
+        });
+        reason
+    };
+    let mut groups = BTreeMap::<u64, Vec<(usize, OwnerRotate)>>::new();
+    for (index, row) in rotations.iter().enumerate() {
+        if row["kind"].as_str() == Some("rotate") {
+            return Err(at_row(index, Reason::MixedMode));
+        }
+        let rotation = parse_owner_rotate(row).map_err(|reason| at_row(index, reason))?;
+        if rotation.principal != *genesis {
+            return Err(at_row(index, Reason::BadRecord));
+        }
+        groups
+            .entry(rotation.seq)
+            .or_default()
+            .push((index, rotation));
+    }
+
+    let mut current_key = genesis.clone();
+    let mut seen = BTreeSet::from([genesis.clone()]);
+    let mut tip = OWNER_CHAIN_GENESIS_PREV_ID.to_owned();
+    let mut history: Vec<OwnerRotate> = Vec::with_capacity(groups.len());
+    for (expected, (seq, copies)) in (1..).zip(groups) {
+        if seq != expected {
+            return Err(Reason::BadSequence);
+        }
+        let mut verified = BTreeMap::new();
+        for (index, rotation) in copies {
+            let check = (|| {
+                if history
+                    .last()
+                    .is_some_and(|last| rotation.issued_at <= last.issued_at)
+                    || rotation.next_key == *genesis
+                {
+                    return Err(Reason::BadSequence);
+                }
+                proof_time(rotation.issued_at, ctx.now, ctx.clock_skew_seconds)?;
+                if rotation.prev_key != current_key
+                    || rotation.next_key == current_key
+                    || rotation.prev_id != tip
+                {
+                    return Err(Reason::BadSequence);
+                }
+                let bytes = owner_rotate_bytes(&rotation);
+                verify_low_s(&rotation.prev_key, &rotation.prev_sig, &bytes)?;
+                verify_low_s(&rotation.next_key, &rotation.next_sig, &bytes)?;
+                if seen.contains(&rotation.next_key) {
+                    return Err(Reason::BadSequence);
+                }
+                Ok(record_id_of(&bytes))
+            })();
+            let id = check.map_err(|reason| at_row(index, reason))?;
+            verified.entry(id).or_insert(rotation);
+        }
+        if verified.len() > 1 {
+            return Err(Reason::RotationFork);
+        }
+        let (id, rotation) = verified.pop_first().ok_or(Reason::BadSignature)?;
+        tip = id;
+        current_key = rotation.next_key.clone();
+        seen.insert(current_key.clone());
+        history.push(rotation);
+    }
+    check_owner_chain_floor(&history, ctx)?;
+    Ok(ResolvedOwnerAccount {
+        current_key,
+        rotations: history,
+    })
+}
+
+fn verify_low_s(key: &PrincipalId, signature: &str, bytes: &[u8]) -> Result<(), Reason> {
+    text(signature, 128).map_err(|_| Reason::BadSignature)?;
+    if verify_p256_signature(key, signature, bytes, true) {
+        Ok(())
+    } else {
+        Err(Reason::BadSignature)
+    }
+}
+
+/// Bind the stable principal, purpose, and SHA-256 of the canonical payload.
+pub fn owner_sign_off_bytes(
+    principal: &PrincipalId,
+    purpose: &str,
+    payload: &[u8],
+) -> Result<Vec<u8>, Reason> {
+    let purpose = text(purpose, 128)?;
+    Ok(lp(&[
+        OWNER_SIGNOFF_DOMAIN,
+        principal.as_ref(),
+        purpose,
+        &record_id_of(payload),
+    ]))
+}
+
+/// Verify a generic sign-off using only the resolved current key.
+/// SociACL row domains are reserved for their respective typed verifiers.
+pub fn verify_owner_sign_off(
+    principal: &PrincipalId,
+    rotations: &[Value],
+    ctx: &OwnerChainContext<'_>,
+    purpose: &str,
+    payload: &[u8],
+    signature: &str,
+) -> Result<SignedAt<OwnerSignedAtMode>, Reason> {
+    let account = resolve_owner_chain(principal, rotations, ctx).result?;
+    let bytes = owner_sign_off_bytes(principal, purpose, payload)?;
+    if purpose.to_ascii_lowercase().starts_with("sociacl-") {
+        return Err(Reason::BadRecord);
+    }
+    verify_sign_off(account, &bytes, signature)
+}
+
+fn verify_sign_off(
+    account: ResolvedOwnerAccount,
+    bytes: &[u8],
+    signature: &str,
+) -> Result<SignedAt<OwnerSignedAtMode>, Reason> {
+    if verify_low_s(&account.current_key, signature, bytes).is_ok() {
+        return Ok(SignedAt {
+            key: account.current_key,
+            mode: OwnerSignedAtMode::OwnerChain,
+        });
+    }
+    // Every prior key appears once as a previous key in the verified chain.
+    if account
+        .rotations
+        .iter()
+        .any(|r| verify_low_s(&r.prev_key, signature, bytes).is_ok())
+    {
+        return Err(Reason::RetiredKey);
+    }
+    Err(Reason::BadSignature)
+}
+
+/// Verify a canonical object row using its owner and the object signing domain.
+pub fn verify_owner_object_record(
+    row: &Value,
+    rotations: &[Value],
+    ctx: &OwnerChainContext<'_>,
+) -> Result<VerifiedObject<OwnerSignedAtMode>, Reason> {
+    let (record, bytes) = parse_object_record(row)?;
+    proof_time(record.issued_at, ctx.now, ctx.clock_skew_seconds)?;
+    let account = resolve_owner_chain(&record.owner, rotations, ctx).result?;
+    let message = owner_sign_off_bytes(&record.owner, OBJECT_DOMAIN, &bytes)?;
+    let signed = verify_sign_off(account, &message, &record.sig)?;
+    Ok(VerifiedObject {
+        key: signed.key,
+        mode: signed.mode,
+        record,
+        bytes,
+    })
+}
+
+/// Verify a canonical see grant or cancel using the current owner's sign-off.
+pub fn verify_owner_see_grant(
+    row: &Value,
+    rotations: &[Value],
+    ctx: &OwnerChainContext<'_>,
+) -> Result<VerifiedSee<OwnerSignedAtMode>, Reason> {
+    verify_grant(row, rotations, ctx, SEE_DOMAIN, parse_see_grant)
+}
+
+/// Verify a canonical post grant or cancel using the current owner's sign-off.
+pub fn verify_owner_post_grant(
+    row: &Value,
+    rotations: &[Value],
+    ctx: &OwnerChainContext<'_>,
+) -> Result<VerifiedSee<OwnerSignedAtMode>, Reason> {
+    verify_grant(row, rotations, ctx, POST_DOMAIN, parse_post_grant)
+}
+
+fn verify_grant(
+    row: &Value,
+    rotations: &[Value],
+    ctx: &OwnerChainContext<'_>,
+    domain: &str,
+    parse: fn(&Value) -> Result<(crate::SeeGrant, Vec<u8>), Reason>,
+) -> Result<VerifiedSee<OwnerSignedAtMode>, Reason> {
+    let (grant, bytes) = parse(row)?;
+    proof_time(grant.issued_at, ctx.now, ctx.clock_skew_seconds)?;
+    let account = resolve_owner_chain(&grant.owner, rotations, ctx).result?;
+    let message = owner_sign_off_bytes(&grant.owner, domain, &bytes)?;
+    let signed = verify_sign_off(account, &message, &grant.sig)?;
+    Ok(VerifiedSee {
+        key: signed.key,
+        mode: signed.mode,
+        grant,
+        bytes,
+    })
+}

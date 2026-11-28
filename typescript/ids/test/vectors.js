@@ -11,7 +11,51 @@ const parsers = { principal:ids.parsePrincipalId, wallet:ids.parseEip55, tenant:
 const keys = { principal:ids.formatPrincipalKey, wallet:ids.formatWalletKey, oidc:ids.formatOidcKey,
   object:ids.objectKey, network:ids.formatNetworkKey, 'source-key':ids.formatSourcePathKey };
 const names = [];
+function runOwnerChain(f, c) {
+  const ctx = { ...f.context, ...c };
+  const { genesis, rotations } = ctx;
+  const input = c.input;
+  let result;
+  switch (c.operation) {
+    case 'resolve': {
+      result = ids.resolveOwnerChain(genesis, input, ctx);
+      if (c.diagnosticReasons) {
+        assert.deepEqual(result.diagnostics.map(d => d.reason), c.diagnosticReasons, c.name);
+      }
+      if (!result.ok) return { ok: false, reason: result.reason };
+      const { currentKey, rotations } = result.value;
+      return { ok: true, value: { currentKey, ids: rotations.map(row => ids.ownerRotateId(row)) } };
+    }
+    case 'rotate-bytes': {
+      result = ids.parseOwnerRotate(input);
+      if (!result.ok) return result;
+      const row = result.value;
+      return { ok: true, value: { bytes: hex(ids.ownerRotateBytes(row)), id: ids.ownerRotateId(row) } };
+    }
+    case 'signoff-bytes':
+      result = ids.ownerSignOffBytes(genesis, input.purpose, unhex(input.payload));
+      return result.ok ? { ok: true, value: hex(result.value) } : result;
+    case 'signoff':
+      result = ids.verifyOwnerSignOff(genesis, rotations, ctx, input.purpose, unhex(input.payload), input.sig);
+      break;
+    case 'object':
+      result = ids.verifyOwnerObjectRecord(input, rotations, ctx);
+      break;
+    case 'see':
+      result = ids.verifyOwnerSeeGrant(input, rotations, ctx);
+      break;
+    case 'post':
+      result = ids.verifyOwnerPostGrant(input, rotations, ctx);
+      break;
+    default:
+      throw Error('unknown owner-chain operation: ' + c.operation);
+  }
+  if (!result.ok) return { ok: false, reason: result.reason };
+  const { key, mode } = result.value;
+  return { ok: true, value: { key, mode } };
+}
 function run(f, c) {
+  if (f.family === 'owner-chain') return runOwnerChain(f, c);
   if (f.family === 'witness-checkpoint') return c.operation === 'advance'
     ? ids.advanceWitnessCheckpoint(c.input.checkpoint, c.input.policy, c.input.previous, {...f.context, ...c})
     : ids.verifyWitnessCheckpoint(c.input.checkpoint, c.input.policy, {...f.context, ...c});
@@ -184,7 +228,7 @@ test('lengthPrefixed reads each field once', () => {
   assert.deepEqual(ids.lengthPrefixed(throwingProxy), { ok: false, reason: 'bad-record' });
 });
 test('every shared vector and exact rejection reason', () => {
-  assert.equal(files.length,15);
+  assert.equal(files.length,16);
   for(const file of files) {
     const f = JSON.parse(readFileSync(new URL(file,root),'utf8'));
     assert.equal(f.v,1);

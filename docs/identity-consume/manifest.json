@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "contract": "sociacl-identity-consume-v1",
-  "packageVersion": "0.11.3",
+  "packageVersion": "0.11.4",
   "sha256": {
     "docs/first-contact.d.ts": "8383fae5eb1cac6b454ae3555c00abf0913e7934c300a4b4bd6a98a01ddd3824",
     "docs/identity-consume/agent-delegation.d.ts": "bed2b6f2749685037372fbd9df5e22498053249b64e101883fca044a26063b5f",
@@ -26,6 +26,7 @@
     "vectors/ids/network.json": "0c6522baf13ba83cb92193a7e522993e52414d82bf920b6e2fc19ef25247eb1c",
     "vectors/ids/object.json": "9646c6738725b9438b8ebbf2d41437923b87ec3ff3bbd0ab910abe27ce429640",
     "vectors/ids/oidc.json": "77612d03a496ec9e48fcdb0f14fc34c292bf45e7a0c7148e26f139552ae4c00a",
+    "vectors/ids/owner-chain.json": "1878addc19dbcb616d1a5d622dfda38c85e9cd63012682298e9e143329345f7c",
     "vectors/ids/principal.json": "71cb1e1d12e00a7534c07e587b4920b163be5a12407fa9b9aac55c7235148804",
     "vectors/ids/records.json": "59587a62aaec7e80d77f4cfcb79129ce9def841ad7f5bb87c8befc38e81b714e",
     "vectors/ids/signed-at.json": "191a88693e3d0a8ad1e5733d94a5dcb75e6a30b08c2ba5344340cb86514d4192",

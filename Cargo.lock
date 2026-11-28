@@ -1205,7 +1205,7 @@ dependencies = [
 
 [[package]]
 name = "sociacl-ids"
-version = "0.11.3"
+version = "0.11.4"
 dependencies = [
  "base64ct",
  "getrandom 0.2.17",

@@ -2,6 +2,7 @@
 mod ids;
 mod first_contact;
 mod independent_witness;
+mod owner_chain;
 mod records;
 mod uri;
 mod witness_policy;
@@ -9,6 +10,7 @@ mod witness_checkpoint;
 pub use ids::*;
 pub use first_contact::*;
 pub use independent_witness::*;
+pub use owner_chain::*;
 pub use records::*;
 pub use witness_policy::*;
 pub use witness_checkpoint::*;
@@ -77,6 +79,8 @@ pub enum Reason {
     RotationBoundary,
     /// Witnessed history contains an owner-chain kind or a kind outside printable ASCII.
     MixedMode,
+    /// Owner sign-off was made by a superseded key.
+    RetiredKey,
 }
 impl fmt::Display for Reason {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
