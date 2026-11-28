@@ -148,6 +148,8 @@ export function resolveOwnerChain(genesis, rotations, ctx) {
   if (!bounded.ok) return { ...bounded, diagnostics };
   const g = parsePrincipalId(genesis); if (!g.ok) return { ...g, diagnostics };
   if (!rotationsList.value.length) {
+    const floor = checkOwnerChainFloor([], ctx);
+    if (!floor.ok) return { ...floor, diagnostics };
     return { ...ok({ currentKey: g.value, rotations: [] }), diagnostics };
   }
   /** @type {{ r: OwnerRotate, index: number }[]} */ const admitted = [];

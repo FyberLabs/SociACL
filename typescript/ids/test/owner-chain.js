@@ -250,6 +250,32 @@ test('minSeq and headId floor fail withheld suffix rollback', () => {
   assert.equal(ids.resolveOwnerChain(k1, [chain[0]], { ...ctx, headId: tip }).reason, 'bad-sequence');
 });
 
+test('empty owner list fails floor when minSeq or headId require history', () => {
+  assert.equal(ids.resolveOwnerChain(k1, [], { ...ctx, minSeq: 1 }).reason, 'bad-sequence');
+  const tip = ids.ownerRotateId(chain[1]);
+  assert.equal(ids.resolveOwnerChain(k1, [], { ...ctx, headId: tip }).reason, 'bad-sequence');
+  assert.equal(
+    ids.resolveOwnerChain(k1, [], { ...ctx, headId: ids.OWNER_CHAIN_GENESIS_PREV_ID }).ok,
+    true,
+  );
+});
+
+test('verifyOwnerSignOff empty list with floor rejects genesis-key signature', () => {
+  const payload = utf8('floored-empty-list');
+  const built = ids.ownerSignOffBytes(k1, 'app-purpose', payload);
+  assert.equal(built.ok, true);
+  const sig = signScalar(built.value, 1);
+  const tip = ids.ownerRotateId(chain[1]);
+  assert.equal(
+    ids.verifyOwnerSignOff(k1, [], { ...ctx, minSeq: 1 }, 'app-purpose', payload, sig).reason,
+    'bad-sequence',
+  );
+  assert.equal(
+    ids.verifyOwnerSignOff(k1, [], { ...ctx, headId: tip }, 'app-purpose', payload, sig).reason,
+    'bad-sequence',
+  );
+});
+
 test('witnessed mixed-mode catches owner-rotate kind case and whitespace', () => {
   const row = { ...chain[0], kind: ' Owner-Rotate ' };
   assert.equal(ids.resolveCurrentKey(k1, [row], witnessedCtx).reason, 'mixed-mode');

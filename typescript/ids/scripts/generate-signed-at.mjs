@@ -115,7 +115,9 @@ add('key-signature', 'verify-key-signature', { key: p, sig: present.sig, bytes: 
 const seaPriv = b64(secret(1));
 const signingScalar = secret(1);
 const signed = val(ids.signWithKeyring(signingScalar, present.raw, p));
+const nobleLowS = b64(p256.sign(present.raw, secret(1), { prehash: true, lowS: true, format: 'compact' }));
 signingScalar.fill(0);
+if (signed !== nobleLowS) throw Error('signWithKeyring diverges from noble');
 add('sign-with-keyring', 'sign-with-keyring', { seaPriv, expectedKey: p, bytes: present.bytes, raw: present.raw }, { ok: true, value: signed });
 add('future-issuedAt', 'verify-signed-at', row(now + 1, 1, 'future'), { ok: false, reason: 'future-record' }, { rotations: [] });
 add('issuedAt-negative', 'verify-signed-at', row(-1, 1, 'negative'), { ok: false, reason: 'bad-record' }, { rotations: [] });
