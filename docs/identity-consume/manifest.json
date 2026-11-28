@@ -28,7 +28,7 @@
     "vectors/ids/oidc.json": "77612d03a496ec9e48fcdb0f14fc34c292bf45e7a0c7148e26f139552ae4c00a",
     "vectors/ids/principal.json": "71cb1e1d12e00a7534c07e587b4920b163be5a12407fa9b9aac55c7235148804",
     "vectors/ids/records.json": "59587a62aaec7e80d77f4cfcb79129ce9def841ad7f5bb87c8befc38e81b714e",
-    "vectors/ids/signed-at.json": "676e338c42d922fb81aa50df87988b1e773c4b0726a7c9a40b8b0c505ebcd2d8",
+    "vectors/ids/signed-at.json": "73edbef3e704b2e87564ea0390f36b2fa4977343f9e77c935be85a46540c48b8",
     "vectors/ids/signing-bytes.json": "7ee2fe963fc1a58d95fb004b28d4ea45b15990a5bac44115d7fb645662082dd2",
     "vectors/ids/soul.json": "666dda9396d1c7207c2527cd9df84a95d555d0ac8109a517dad351ffcc68da06",
     "vectors/ids/source-key.json": "56494388a55b102c4fc5a8837c8e11feb91d4ab7aa01e89ee40e4409b830c14e",
