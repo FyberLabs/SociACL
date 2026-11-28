@@ -126,11 +126,14 @@ function checkOwnerChainFloor(history, ctx) {
   return ok(true);
 }
 
+const STORED_FLOOR_FIELDS = ['minSeq', 'headSeq', 'headId'];
+
 /** @param {unknown} stored @returns {Result<import('./types.js').OwnerChainFloor | null>} */
 function parseStoredFloor(stored) {
   if (stored === null || stored === undefined) return ok(null);
   const d = data(stored); if (!d.ok) return d;
   const r = d.value;
+  if (!only(r, STORED_FLOOR_FIELDS)) return fail('bad-record');
   const minSeq = r.minSeq;
   const headSeq = r.headSeq;
   if (!integer(minSeq) || /** @type {number} */ (minSeq) < 0 || !integer(headSeq) || /** @type {number} */ (headSeq) < 0) {

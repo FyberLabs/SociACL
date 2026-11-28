@@ -5,6 +5,7 @@ import { data, fail, integer, lp, ok, text } from './util.js';
 export const MEMBERSHIP_ASSENT_DOMAIN = 'sociacl-membership-assent-v2';
 export const OWNER_OBJECT_SET_DOMAIN = 'sociacl-object-set-v2';
 export const GROUP_CANCEL_DOMAIN = 'sociacl-cancel-v2';
+const MAX_GROUP_CANCEL_IDS = 64;
 
 /** @param {unknown} value */
 function predicateOf(value) {
@@ -13,15 +14,15 @@ function predicateOf(value) {
 
 /** @param {unknown} value @returns {import('./types.js').Result<readonly string[]>} */
 function cancelList(value) {
-  if (!Array.isArray(value)) return fail('bad-record');
+  if (!Array.isArray(value) || value.length > MAX_GROUP_CANCEL_IDS) return fail('bad-record');
   /** @type {string[]} */
   const ids = [];
-  for (const id of value) {
-    if (typeof id !== 'string' || !/^[0-9a-f]{64}$/.test(id) || ids.includes(id)) return fail('bad-record');
+  for (let i = 0; i < value.length; i += 1) {
+    const id = value[i];
+    if (typeof id !== 'string' || !/^[0-9a-f]{64}$/.test(id)) return fail('bad-record');
+    if (i > 0 && id <= ids[i - 1]) return fail('bad-record');
     ids.push(id);
   }
-  const sorted = [...ids].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
-  for (let i = 0; i < ids.length; i += 1) if (ids[i] !== sorted[i]) return fail('bad-record');
   return ok(Object.freeze(ids));
 }
 

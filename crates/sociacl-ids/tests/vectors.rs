@@ -131,11 +131,7 @@ fn run_owner_chain(f: &Family, c: &Case, v: &Value) -> Result<Value, Reason> {
             let stored = data.get("stored");
             let floor = match stored {
                 None | Some(Value::Null) => None,
-                Some(v) => Some(OwnerChainFloor {
-                    min_seq: v["minSeq"].as_u64().ok_or(Reason::BadRecord)?,
-                    head_seq: v["headSeq"].as_u64().ok_or(Reason::BadRecord)?,
-                    head_id: string(&v["headId"])?.to_string(),
-                }),
+                Some(v) => parse_owner_chain_floor(v)?.,
             };
             return match advance_owner_chain_floor(
                 floor.as_ref(),

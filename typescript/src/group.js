@@ -182,17 +182,19 @@ function predicateOf(value) {
   return value === 'same-group' || value === 'named-circle';
 }
 
+const MAX_GROUP_CANCEL_IDS = 64;
+
 /** @param {unknown} value @returns {readonly string[] | null} */
 function cancelList(value) {
-  if (!Array.isArray(value)) return null;
+  if (!Array.isArray(value) || value.length > MAX_GROUP_CANCEL_IDS) return null;
   /** @type {string[]} */
   const ids = [];
-  for (const id of value) {
-    if (typeof id !== 'string' || !/^[0-9a-f]{64}$/.test(id) || ids.includes(id)) return null;
+  for (let i = 0; i < value.length; i += 1) {
+    const id = value[i];
+    if (typeof id !== 'string' || !/^[0-9a-f]{64}$/.test(id)) return null;
+    if (i > 0 && id <= ids[i - 1]) return null;
     ids.push(id);
   }
-  const sorted = [...ids].sort();
-  for (let i = 0; i < ids.length; i += 1) if (ids[i] !== sorted[i]) return null;
   return ids;
 }
 

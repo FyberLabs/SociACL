@@ -58,6 +58,29 @@ pub struct OwnerChainFloor {
     pub head_id: String,
 }
 
+const STORED_FLOOR_FIELDS: &[&str] = &["minSeq", "headSeq", "headId"];
+
+/// Parse a persisted floor snapshot; rejects unknown JSON keys.
+pub fn parse_owner_chain_floor(value: &Value) -> Result<Option<OwnerChainFloor>, Reason> {
+    if value.is_null() {
+        return Ok(None);
+    }
+    if !only(value, STORED_FLOOR_FIELDS) {
+        return Err(Reason::BadRecord);
+    }
+    let min_seq = number(&value["minSeq"]).map_err(|_| Reason::BadRecord)?;
+    let head_seq = number(&value["headSeq"]).map_err(|_| Reason::BadRecord)?;
+    let head_id = text(value["headId"].as_str().ok_or(Reason::BadRecord)?)?;
+    if !is_hex(head_id, 64) {
+        return Err(Reason::BadRecord);
+    }
+    Ok(Some(OwnerChainFloor {
+        min_seq,
+        head_seq,
+        head_id: head_id.to_string(),
+    }))
+}
+
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct ResolvedOwnerAccount {
     pub current_key: PrincipalId,
@@ -458,4 +481,23 @@ fn verify_grant(
         grant,
         bytes,
     })
+}
+
+#[cfg(test)]
+mod floor_tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn stored_floor_rejects_unknown_keys() {
+        assert_eq!(
+            parse_owner_chain_floor(&json!({
+                "minSeq": 0,
+                "headSeq": 0,
+                "headId": OWNER_CHAIN_GENESIS_PREV_ID,
+                "extra": 1,
+            })),
+            Err(Reason::BadRecord),
+        );
+    }
 }

@@ -32,10 +32,11 @@ same-length fork that omits the stored head rotation.
 
 After verification, `advanceOwnerChainFloor` (TypeScript) /
 `advance_owner_chain_floor` (Rust) resolves the supplied rotations, then returns
-`{ ok: true, floor }` when the verified chain extends the stored head or
-`{ ok: false, reason }` when resolution fails or the stored anchor is missing
-from the verified history. Empty verified history with a non-genesis stored floor
-fails closed.
+TypeScript `{ ok: true, value }` / `{ ok: false, reason }` (`value` is
+`OwnerChainFloor | null`) or Rust `Result<Option<OwnerChainFloor>, Reason>` when
+the verified chain extends the stored head; resolution or anchor failures return
+`reason`. Empty verified history with a non-genesis stored floor fails closed.
+Stored floor wire objects reject unknown keys.
 
 ## `sociacl-owner-signoff-v1`
 

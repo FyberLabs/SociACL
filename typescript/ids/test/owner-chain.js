@@ -306,6 +306,22 @@ test('advanceOwnerChainFloor resolves rotations and returns a result object', ()
   assert.equal(ids.advanceOwnerChainFloor(stored, k1, [], ctx).reason, 'bad-sequence');
   assert.equal(ids.advanceOwnerChainFloor(stored, k1, undefined, ctx).reason, 'bad-record');
   assert.equal(ids.advanceOwnerChainFloor(stored, undefined, chain, ctx).reason, 'bad-record');
+  const genesisFloor = { minSeq: 0, headSeq: 0, headId: ids.OWNER_CHAIN_GENESIS_PREV_ID };
+  assert.equal(ids.advanceOwnerChainFloor({ ...genesisFloor, extra: 1 }, k1, [], ctx).ok, false);
+  assert.equal(ids.advanceOwnerChainFloor({ ...genesisFloor, extra: 1 }, k1, [], ctx).reason, 'bad-record');
+});
+
+test('owner forum cancel id lists cap at 64 before signature verification', () => {
+  const ascendingCancelIds = n => Array.from({ length: n }, (_, i) => (i + 1).toString(16).padStart(64, '0'));
+  const set = ids.mintObjectId('set', k1).value;
+  const draft = {
+    role: 'member', predicate: 'same-group', set, member: k2, setOwner: k1,
+    stated: 1, hamState: 0, issuedAt: at + 25, sig: 'a'.repeat(128),
+  };
+  const ok64 = ids.parseOwnerMembershipAssent({ ...draft, cancels: ascendingCancelIds(64) });
+  assert.equal(ok64.ok, true);
+  assert.equal(ok64.value.assent.cancels.length, 64);
+  assert.equal(ids.parseOwnerMembershipAssent({ ...draft, cancels: ascendingCancelIds(65) }).reason, 'bad-record');
 });
 
 test('verifyOwnerCurrentKeyRowSignOff rejects sociacl-* and writerKey mismatch', () => {

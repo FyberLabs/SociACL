@@ -333,8 +333,11 @@ The release tag is `ids-v0.11.5`.
 
 - **Breaking:** `OwnerChainContext` anchor floors (`headSeq` / `headId`);
   `advanceOwnerChainFloor` / `advance_owner_chain_floor` resolve rotations
-  first and return `{ ok, floor }` / `Result` (no throws on `undefined`).
-  Empty verified history with a non-genesis stored floor fails.
+  first and return `{ ok, value | reason }` / `Result<Option<_>>` (no throws on
+  `undefined`). Stored floor wire objects reject extra keys. Empty verified
+  history with a non-genesis stored floor fails.
+- Owner forum `cancels` / `prior` id lists capped at 64 with linear strictly
+  ascending validation (before signature checks).
 - Public forum row sign/verify (`signOwnerMembershipAssent`,
   `verifyOwnerMembershipAssent`, object-set, cancel) and
   `verifyOwnerCurrentKeyRowSignOff` for application payloads (rejects reserved
