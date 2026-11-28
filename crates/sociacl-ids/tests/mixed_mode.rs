@@ -31,15 +31,15 @@ fn witnessed_resolve_fails_mixed_mode_on_owner_rotate() {
     let owner = json!({
         "v": 1,
         "kind": " owner-rotate ",
-        "principal": genesis.as_str(),
+        "principal": genesis.as_ref(),
         "seq": 1,
-        "prevKey": genesis.as_str(),
-        "nextKey": genesis.as_str(),
+        "prevKey": genesis.as_ref(),
+        "nextKey": genesis.as_ref(),
         "prevId": "0".repeat(64),
         "issuedAt": 1_700_000_010_i64,
         "prevSig": "AA",
         "nextSig": "AA",
     });
     let out = resolve_current_key(&genesis, &[owner], &ctx);
-    assert_eq!(out.result, Err(Reason::MixedMode));
+    assert!(matches!(out.result, Err(Reason::MixedMode)));
 }
