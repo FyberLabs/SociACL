@@ -69,6 +69,10 @@
       "types": "./dist/group-reader-wrap.d.ts",
       "default": "./dist/group-reader-wrap.js"
     },
+    "./owner-chain": {
+      "types": "./dist/owner-chain.d.ts",
+      "default": "./dist/owner-chain.js"
+    },
     "./keyring": {
       "types": "./dist/keyring.d.ts",
       "default": "./dist/keyring.js"

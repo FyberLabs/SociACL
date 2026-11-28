@@ -27,10 +27,13 @@ function boundedOwnerContext(ctx) {
   const skew = ctx.policy?.clockSkewSeconds;
   if (skew !== undefined && (!integer(skew) || skew > 300)) return fail('bad-record');
   if (ctx.minSeq !== undefined && (!integer(ctx.minSeq) || ctx.minSeq < 0)) return fail('bad-record');
+  if (ctx.headSeq !== undefined && (!integer(ctx.headSeq) || ctx.headSeq < 0)) return fail('bad-record');
   if (ctx.headId !== undefined) {
     const h = text(ctx.headId, 64);
     if (!h.ok || !/^[0-9a-f]{64}$/.test(h.value)) return fail('bad-record');
+    if (ctx.headSeq === undefined) return fail('bad-record');
   }
+  if (ctx.headSeq !== undefined && ctx.headId === undefined) return fail('bad-record');
   return ok(true);
 }
 
@@ -109,12 +112,40 @@ function witnessedRotateShape(raw) {
 /** @param {readonly OwnerRotate[]} history @param {OwnerChainContext} ctx */
 function checkOwnerChainFloor(history, ctx) {
   if (ctx.minSeq !== undefined && ctx.minSeq > 0 && history.length < ctx.minSeq) return fail('bad-sequence');
-  if (ctx.headId !== undefined) {
-    const tip = history.length ? ownerRotateId(history[history.length - 1]) : OWNER_CHAIN_GENESIS_PREV_ID;
-    const h = text(ctx.headId, 64);
-    if (!h.ok || tip !== h.value) return fail('bad-sequence');
+  if (ctx.headSeq !== undefined) {
+    const seq = ctx.headSeq;
+  const h = text(ctx.headId, 64);
+    if (!h.ok) return fail('bad-record');
+    if (seq === 0) {
+      if (h.value !== OWNER_CHAIN_GENESIS_PREV_ID) return fail('bad-sequence');
+      return ok(true);
+    }
+    const anchored = history[seq - 1];
+    if (!anchored || ownerRotateId(anchored) !== h.value) return fail('bad-sequence');
   }
   return ok(true);
+}
+
+/** @param {import('./types.js').OwnerChainFloor | null | undefined} stored
+ * @param {readonly OwnerRotate[]} history @returns {import('./types.js').OwnerChainFloor | null} */
+export function advanceOwnerChainFloor(stored, history) {
+  if (!history.length) return stored ?? null;
+  const tipSeq = history.length;
+  const tipId = ownerRotateId(history[tipSeq - 1]);
+  if (!stored) {
+    return Object.freeze({ minSeq: tipSeq, headSeq: tipSeq, headId: tipId });
+  }
+  if (stored.minSeq > tipSeq) return null;
+  if (stored.headSeq > 0) {
+    const anchored = history[stored.headSeq - 1];
+    if (!anchored || ownerRotateId(anchored) !== stored.headId) return null;
+  } else if (stored.headId !== OWNER_CHAIN_GENESIS_PREV_ID) return null;
+  if (tipSeq < stored.headSeq) return stored;
+  if (tipSeq === stored.headSeq && tipId === stored.headId) return stored;
+  if (tipSeq > stored.headSeq) {
+    return Object.freeze({ minSeq: tipSeq, headSeq: tipSeq, headId: tipId });
+  }
+  return stored;
 }
 
 /** @param {PrincipalId} principal @param {string} purposeKind @param {Uint8Array} payload */
@@ -234,6 +265,21 @@ function verifyOwnerSignOffImpl(principal, rotations, ctx, purposeKind, payload,
  * @param {string} purposeKind @param {Uint8Array} payload @param {string} sig @returns {Result<SignedAt>} */
 export function verifyOwnerSignOff(principal, rotations, ctx, purposeKind, payload, sig) {
   return verifyOwnerSignOffImpl(principal, rotations, ctx, purposeKind, payload, sig, false);
+}
+
+/** Verify a row against the account's resolved current key.
+ * @param {PrincipalId} principal @param {readonly unknown[]} rotations @param {OwnerChainContext} ctx
+ * @param {string} purposeKind @param {Uint8Array} payload @param {string} sig
+ * @param {PrincipalId} [claimedWriterKey] @returns {Result<SignedAt>} */
+export function verifyOwnerCurrentKeyRowSignOff(principal, rotations, ctx, purposeKind, payload, sig, claimedWriterKey) {
+  const signed = verifyOwnerSignOffImpl(principal, rotations, ctx, purposeKind, payload, sig, true);
+  if (!signed.ok) return signed;
+  if (claimedWriterKey !== undefined) {
+    const claimed = parsePrincipalId(claimedWriterKey);
+    if (!claimed.ok) return claimed;
+    if (claimed.value !== signed.value.key) return fail('bad-record');
+  }
+  return signed;
 }
 
 /** Row verifiers only (`verifyOwnerObjectRecord`, `verifyOwnerSeeGrant`, `verifyOwnerPostGrant`).

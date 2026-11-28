@@ -76,6 +76,7 @@ fn run_owner_chain(f: &Family, c: &Case, v: &Value) -> Result<Value, Reason> {
         now: data["now"].as_u64().unwrap(),
         clock_skew_seconds: data["policy"]["clockSkewSeconds"].as_u64().unwrap_or(0),
         min_seq: data["minSeq"].as_u64(),
+        head_seq: data["headSeq"].as_u64(),
         head_id: data["headId"].as_str(),
     };
     let genesis = parse_principal_id(string(&data["genesis"])?)?;

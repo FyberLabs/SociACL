@@ -16,9 +16,19 @@ copies with the same ID count as one rotation. Distinct IDs at one sequence
 return `rotation-fork`. A witnessed `rotate` row returns `mixed-mode` in
 owner-chain resolution.
 
-Callers can supply a trusted minimum sequence and expected head ID to detect
-withheld history. An empty list has sequence zero and the all-zero head ID.
-Both supplied floors apply to it.
+## Floors and anchors
+
+Callers can supply `minSeq` and an anchor pair `headSeq` / `headId` on
+`OwnerChainContext`. The verified chain must contain at least `minSeq` admitted
+steps when `minSeq > 0`, and must contain the rotation whose id is `headId` at
+sequence `headSeq` (use `headSeq: 0` with the all-zero genesis id for an empty
+chain). A chain that extends past the anchor still passes; a shorter chain,
+a fork that does not include the anchor, or an empty list when the floors
+require history fails with `bad-sequence`.
+
+After verification, `advanceOwnerChainFloor` (TypeScript) /
+`advance_owner_chain_floor` (Rust) returns the floor to persist when the
+history extends the stored head, otherwise the previous floor or `null`.
 
 ## `sociacl-owner-signoff-v1`
 
@@ -28,11 +38,24 @@ valid signature from an earlier key returns `retired-key`. The generic
 verifiers reserve `sociacl-*` purposes, including case variants. The typed row
 verifiers use the canonical bytes and domain for each row.
 
+`verifyOwnerCurrentKeyRowSignOff` resolves rotations with floors, verifies
+against the current key only, and optionally requires `claimedWriterKey` to
+match that key (so edge admission cannot verify against an empty chain).
+
+## Forum rows (membership, object-set, cancel)
+
+TypeScript exports sign/verify helpers and canonical bytes for
+`sociacl-membership-assent-v2`, `sociacl-object-set-v2`, and `sociacl-cancel-v2`.
+Signers emit low-S signatures via `signWithKeyring` / the `signOwner*` helpers.
+
+Rust does not yet ship typed parsers or verifiers for these three row kinds;
+use TypeScript for forum authority until a future release adds Rust parity.
+
 ## Rust
 
 Use `parse_json_input` for raw wire JSON. Pass the genesis principal and
 an `OwnerChainContext` to `resolve_owner_chain`. The context exposes `now`,
-`clock_skew_seconds`, `min_seq`, and `head_id`. Use
+`clock_skew_seconds`, `min_seq`, `head_seq`, and `head_id`. Use
 `check_owner_chain_floor` with an already verified, ordered history.
 
 Use `owner_rotate_bytes`, `owner_rotate_id`, and `owner_sign_off_bytes`
@@ -44,10 +67,14 @@ to construct the wire values. Verify with `verify_owner_sign_off`,
 ## TypeScript
 
 `resolveOwnerChain` takes an `OwnerChainContext` with `now`, optional
-`policy.clockSkewSeconds`, `minSeq`, and `headId`. Use `verifyOwnerSignOff`
-for application payloads and `verifyOwnerObjectRecord`, `verifyOwnerSeeGrant`,
-or `verifyOwnerPostGrant` for rows. `signWithKeyring` emits low-S signatures.
-Callers signing with WebCrypto can use `normalizeLowS`.
+`policy.clockSkewSeconds`, `minSeq`, `headSeq`, and `headId`. Use
+`verifyOwnerSignOff` for application payloads (not reserved `sociacl-*`
+purposes). Row verifiers cover object, see, post, membership, object-set, and
+cancel rows. `signWithKeyring` emits low-S signatures. Callers signing with
+WebCrypto can use `normalizeLowS`.
+
+Subpath `sociacl-ids/owner-chain` re-exports the owner-chain surface without
+witnessed internals.
 
 ## Mode selection
 

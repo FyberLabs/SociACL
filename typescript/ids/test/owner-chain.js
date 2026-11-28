@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { p256 } from '@noble/curves/nist.js';
 import * as ids from '../src/index.js';
 
@@ -243,19 +244,38 @@ test('signWithKeyring round-trips owner sign-off and owner-rotate over many mess
   assert.equal(ids.ownerKeyVerify(k1, norm.value, msg), true);
 });
 
-test('minSeq and headId floor fail withheld suffix rollback', () => {
+test('minSeq and anchored headSeq/headId floor', () => {
   assert.equal(ids.resolveOwnerChain(k1, [chain[0]], { ...ctx, minSeq: 2 }).reason, 'bad-sequence');
-  const tip = ids.ownerRotateId(chain[1]);
-  assert.equal(ids.resolveOwnerChain(k1, chain, { ...ctx, headId: tip }).ok, true);
-  assert.equal(ids.resolveOwnerChain(k1, [chain[0]], { ...ctx, headId: tip }).reason, 'bad-sequence');
+  const r1 = ids.ownerRotateId(chain[0]);
+  const r2 = ids.ownerRotateId(chain[1]);
+  assert.equal(ids.resolveOwnerChain(k1, chain, { ...ctx, headSeq: 2, headId: r2 }).ok, true);
+  assert.equal(ids.resolveOwnerChain(k1, chain, { ...ctx, headSeq: 1, headId: r1 }).ok, true);
+  assert.equal(ids.resolveOwnerChain(k1, [chain[0]], { ...ctx, headSeq: 2, headId: r2 }).reason, 'bad-sequence');
 });
 
-test('empty owner list fails floor when minSeq or headId require history', () => {
+test('chain extending past the stored anchor passes; stale shorter chain fails', () => {
+  const r1 = ids.ownerRotateId(chain[0]);
+  const extended = chainBody();
+  const r3u = unsignedOwnerRotate(k1, 3, k3, principal(5), ids.ownerRotateId(extended[1]), at + 30);
+  extended.push(signedOwnerRotate(r3u, 4, 5));
+  assert.equal(ids.resolveOwnerChain(k1, extended, { ...ctx, headSeq: 1, headId: r1 }).ok, true);
+  assert.equal(ids.resolveOwnerChain(k1, [chain[0]], { ...ctx, headSeq: 1, headId: r1 }).ok, true);
+  assert.equal(ids.resolveOwnerChain(k1, [chain[0]], { ...ctx, minSeq: 2 }).reason, 'bad-sequence');
+});
+
+test('fork from the stored anchor fails', () => {
+  const r1 = ids.ownerRotateId(chain[0]);
+  const forkAlt = signedOwnerRotate(unsignedOwnerRotate(k1, 1, k1, principal(5), ids.OWNER_CHAIN_GENESIS_PREV_ID, at + 11), 1, 5);
+  const forked = signedOwnerRotate(unsignedOwnerRotate(k1, 2, principal(5), k3, ids.ownerRotateId(forkAlt), at + 21), 5, 4);
+  assert.equal(ids.resolveOwnerChain(k1, [forkAlt, forked], { ...ctx, headSeq: 1, headId: r1 }).reason, 'bad-sequence');
+});
+
+test('empty owner list fails floor when minSeq or anchor require history', () => {
   assert.equal(ids.resolveOwnerChain(k1, [], { ...ctx, minSeq: 1 }).reason, 'bad-sequence');
-  const tip = ids.ownerRotateId(chain[1]);
-  assert.equal(ids.resolveOwnerChain(k1, [], { ...ctx, headId: tip }).reason, 'bad-sequence');
+  const r2 = ids.ownerRotateId(chain[1]);
+  assert.equal(ids.resolveOwnerChain(k1, [], { ...ctx, headSeq: 2, headId: r2 }).reason, 'bad-sequence');
   assert.equal(
-    ids.resolveOwnerChain(k1, [], { ...ctx, headId: ids.OWNER_CHAIN_GENESIS_PREV_ID }).ok,
+    ids.resolveOwnerChain(k1, [], { ...ctx, headSeq: 0, headId: ids.OWNER_CHAIN_GENESIS_PREV_ID }).ok,
     true,
   );
 });
@@ -265,15 +285,77 @@ test('verifyOwnerSignOff empty list with floor rejects genesis-key signature', (
   const built = ids.ownerSignOffBytes(k1, 'app-purpose', payload);
   assert.equal(built.ok, true);
   const sig = signScalar(built.value, 1);
-  const tip = ids.ownerRotateId(chain[1]);
+  const r2 = ids.ownerRotateId(chain[1]);
   assert.equal(
     ids.verifyOwnerSignOff(k1, [], { ...ctx, minSeq: 1 }, 'app-purpose', payload, sig).reason,
     'bad-sequence',
   );
   assert.equal(
-    ids.verifyOwnerSignOff(k1, [], { ...ctx, headId: tip }, 'app-purpose', payload, sig).reason,
+    ids.verifyOwnerSignOff(k1, [], { ...ctx, headSeq: 2, headId: r2 }, 'app-purpose', payload, sig).reason,
     'bad-sequence',
   );
+});
+
+test('advanceOwnerChainFloor advances only when history extends the stored head', () => {
+  const r1 = ids.ownerRotateId(chain[0]);
+  const r2 = ids.ownerRotateId(chain[1]);
+  const stored = { minSeq: 1, headSeq: 1, headId: r1 };
+  assert.deepEqual(ids.advanceOwnerChainFloor(stored, chain), { minSeq: 2, headSeq: 2, headId: r2 });
+  assert.deepEqual(ids.advanceOwnerChainFloor(stored, [chain[0]]), stored);
+  assert.equal(ids.advanceOwnerChainFloor(stored, []), stored);
+});
+
+test('verifyOwnerCurrentKeyRowSignOff rejects writerKey mismatch and retired keys', () => {
+  const payload = utf8('writer-key');
+  const built = ids.ownerSignOffBytes(k1, ids.MEMBERSHIP_ASSENT_DOMAIN, payload);
+  const sig = signScalar(built.value, 1);
+  assert.equal(
+    ids.verifyOwnerCurrentKeyRowSignOff(k1, chain, ctx, ids.MEMBERSHIP_ASSENT_DOMAIN, payload, sig, k3).reason,
+    'retired-key',
+  );
+  const good = signScalar(built.value, 4);
+  assert.equal(
+    ids.verifyOwnerCurrentKeyRowSignOff(k1, chain, ctx, ids.MEMBERSHIP_ASSENT_DOMAIN, payload, good, k2).reason,
+    'bad-record',
+  );
+  assert.equal(
+    ids.verifyOwnerCurrentKeyRowSignOff(k1, chain, ctx, ids.MEMBERSHIP_ASSENT_DOMAIN, payload, good, k3).ok,
+    true,
+  );
+});
+
+test('owner forum row verifiers sign and reject retired keys', () => {
+  const set = ids.mintObjectId('set', k1).value;
+  const chat = ids.mintObjectId('chat', k1).value;
+  const setAssent = {
+    role: 'set', predicate: 'same-group', set, member: k2, setOwner: k1,
+    stated: 1, hamState: 0, issuedAt: at + 25, cancels: [],
+  };
+  const setRow = ids.signOwnerMembershipAssent(setAssent, secret(4), k3).value;
+  assert.equal(ids.verifyOwnerMembershipAssent(setRow, chain, ctx).ok, true);
+  assert.equal(ids.verifyOwnerMembershipAssent(ids.signOwnerMembershipAssent(setAssent, secret(1), k1).value, chain, ctx).reason, 'retired-key');
+  const edge = {
+    owner: k1, object: chat, predicate: 'same-group', set, stated: 1, hamState: 0, issuedAt: at + 25, cancels: [],
+  };
+  const edgeRow = ids.signOwnerObjectSetRow(edge, secret(4), k3).value;
+  assert.equal(ids.verifyOwnerObjectSetRow(edgeRow, chain, ctx).ok, true);
+  assert.equal(ids.verifyOwnerObjectSetRow(ids.signOwnerObjectSetRow(edge, secret(1), k1).value, chain, ctx).reason, 'retired-key');
+  const memberAssent = { ...setAssent, role: 'member' };
+  const memberRow = ids.signOwnerMembershipAssent(memberAssent, secret(4), k3).value;
+  const r1m = unsignedOwnerRotate(k2, 1, k2, k3, ids.OWNER_CHAIN_GENESIS_PREV_ID, at + 10);
+  const memberChain = [signedOwnerRotate(r1m, 2, 4)];
+  assert.equal(ids.verifyOwnerMembershipAssent(memberRow, memberChain, ctx).ok, true);
+  assert.equal(
+    ids.verifyOwnerMembershipAssent(ids.signOwnerMembershipAssent(memberAssent, secret(2), k2).value, memberChain, ctx).reason,
+    'retired-key',
+  );
+  const cancelDraft = {
+    kind: 'membership', rowSoul: ids.membershipSoul(k1, 'same-group', set, k2), cancelId: 'a'.repeat(64), prior: [],
+    signer: k2, predicate: 'same-group', set, member: k2, setOwner: k1, issuedAt: at + 25,
+  };
+  const cancelRow = ids.signOwnerGroupCancel(cancelDraft, secret(4), k3).value;
+  assert.equal(ids.verifyOwnerGroupCancel(cancelRow, memberChain, ctx).ok, true);
+  assert.equal(ids.verifyOwnerGroupCancel(ids.signOwnerGroupCancel(cancelDraft, secret(2), k2).value, memberChain, ctx).reason, 'retired-key');
 });
 
 test('witnessed history rejects owner-rotate variants and nonprintable kinds', () => {

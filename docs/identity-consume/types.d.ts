@@ -83,12 +83,21 @@ export type ResolvedAccount = Readonly<{ currentKey: PrincipalId; currentEpub: P
   /** In-force witnessed genesis epub. Null when none was attested, or the only one was issued too late. */
   bindingEpub: PrincipalId | null; rotations: readonly Rotate[] }>;
 export type ResolvedOwnerAccount = Readonly<{ currentKey: PrincipalId; rotations: readonly OwnerRotate[] }>;
+export type OwnerChainFloor = Readonly<{
+  /** Minimum number of verified owner-rotate steps the chain must contain. */
+  minSeq: number;
+  /** Anchor step; the chain must contain this `headId` at this sequence. */
+  headSeq: number;
+  headId: string;
+}>;
 export type OwnerChainContext = Readonly<{
   now: number;
   policy?: Readonly<{ clockSkewSeconds?: number }>;
   /** Require at least this many admitted owner-rotate steps. */
   minSeq?: number;
-  /** Require the resolved tip transition id (`ownerRotateId` of the last step). */
+  /** Anchor owner-rotate sequence (0 = genesis; 1..n indexes `rotations`). */
+  headSeq?: number;
+  /** Require a verified rotation with this id at `headSeq`. */
   headId?: string;
 }>;
 export type ResolutionContext = Readonly<{ jwks: Jwks; links: ReadonlyMap<string, unknown>;

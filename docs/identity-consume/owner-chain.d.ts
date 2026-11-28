@@ -1,2 +1,13 @@
-export { OWNER_ROTATE_DOMAIN, OWNER_SIGNOFF_DOMAIN, OWNER_CHAIN_GENESIS_PREV_ID, MAX_OWNER_CHAIN_INPUT, ownerRotateBytes, ownerRotateId, ownerSignOffBytes, parseOwnerRotate, ownerKeyVerify, normalizeLowS, resolveOwnerChain, verifyOwnerSignOff } from "./owner-chain-core.js";
-export { verifyOwnerObjectRecord, verifyOwnerSeeGrant, verifyOwnerPostGrant } from "./records.js";
+export {
+  OWNER_ROTATE_DOMAIN, OWNER_SIGNOFF_DOMAIN, OWNER_CHAIN_GENESIS_PREV_ID, MAX_OWNER_CHAIN_INPUT,
+  ownerRotateBytes, ownerRotateId, ownerSignOffBytes, parseOwnerRotate, ownerKeyVerify, normalizeLowS,
+  resolveOwnerChain, verifyOwnerSignOff, verifyOwnerCurrentKeyRowSignOff, advanceOwnerChainFloor,
+} from './owner-chain-core.js';
+export {
+  MEMBERSHIP_ASSENT_DOMAIN, OWNER_OBJECT_SET_DOMAIN, GROUP_CANCEL_DOMAIN,
+  parseOwnerMembershipAssent, parseOwnerObjectSet, parseOwnerGroupCancel,
+  membershipAssentBytes, ownerObjectSetBytes, groupCancelBytes,
+  verifyOwnerObjectRecord, verifyOwnerSeeGrant, verifyOwnerPostGrant,
+  verifyOwnerMembershipAssent, verifyOwnerObjectSetRow, verifyOwnerGroupCancel,
+  signOwnerMembershipAssent, signOwnerObjectSetRow, signOwnerGroupCancel,
+} from './records.js';

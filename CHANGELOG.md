@@ -329,12 +329,28 @@
 
 ## sociacl-ids 0.11.4 — unreleased
 
-- Rust resolves owner-chain rotations and verifies current-key sign-off for
-  application payloads, object ownership, and see and post grants. Owner-chain
-  verification requires low-S signatures and checks the caller's sequence and
-  head floors even when the rotation list is empty.
-- Rust and TypeScript CI exercise the same canonical bytes, signatures, floors,
-  and failure cases.
+The release tag is `ids-v0.11.4`.
+
+- **Breaking:** `OwnerChainContext` floors anchor a verified rotation: `headSeq`
+  and `headId` require the chain to *contain* that record at that sequence.
+  Chains that extend past the anchor pass; withheld suffixes, forks from the
+  anchor, and empty lists with `minSeq > 0` fail. `advanceOwnerChainFloor`
+  returns an updated floor only when the verified chain extends the stored head.
+- Public `verifyOwnerCurrentKeyRowSignOff` resolves the owner chain (including
+  floors) and accepts only signatures from the resolved current key; optional
+  `claimedWriterKey` must match.
+- Typed owner-chain sign/verify pairs for forum rows:
+  `signOwnerMembershipAssent` / `verifyOwnerMembershipAssent`,
+  `signOwnerObjectSetRow` / `verifyOwnerObjectSetRow`, and
+  `signOwnerGroupCancel` / `verifyOwnerGroupCancel` with reserved
+  `sociacl-membership-assent-v2`, `sociacl-object-set-v2`, and
+  `sociacl-cancel-v2` purposes, plus canonical bytes parsers.
+- Object, see, and post owner verifiers use the current-key helper. Generic
+  `verifyOwnerSignOff` still rejects reserved `sociacl-*` purposes.
+- Rust: anchor floor parity, `advance_owner_chain_floor`, object/see/post
+  verification. Membership, object-set, and cancel row verifiers are
+  TypeScript-only until the next Rust release (see `docs/owner-chain/README.md`).
+- Shared owner-chain vectors add `headSeq`; TypeScript and Rust CI stay aligned.
 
 ## sociacl-ids 0.11.3 — unreleased
 

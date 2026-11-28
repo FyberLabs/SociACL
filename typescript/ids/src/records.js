@@ -6,12 +6,24 @@ import { keccak_256 } from '@noble/hashes/sha3.js';
 import { ok, fail, text, data, integer, b64, unb64, hex, unhex, utf8, lp } from './util.js';
 import { parsePrincipalId, parseObjectId, objectPrincipal, parseEip55, parseOidcCredential, checksum } from './ids.js';
 import { uniqueJson } from './json.js';
-import { verifyOwnerRowSignOff } from './owner-chain-core.js';
+import {
+  verifyOwnerCurrentKeyRowSignOff, ownerSignOffBytes as ownerSignOffMessage,
+  normalizeLowS,
+} from './owner-chain-core.js';
+import {
+  MEMBERSHIP_ASSENT_DOMAIN, OWNER_OBJECT_SET_DOMAIN, GROUP_CANCEL_DOMAIN,
+  parseOwnerMembershipAssent, parseOwnerObjectSet, parseOwnerGroupCancel,
+} from './owner-group-rows.js';
 export {
   OWNER_ROTATE_DOMAIN, OWNER_SIGNOFF_DOMAIN, OWNER_CHAIN_GENESIS_PREV_ID, MAX_OWNER_CHAIN_INPUT,
   ownerRotateBytes, ownerRotateId, ownerSignOffBytes, parseOwnerRotate, ownerKeyVerify, normalizeLowS,
-  resolveOwnerChain, verifyOwnerSignOff,
+  resolveOwnerChain, verifyOwnerSignOff, verifyOwnerCurrentKeyRowSignOff, advanceOwnerChainFloor,
 } from './owner-chain-core.js';
+export {
+  MEMBERSHIP_ASSENT_DOMAIN, OWNER_OBJECT_SET_DOMAIN, GROUP_CANCEL_DOMAIN,
+  parseOwnerMembershipAssent, parseOwnerObjectSet, parseOwnerGroupCancel,
+  membershipAssentBytes, ownerObjectSetBytes, groupCancelBytes,
+} from './owner-group-rows.js';
 /** @import {PrincipalId, Eip55, Result, WalletLink, OidcLink, Rotate, Revoke, GenesisEpub, IdentityRecord, UnsignedRecord, Jwks, Siwe, ResolutionContext, SiwePolicy, HistoryResolver, KeyState, Diagnostic, Resolution, ResolvedAccount, SignedAt, AclAttestation, SeeGrant, OwnerChainContext} from './types.js' */
 
 /** @param {Record<string, unknown>} r @param {string[]} keys */
@@ -1251,7 +1263,7 @@ export function verifyOwnerObjectRecord(row, rotations, ctx) {
   const parsed = parseObjectRecord(row); if (!parsed.ok) return parsed;
   const skew = ctx.policy?.clockSkewSeconds ?? 0;
   const when = time(parsed.value.record.issuedAt, ctx.now, skew); if (!when.ok) return when;
-  const signed = verifyOwnerRowSignOff(parsed.value.record.owner, rotations, ctx, OBJECT_DOMAIN, parsed.value.bytes, parsed.value.record.sig);
+  const signed = verifyOwnerCurrentKeyRowSignOff(parsed.value.record.owner, rotations, ctx, OBJECT_DOMAIN, parsed.value.bytes, parsed.value.record.sig);
   if (!signed.ok) return signed;
   return ok(Object.freeze({ ...signed.value, record: parsed.value.record, bytes: parsed.value.bytes }));
 }
@@ -1261,7 +1273,7 @@ export function verifyOwnerSeeGrant(row, rotations, ctx) {
   const parsed = parseSeeGrant(row); if (!parsed.ok) return parsed;
   const skew = ctx.policy?.clockSkewSeconds ?? 0;
   const when = time(parsed.value.grant.issuedAt, ctx.now, skew); if (!when.ok) return when;
-  const signed = verifyOwnerRowSignOff(parsed.value.grant.owner, rotations, ctx, SEE_DOMAIN, parsed.value.bytes, parsed.value.grant.sig);
+  const signed = verifyOwnerCurrentKeyRowSignOff(parsed.value.grant.owner, rotations, ctx, SEE_DOMAIN, parsed.value.bytes, parsed.value.grant.sig);
   if (!signed.ok) return signed;
   return ok(Object.freeze({ ...signed.value, grant: parsed.value.grant, bytes: parsed.value.bytes }));
 }
@@ -1271,9 +1283,83 @@ export function verifyOwnerPostGrant(row, rotations, ctx) {
   const parsed = parsePostGrant(row); if (!parsed.ok) return parsed;
   const skew = ctx.policy?.clockSkewSeconds ?? 0;
   const when = time(parsed.value.grant.issuedAt, ctx.now, skew); if (!when.ok) return when;
-  const signed = verifyOwnerRowSignOff(parsed.value.grant.owner, rotations, ctx, POST_DOMAIN, parsed.value.bytes, parsed.value.grant.sig);
+  const signed = verifyOwnerCurrentKeyRowSignOff(parsed.value.grant.owner, rotations, ctx, POST_DOMAIN, parsed.value.bytes, parsed.value.grant.sig);
   if (!signed.ok) return signed;
   return ok(Object.freeze({ ...signed.value, grant: parsed.value.grant, bytes: parsed.value.bytes }));
+}
+
+/** @param {Uint8Array} scalar @param {PrincipalId} account @param {string} purpose @param {Uint8Array} payload @param {PrincipalId} currentKey */
+function signOwnerCurrentKeyRow(scalar, account, purpose, payload, currentKey) {
+  const built = ownerSignOffMessage(account, purpose, payload);
+  if (!built.ok) return built;
+  const key = parsePrincipalId(currentKey);
+  if (!key.ok) return key;
+  const signed = signWithKeyring(scalar, built.value, key.value);
+  if (!signed.ok) return signed;
+  return normalizeLowS(signed.value);
+}
+
+/** @param {unknown} row @param {readonly unknown[]} rotations @param {OwnerChainContext} ctx @param {PrincipalId} [claimedWriterKey] */
+export function verifyOwnerMembershipAssent(row, rotations, ctx, claimedWriterKey) {
+  const parsed = parseOwnerMembershipAssent(row); if (!parsed.ok) return parsed;
+  const skew = ctx.policy?.clockSkewSeconds ?? 0;
+  const when = time(parsed.value.assent.issuedAt, ctx.now, skew); if (!when.ok) return when;
+  const signed = verifyOwnerCurrentKeyRowSignOff(
+    parsed.value.account, rotations, ctx, MEMBERSHIP_ASSENT_DOMAIN, parsed.value.bytes, parsed.value.assent.sig, claimedWriterKey,
+  );
+  if (!signed.ok) return signed;
+  return ok(Object.freeze({ ...signed.value, assent: parsed.value.assent, bytes: parsed.value.bytes }));
+}
+
+/** @param {Record<string, unknown>} unsigned @param {Uint8Array} scalar @param {PrincipalId} currentKey */
+export function signOwnerMembershipAssent(unsigned, scalar, currentKey) {
+  const parsed = parseOwnerMembershipAssent({ ...unsigned, sig: b64(new Uint8Array(64)) });
+  if (!parsed.ok) return parsed;
+  const sig = signOwnerCurrentKeyRow(scalar, parsed.value.account, MEMBERSHIP_ASSENT_DOMAIN, parsed.value.bytes, currentKey);
+  if (!sig.ok) return sig;
+  return ok(Object.freeze({ ...parsed.value.assent, sig: sig.value }));
+}
+
+/** @param {unknown} row @param {readonly unknown[]} rotations @param {OwnerChainContext} ctx @param {PrincipalId} [claimedWriterKey] */
+export function verifyOwnerObjectSetRow(row, rotations, ctx, claimedWriterKey) {
+  const parsed = parseOwnerObjectSet(row); if (!parsed.ok) return parsed;
+  const skew = ctx.policy?.clockSkewSeconds ?? 0;
+  const when = time(parsed.value.assent.issuedAt, ctx.now, skew); if (!when.ok) return when;
+  const signed = verifyOwnerCurrentKeyRowSignOff(
+    parsed.value.account, rotations, ctx, OWNER_OBJECT_SET_DOMAIN, parsed.value.bytes, parsed.value.assent.sig, claimedWriterKey,
+  );
+  if (!signed.ok) return signed;
+  return ok(Object.freeze({ ...signed.value, assent: parsed.value.assent, bytes: parsed.value.bytes }));
+}
+
+/** @param {Record<string, unknown>} unsigned @param {Uint8Array} scalar @param {PrincipalId} currentKey */
+export function signOwnerObjectSetRow(unsigned, scalar, currentKey) {
+  const parsed = parseOwnerObjectSet({ ...unsigned, sig: b64(new Uint8Array(64)) });
+  if (!parsed.ok) return parsed;
+  const sig = signOwnerCurrentKeyRow(scalar, parsed.value.account, OWNER_OBJECT_SET_DOMAIN, parsed.value.bytes, currentKey);
+  if (!sig.ok) return sig;
+  return ok(Object.freeze({ ...parsed.value.assent, sig: sig.value }));
+}
+
+/** @param {unknown} row @param {readonly unknown[]} rotations @param {OwnerChainContext} ctx @param {PrincipalId} [claimedWriterKey] */
+export function verifyOwnerGroupCancel(row, rotations, ctx, claimedWriterKey) {
+  const parsed = parseOwnerGroupCancel(row); if (!parsed.ok) return parsed;
+  const skew = ctx.policy?.clockSkewSeconds ?? 0;
+  const when = time(parsed.value.cancel.issuedAt, ctx.now, skew); if (!when.ok) return when;
+  const signed = verifyOwnerCurrentKeyRowSignOff(
+    parsed.value.account, rotations, ctx, GROUP_CANCEL_DOMAIN, parsed.value.bytes, parsed.value.cancel.sig, claimedWriterKey,
+  );
+  if (!signed.ok) return signed;
+  return ok(Object.freeze({ ...signed.value, cancel: parsed.value.cancel, bytes: parsed.value.bytes }));
+}
+
+/** @param {Record<string, unknown>} unsigned @param {Uint8Array} scalar @param {PrincipalId} currentKey */
+export function signOwnerGroupCancel(unsigned, scalar, currentKey) {
+  const parsed = parseOwnerGroupCancel({ ...unsigned, sig: b64(new Uint8Array(64)) });
+  if (!parsed.ok) return parsed;
+  const sig = signOwnerCurrentKeyRow(scalar, parsed.value.account, GROUP_CANCEL_DOMAIN, parsed.value.bytes, currentKey);
+  if (!sig.ok) return sig;
+  return ok(Object.freeze({ ...parsed.value.cancel, sig: sig.value }));
 }
 
 /** Resolve the adapter-supplied history before recording a store head.

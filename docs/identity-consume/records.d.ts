@@ -273,6 +273,101 @@ export function verifyOwnerPostGrant(row: unknown, rotations: readonly unknown[]
     key: PrincipalId;
     mode: import("./types.js").SignedAtMode;
 }>>;
+/** @param {unknown} row @param {readonly unknown[]} rotations @param {OwnerChainContext} ctx @param {PrincipalId} [claimedWriterKey] */
+export function verifyOwnerMembershipAssent(row: unknown, rotations: readonly unknown[], ctx: OwnerChainContext, claimedWriterKey?: PrincipalId): Result<Readonly<{
+    assent: Readonly<{
+        role: "member" | "set";
+        predicate: import("./group-signing.js").GroupPredicate;
+        set: string;
+        member: string;
+        setOwner: string;
+        stated: 0 | 1;
+        hamState: number;
+        issuedAt: number;
+        cancels: readonly string[];
+        sig: string;
+    }>;
+    bytes: Uint8Array<ArrayBuffer>;
+    key: PrincipalId;
+    mode: import("./types.js").SignedAtMode;
+}>>;
+/** @param {Record<string, unknown>} unsigned @param {Uint8Array} scalar @param {PrincipalId} currentKey */
+export function signOwnerMembershipAssent(unsigned: Record<string, unknown>, scalar: Uint8Array, currentKey: PrincipalId): Result<Readonly<{
+    sig: string;
+    role: "member" | "set";
+    predicate: import("./group-signing.js").GroupPredicate;
+    set: string;
+    member: string;
+    setOwner: string;
+    stated: 0 | 1;
+    hamState: number;
+    issuedAt: number;
+    cancels: readonly string[];
+}>>;
+/** @param {unknown} row @param {readonly unknown[]} rotations @param {OwnerChainContext} ctx @param {PrincipalId} [claimedWriterKey] */
+export function verifyOwnerObjectSetRow(row: unknown, rotations: readonly unknown[], ctx: OwnerChainContext, claimedWriterKey?: PrincipalId): Result<Readonly<{
+    assent: Readonly<{
+        owner: string;
+        object: string;
+        predicate: import("./group-signing.js").GroupPredicate;
+        set: string;
+        stated: 0 | 1;
+        hamState: number;
+        issuedAt: number;
+        cancels: readonly string[];
+        sig: string;
+    }>;
+    bytes: Uint8Array<ArrayBuffer>;
+    key: PrincipalId;
+    mode: import("./types.js").SignedAtMode;
+}>>;
+/** @param {Record<string, unknown>} unsigned @param {Uint8Array} scalar @param {PrincipalId} currentKey */
+export function signOwnerObjectSetRow(unsigned: Record<string, unknown>, scalar: Uint8Array, currentKey: PrincipalId): Result<Readonly<{
+    sig: string;
+    owner: string;
+    object: string;
+    predicate: import("./group-signing.js").GroupPredicate;
+    set: string;
+    stated: 0 | 1;
+    hamState: number;
+    issuedAt: number;
+    cancels: readonly string[];
+}>>;
+/** @param {unknown} row @param {readonly unknown[]} rotations @param {OwnerChainContext} ctx @param {PrincipalId} [claimedWriterKey] */
+export function verifyOwnerGroupCancel(row: unknown, rotations: readonly unknown[], ctx: OwnerChainContext, claimedWriterKey?: PrincipalId): Result<Readonly<{
+    cancel: Readonly<{
+        kind: "membership" | "object-set";
+        rowSoul: string;
+        cancelId: string;
+        prior: readonly string[];
+        signer: string;
+        predicate: import("./group-signing.js").GroupPredicate;
+        set: string;
+        member: string;
+        setOwner: string;
+        object?: string;
+        issuedAt: number;
+        sig: string;
+    }>;
+    bytes: Uint8Array<ArrayBuffer>;
+    key: PrincipalId;
+    mode: import("./types.js").SignedAtMode;
+}>>;
+/** @param {Record<string, unknown>} unsigned @param {Uint8Array} scalar @param {PrincipalId} currentKey */
+export function signOwnerGroupCancel(unsigned: Record<string, unknown>, scalar: Uint8Array, currentKey: PrincipalId): Result<Readonly<{
+    sig: string;
+    kind: "membership" | "object-set";
+    rowSoul: string;
+    cancelId: string;
+    prior: readonly string[];
+    signer: string;
+    predicate: import("./group-signing.js").GroupPredicate;
+    set: string;
+    member: string;
+    setOwner: string;
+    object?: string;
+    issuedAt: number;
+}>>;
 /** Resolve the adapter-supplied history before recording a store head.
  * The adapter authenticates the snapshot and checks its completeness and freshness.
  * @param {PrincipalId} principal
@@ -310,4 +405,5 @@ import type { SeeGrant } from './types.js';
 import type { SignedAt } from './types.js';
 import type { OwnerChainContext } from './types.js';
 import type { Diagnostic } from './types.js';
-export { OWNER_ROTATE_DOMAIN, OWNER_SIGNOFF_DOMAIN, OWNER_CHAIN_GENESIS_PREV_ID, MAX_OWNER_CHAIN_INPUT, ownerRotateBytes, ownerRotateId, ownerSignOffBytes, parseOwnerRotate, ownerKeyVerify, normalizeLowS, resolveOwnerChain, verifyOwnerSignOff } from "./owner-chain-core.js";
+export { OWNER_ROTATE_DOMAIN, OWNER_SIGNOFF_DOMAIN, OWNER_CHAIN_GENESIS_PREV_ID, MAX_OWNER_CHAIN_INPUT, ownerRotateBytes, ownerRotateId, ownerSignOffBytes, parseOwnerRotate, ownerKeyVerify, normalizeLowS, resolveOwnerChain, verifyOwnerSignOff, verifyOwnerCurrentKeyRowSignOff, advanceOwnerChainFloor } from "./owner-chain-core.js";
+export { MEMBERSHIP_ASSENT_DOMAIN, OWNER_OBJECT_SET_DOMAIN, GROUP_CANCEL_DOMAIN, parseOwnerMembershipAssent, parseOwnerObjectSet, parseOwnerGroupCancel, membershipAssentBytes, ownerObjectSetBytes, groupCancelBytes } from "./owner-group-rows.js";

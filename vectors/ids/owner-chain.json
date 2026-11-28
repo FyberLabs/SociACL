@@ -110,7 +110,8 @@
         ]
       },
       "minSeq": 2,
-      "headId": "732821dc4e1f7f592f7b63c67b007315f09f1c5a1b97b35055b83b731f6739aa"
+      "headId": "732821dc4e1f7f592f7b63c67b007315f09f1c5a1b97b35055b83b731f6739aa",
+      "headSeq": 2
     },
     {
       "name": "genesis-floor",
@@ -121,7 +122,8 @@
         "ids": []
       },
       "minSeq": 0,
-      "headId": "0000000000000000000000000000000000000000000000000000000000000000"
+      "headId": "0000000000000000000000000000000000000000000000000000000000000000",
+      "headSeq": 0
     },
     {
       "name": "rotation-within-clock-skew",
@@ -593,7 +595,8 @@
         }
       ],
       "reason": "bad-sequence",
-      "headId": "732821dc4e1f7f592f7b63c67b007315f09f1c5a1b97b35055b83b731f6739aa"
+      "headId": "732821dc4e1f7f592f7b63c67b007315f09f1c5a1b97b35055b83b731f6739aa",
+      "headSeq": 2
     },
     {
       "name": "empty-list-minimum-sequence",
@@ -607,7 +610,8 @@
       "operation": "resolve",
       "input": [],
       "reason": "bad-sequence",
-      "headId": "9fbcaff66176b5992845739bbc27d1981920106cdd3e43e1b34480febce2fe73"
+      "headId": "9fbcaff66176b5992845739bbc27d1981920106cdd3e43e1b34480febce2fe73",
+      "headSeq": 1
     },
     {
       "name": "malformed-head-floor",
@@ -626,7 +630,8 @@
       },
       "reason": "bad-sequence",
       "rotations": [],
-      "headId": "732821dc4e1f7f592f7b63c67b007315f09f1c5a1b97b35055b83b731f6739aa"
+      "headId": "732821dc4e1f7f592f7b63c67b007315f09f1c5a1b97b35055b83b731f6739aa",
+      "headSeq": 2
     },
     {
       "name": "retired-owner-key",
