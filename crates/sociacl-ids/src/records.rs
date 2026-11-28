@@ -8,12 +8,12 @@ use sha3::Keccak256;
 use std::collections::{BTreeMap, BTreeSet};
 use zeroize::Zeroizing;
 
-const MAX_SAFE: u64 = 9_007_199_254_740_991;
+pub(crate) const MAX_SAFE: u64 = 9_007_199_254_740_991;
 /// Each resolution list, link map, and revocation list stops at this length.
 /// Longer input is [`Reason::TooLong`] and is not truncated.
 pub const MAX_RESOLUTION_INPUT: usize = 1024;
 
-fn bounded(len: usize) -> Result<(), Reason> {
+pub(crate) fn bounded(len: usize) -> Result<(), Reason> {
     if len > MAX_RESOLUTION_INPUT {
         Err(Reason::TooLong)
     } else {
@@ -235,14 +235,14 @@ fn diagnostic(ds: &mut Vec<Diagnostic>, source: &str, index: usize, reason: Reas
     }
 }
 
-fn field<'a>(v: &'a Value, key: &str, max: usize) -> Result<&'a str, Reason> {
+pub(crate) fn field<'a>(v: &'a Value, key: &str, max: usize) -> Result<&'a str, Reason> {
     text(v[key].as_str().ok_or(Reason::NotString)?, max)
 }
-fn only(v: &Value, keys: &[&str]) -> bool {
+pub(crate) fn only(v: &Value, keys: &[&str]) -> bool {
     v.as_object()
         .is_some_and(|o| o.keys().all(|k| keys.contains(&k.as_str())))
 }
-fn number(v: &Value) -> Result<u64, Reason> {
+pub(crate) fn number(v: &Value) -> Result<u64, Reason> {
     let n = v.as_f64().ok_or(Reason::BadRecord)?;
     if n.is_finite() && !n.is_sign_negative() && n.fract() == 0.0 && n <= MAX_SAFE as f64 {
         Ok(n as u64)
@@ -605,12 +605,24 @@ pub fn link_id(r: &IdentityRecord) -> Result<String, Reason> {
     Ok(hex(&Sha256::digest(signing_bytes(r)?)))
 }
 fn key_verify(key: &PrincipalId, sig: &str, message: &[u8]) -> bool {
+    verify_p256_signature(key, sig, message, false)
+}
+
+pub(crate) fn verify_p256_signature(
+    key: &PrincipalId,
+    sig: &str,
+    message: &[u8],
+    require_low_s: bool,
+) -> bool {
     let Ok(raw) = unb64(sig) else {
         return false;
     };
     let Ok(signature) = Signature::from_slice(&raw) else {
         return false;
     };
+    if require_low_s && signature.normalize_s() != signature {
+        return false;
+    }
     VerifyingKey::from_sec1_bytes(&principal_bytes(key))
         .is_ok_and(|key| key.verify(message, &signature).is_ok())
 }
@@ -928,7 +940,7 @@ fn attest_verify(jws: &str, jwks: &Jwks, now: u64, skew: u64) -> Result<Value, R
     }
     Ok(c)
 }
-fn proof_time(issued: u64, now: u64, skew: u64) -> Result<(), Reason> {
+pub(crate) fn proof_time(issued: u64, now: u64, skew: u64) -> Result<(), Reason> {
     if skew > 300 || now > MAX_SAFE {
         return Err(Reason::BadRecord);
     }
@@ -2462,7 +2474,7 @@ pub fn sign_with_keyring(
     let sig: Signature = signing.sign(message);
     Ok(b64(&sig.normalize_s().to_bytes()))
 }
-fn record_id_of(message: &[u8]) -> String {
+pub(crate) fn record_id_of(message: &[u8]) -> String {
     hex(&Sha256::digest(message))
 }
 /// `sociacl-acl-attest-v1`. Checked like [`attest_verify`] with `now = issued_at`.
@@ -2502,7 +2514,7 @@ pub fn verify_acl_attestation(
         exp,
     })
 }
-const SEE_DOMAIN: &str = "sociacl-see-grant-v2";
+pub(crate) const SEE_DOMAIN: &str = "sociacl-see-grant-v2";
 /// One parsed see grant. `stated` is `0` (cancel) or `1` (grant). The kind is this field.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct SeeGrant {
@@ -2519,9 +2531,9 @@ pub struct SeeGrant {
 }
 /// Signature check over a parsed see row. `bytes` are the v2 signing bytes.
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub struct VerifiedSee {
+pub struct VerifiedSee<Mode = SignedAtMode> {
     pub key: PrincipalId,
-    pub mode: SignedAtMode,
+    pub mode: Mode,
     pub grant: SeeGrant,
     pub bytes: Vec<u8>,
 }
@@ -2818,7 +2830,7 @@ pub fn verify_access_request(
         bytes,
     })
 }
-const POST_DOMAIN: &str = "sociacl-post-grant-v2";
+pub(crate) const POST_DOMAIN: &str = "sociacl-post-grant-v2";
 /// Signing bytes for one parsed post row. Domain and `stated` are inside the bytes.
 pub fn post_grant_bytes(grant: &SeeGrant) -> Vec<u8> {
     lp(&[
@@ -2922,7 +2934,7 @@ pub fn verify_post_grant(
         bytes,
     })
 }
-const OBJECT_DOMAIN: &str = "sociacl-object-v2";
+pub(crate) const OBJECT_DOMAIN: &str = "sociacl-object-v2";
 /// Signed object owner. The owner is this record, not a caller argument.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct ObjectRecord {
@@ -2933,9 +2945,9 @@ pub struct ObjectRecord {
 }
 /// One parsed object record and the bytes the owner signed.
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub struct VerifiedObject {
+pub struct VerifiedObject<Mode = SignedAtMode> {
     pub key: PrincipalId,
-    pub mode: SignedAtMode,
+    pub mode: Mode,
     pub record: ObjectRecord,
     pub bytes: Vec<u8>,
 }
@@ -3018,9 +3030,9 @@ pub enum SignedAtMode {
 }
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub struct SignedAt {
+pub struct SignedAt<Mode = SignedAtMode> {
     pub key: PrincipalId,
-    pub mode: SignedAtMode,
+    pub mode: Mode,
 }
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]

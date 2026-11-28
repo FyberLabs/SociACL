@@ -327,6 +327,15 @@
 - The recovery plaintext cap does not grow with the salt. `RECOVERY_ENVELOPE_MAX`
   is 262205. The pre-parse ceiling `RECOVERY_ABSOLUTE_MAX` is 262269.
 
+## sociacl-ids 0.11.4 — unreleased
+
+- Rust resolves owner-chain rotations and verifies current-key sign-off for
+  application payloads, object ownership, and see and post grants. Owner-chain
+  verification requires low-S signatures and checks the caller's sequence and
+  head floors even when the rotation list is empty.
+- Rust and TypeScript CI exercise the same canonical bytes, signatures, floors,
+  and failure cases.
+
 ## sociacl-ids 0.11.3 — unreleased
 
 The release tag is `ids-v0.11.3`.
