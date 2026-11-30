@@ -827,15 +827,16 @@ fn resolves_owner_history_and_timeline_without_a_witness() {
 
     let records: Value =
         serde_json::from_str(include_str!("../../../vectors/ids/records.json")).unwrap();
-    let binding = &records["accept"]
+    let binding_case = records["accept"]
         .as_array()
         .unwrap()
         .iter()
         .find(|case| case["name"] == "r3-genesis-epub-request")
-        .unwrap()["input"];
+        .unwrap();
+    let binding = &binding_case["input"];
     let binding_owner = parse_principal_id(binding["principal"].as_str().unwrap()).unwrap();
     let binding_ctx = OwnerHistoryContext {
-        now: binding["issuedAt"].as_u64().unwrap(),
+        now: binding_case["now"].as_u64().unwrap(),
         genesis_epub_bindings: std::slice::from_ref(binding),
         ..OwnerHistoryContext::default()
     };
