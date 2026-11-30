@@ -10,7 +10,7 @@ TARGET = ROOT / 'docs/identity-consume'
 # No optional Zod dependency, browser persistence implementation, or runtime JS.
 FILES = ('index.d.ts', 'types.d.ts', 'ids.d.ts', 'records.d.ts', 'json.d.ts',
          'util.d.ts', 'witness-policy.d.ts', 'witness-checkpoint.d.ts', 'agent-delegation.d.ts',
-         'owner-chain.d.ts', 'reader-wrap.d.ts', 'keyring.d.ts')
+         'owner-chain.d.ts', 'owner-history-receipt.d.ts', 'reader-wrap.d.ts', 'keyring.d.ts')
 
 
 def snapshot():

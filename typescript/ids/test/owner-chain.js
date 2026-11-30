@@ -441,3 +441,61 @@ test('owner-chain see/post/object verifiers use signoff-v1', () => {
   assert.equal(objRow.ok, true);
   assert.equal(objRow.value.mode, 'owner-chain');
 });
+
+function receiptEvidence(owner, purpose, payload, sig, acceptedAt) {
+  const audience = 'forum-test';
+  const bytes = ids.ownerAcceptanceReceiptBytes(audience, owner, purpose, payload, sig, acceptedAt);
+  assert.equal(bytes.ok, true);
+  return { observerKey: kOther, audience, receipt: { acceptedAt, sig: signScalar(bytes.value, 9) } };
+}
+
+test('historical acceptance binds the signed content, audience and full owner chain', () => {
+  const payload = utf8('archived discussion');
+  const purpose = 'forum-discussion-v1';
+  const sig = signScalar(ids.ownerSignOffBytes(k1, purpose, payload).value, 1);
+  const evidence = receiptEvidence(k1, purpose, payload, sig, at + 9);
+  assert.equal(ids.verifyOwnerSignOff(k1, chain, ctx, purpose, payload, sig).reason, 'retired-key');
+  assert.deepEqual(ids.verifyOwnerSignOffAt(k1, chain, ctx, purpose, payload, sig, evidence),
+    { ok: true, value: { key: k1, mode: 'owner-chain' } });
+  assert.equal(ids.verifyOwnerSignOffAt(k1, chain, ctx, purpose, payload, sig,
+    { ...evidence, audience: 'other-scope' }).reason, 'bad-attestation');
+  assert.equal(ids.verifyOwnerSignOffAt(k1, chain, ctx, purpose, utf8('edited discussion'), sig, evidence).reason, 'bad-attestation');
+  assert.equal(ids.verifyOwnerSignOffAt(k1, chain, ctx, purpose, payload, sig,
+    { ...evidence, receipt: { ...evidence.receipt, acceptedAt: at + 8 } }).reason, 'bad-attestation');
+  assert.equal(ids.verifyOwnerSignOffAt(k1, chain, ctx, purpose, payload, sig,
+    { ...evidence, observerKey: k1 }).reason, 'untrusted-issuer');
+  assert.equal(ids.verifyOwnerSignOffAt(k1, [chain[0]], { ...ctx, headSeq: 2, headId: ids.ownerRotateId(chain[1]) },
+    purpose, payload, sig, evidence).reason, 'bad-sequence');
+});
+
+test('historical acceptance selects the key at the observation time', () => {
+  const payload = utf8('middle key discussion');
+  const purpose = 'forum-discussion-v1';
+  const sig = signScalar(ids.ownerSignOffBytes(k1, purpose, payload).value, 2);
+  for (const [acceptedAt, expected] of [[at + 9, 'bad-signature'], [at + 10, 'rotation-boundary'],
+    [at + 15, 'owner-chain'], [at + 20, 'rotation-boundary'], [at + 21, 'bad-signature'], [ctx.now + 1, 'bad-attestation']]) {
+    const result = ids.verifyOwnerSignOffAt(k1, chain, ctx, purpose, payload, sig, receiptEvidence(k1, purpose, payload, sig, acceptedAt));
+    assert.equal(result.ok ? result.value.mode : result.reason, expected);
+  }
+});
+
+test('typed historical rows preserve the grant and its cancellation', () => {
+  const object = ids.mintObjectId('room', k1).value;
+  const purpose = 'sociacl-see-grant-v2';
+  const grant = { owner: k1, object, accessor: k2, stated: 1, from: at, until: at + 200, hamState: 0, issuedAt: at + 2 };
+  const cancel = { ...grant, stated: 0, hamState: 1, issuedAt: at + 5 };
+  function withReceipt(row, acceptedAt) {
+    const bytes = ids.seeGrantBytes(row);
+    const sig = signScalar(ids.ownerSignOffBytes(k1, purpose, bytes).value, 1);
+    return { row: { ...row, sig }, evidence: receiptEvidence(k1, purpose, bytes, sig, acceptedAt) };
+  }
+  const granted = withReceipt(grant, at + 3);
+  const canceled = withReceipt(cancel, at + 6);
+  const results = [granted, canceled].map(({ row, evidence }) => ids.verifyOwnerSeeGrant(row, chain, ctx, k1, evidence));
+  assert.ok(results.every(result => result.ok));
+  assert.deepEqual(results.map(result => [result.value.grant.stated, result.value.grant.hamState]), [[1, 0], [0, 1]]);
+  assert.equal(ids.verifyOwnerSeeGrant(canceled.row, chain, ctx, k1).reason, 'retired-key');
+  assert.equal(ids.verifyOwnerSeeGrant(granted.row, chain, ctx, k2, granted.evidence).reason, 'bad-record');
+  assert.equal(ids.verifyOwnerSeeGrant(canceled.row, chain, ctx, k1, granted.evidence).reason, 'bad-attestation');
+  assert.equal(ids.verifyOwnerSignOffAt(k1, chain, ctx, purpose, ids.seeGrantBytes(grant), granted.row.sig, granted.evidence).reason, 'bad-record');
+});

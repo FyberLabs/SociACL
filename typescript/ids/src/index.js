@@ -23,3 +23,4 @@ export { advanceWitnessCheckpoint, verifyWitnessCheckpoint, MAX_WITNESS_CHECKPOI
 
 export { AGENT_DELEGATION_DOMAIN, AGENT_REVOCATION_DOMAIN, MAX_AGENT_DELEGATION_SECONDS, agentDelegationBytes, parseAgentDelegation, agentRevocationBytes, parseAgentRevocation, verifyAgentDelegation } from './agent-delegation.js';
 export { wrapItemDekToReaders, openItemDekReaderWrap } from './reader-wrap.js';
+export { ownerAcceptanceReceiptBytes, verifyOwnerSignOffAt } from './owner-history-receipt.js';

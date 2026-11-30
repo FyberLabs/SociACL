@@ -6,6 +6,7 @@ import { keccak_256 } from '@noble/hashes/sha3.js';
 import { ok, fail, text, data, integer, b64, unb64, hex, unhex, utf8, lp } from './util.js';
 import { parsePrincipalId, parseObjectId, objectPrincipal, parseEip55, parseOidcCredential, checksum } from './ids.js';
 import { uniqueJson } from './json.js';
+import { verifyOwnerSignOffReceipt } from './owner-history-receipt.js';
 import {
   verifyOwnerCurrentKeyRowSignOff, verifyOwnerRowSignOff, ownerSignOffBytes as ownerSignOffMessage,
   normalizeLowS,
@@ -24,7 +25,7 @@ export {
   parseOwnerMembershipAssent, parseOwnerObjectSet, parseOwnerGroupCancel,
   membershipAssentBytes, ownerObjectSetBytes, groupCancelBytes,
 } from './owner-group-rows.js';
-/** @import {PrincipalId, Eip55, Result, WalletLink, OidcLink, Rotate, Revoke, GenesisEpub, IdentityRecord, UnsignedRecord, Jwks, Siwe, ResolutionContext, SiwePolicy, HistoryResolver, KeyState, Diagnostic, Resolution, ResolvedAccount, SignedAt, AclAttestation, SeeGrant, OwnerChainContext} from './types.js' */
+/** @import {PrincipalId, Eip55, Result, WalletLink, OidcLink, Rotate, Revoke, GenesisEpub, IdentityRecord, UnsignedRecord, Jwks, Siwe, ResolutionContext, SiwePolicy, HistoryResolver, KeyState, Diagnostic, Resolution, ResolvedAccount, SignedAt, AclAttestation, SeeGrant, OwnerChainContext, OwnerSignOffEvidence} from './types.js' */
 
 /** @param {Record<string, unknown>} r @param {string[]} keys */
 const only = (r, keys) => Object.keys(r).every(k => keys.includes(k));
@@ -1257,38 +1258,47 @@ export function verifyObjectRecord(row, rotations, ctx) {
   return ok(Object.freeze({ ...signed.value, record: parsed.value.record, bytes: parsed.value.bytes }));
 }
 
+/**
+ * @param {PrincipalId} principal @param {readonly unknown[]} rotations @param {OwnerChainContext} ctx
+ * @param {string} purposeKind @param {Uint8Array} payload @param {string} sig @param {number} issuedAt
+ * @param {PrincipalId} [claimedWriterKey] @param {OwnerSignOffEvidence} [evidence]
+ * @returns {Result<SignedAt>}
+ */
+function verifyOwnerRecordSignOff(principal, rotations, ctx, purposeKind, payload, sig, issuedAt, claimedWriterKey, evidence) {
+  const when = time(issuedAt, ctx.now, ctx.policy?.clockSkewSeconds ?? 0); if (!when.ok) return when;
+  if (evidence === undefined) return verifyOwnerRowSignOff(principal, rotations, ctx, purposeKind, payload, sig, claimedWriterKey);
+  const signed = verifyOwnerSignOffReceipt(principal, rotations, ctx, purposeKind, payload, sig, evidence, issuedAt);
+  if (!signed.ok || claimedWriterKey === undefined) return signed;
+  const claimed = parsePrincipalId(claimedWriterKey); if (!claimed.ok) return claimed;
+  return claimed.value === signed.value.key ? signed : fail('bad-record');
+}
+
 /** Owner-chain object row. Signs `sociacl-owner-signoff-v1` over the object row bytes.
- * @param {unknown} row @param {readonly unknown[]} rotations @param {OwnerChainContext} ctx @param {PrincipalId} [claimedWriterKey] */
-export function verifyOwnerObjectRecord(row, rotations, ctx, claimedWriterKey) {
+ * @param {unknown} row @param {readonly unknown[]} rotations @param {OwnerChainContext} ctx @param {PrincipalId} [claimedWriterKey] @param {OwnerSignOffEvidence} [evidence] */
+export function verifyOwnerObjectRecord(row, rotations, ctx, claimedWriterKey, evidence) {
   const parsed = parseObjectRecord(row); if (!parsed.ok) return parsed;
-  const skew = ctx.policy?.clockSkewSeconds ?? 0;
-  const when = time(parsed.value.record.issuedAt, ctx.now, skew); if (!when.ok) return when;
-  const signed = verifyOwnerRowSignOff(
-    parsed.value.record.owner, rotations, ctx, OBJECT_DOMAIN, parsed.value.bytes, parsed.value.record.sig, claimedWriterKey,
+  const signed = verifyOwnerRecordSignOff(
+    parsed.value.record.owner, rotations, ctx, OBJECT_DOMAIN, parsed.value.bytes, parsed.value.record.sig, parsed.value.record.issuedAt, claimedWriterKey, evidence,
   );
   if (!signed.ok) return signed;
   return ok(Object.freeze({ ...signed.value, record: parsed.value.record, bytes: parsed.value.bytes }));
 }
 
-/** Owner-chain see grant. @param {unknown} row @param {readonly unknown[]} rotations @param {OwnerChainContext} ctx @param {PrincipalId} [claimedWriterKey] */
-export function verifyOwnerSeeGrant(row, rotations, ctx, claimedWriterKey) {
+/** Owner-chain see grant. @param {unknown} row @param {readonly unknown[]} rotations @param {OwnerChainContext} ctx @param {PrincipalId} [claimedWriterKey] @param {OwnerSignOffEvidence} [evidence] */
+export function verifyOwnerSeeGrant(row, rotations, ctx, claimedWriterKey, evidence) {
   const parsed = parseSeeGrant(row); if (!parsed.ok) return parsed;
-  const skew = ctx.policy?.clockSkewSeconds ?? 0;
-  const when = time(parsed.value.grant.issuedAt, ctx.now, skew); if (!when.ok) return when;
-  const signed = verifyOwnerRowSignOff(
-    parsed.value.grant.owner, rotations, ctx, SEE_DOMAIN, parsed.value.bytes, parsed.value.grant.sig, claimedWriterKey,
+  const signed = verifyOwnerRecordSignOff(
+    parsed.value.grant.owner, rotations, ctx, SEE_DOMAIN, parsed.value.bytes, parsed.value.grant.sig, parsed.value.grant.issuedAt, claimedWriterKey, evidence,
   );
   if (!signed.ok) return signed;
   return ok(Object.freeze({ ...signed.value, grant: parsed.value.grant, bytes: parsed.value.bytes }));
 }
 
-/** Owner-chain post grant. @param {unknown} row @param {readonly unknown[]} rotations @param {OwnerChainContext} ctx @param {PrincipalId} [claimedWriterKey] */
-export function verifyOwnerPostGrant(row, rotations, ctx, claimedWriterKey) {
+/** Owner-chain post grant. @param {unknown} row @param {readonly unknown[]} rotations @param {OwnerChainContext} ctx @param {PrincipalId} [claimedWriterKey] @param {OwnerSignOffEvidence} [evidence] */
+export function verifyOwnerPostGrant(row, rotations, ctx, claimedWriterKey, evidence) {
   const parsed = parsePostGrant(row); if (!parsed.ok) return parsed;
-  const skew = ctx.policy?.clockSkewSeconds ?? 0;
-  const when = time(parsed.value.grant.issuedAt, ctx.now, skew); if (!when.ok) return when;
-  const signed = verifyOwnerRowSignOff(
-    parsed.value.grant.owner, rotations, ctx, POST_DOMAIN, parsed.value.bytes, parsed.value.grant.sig, claimedWriterKey,
+  const signed = verifyOwnerRecordSignOff(
+    parsed.value.grant.owner, rotations, ctx, POST_DOMAIN, parsed.value.bytes, parsed.value.grant.sig, parsed.value.grant.issuedAt, claimedWriterKey, evidence,
   );
   if (!signed.ok) return signed;
   return ok(Object.freeze({ ...signed.value, grant: parsed.value.grant, bytes: parsed.value.bytes }));
@@ -1305,13 +1315,11 @@ function signOwnerCurrentKeyRow(scalar, account, purpose, payload, currentKey) {
   return normalizeLowS(signed.value);
 }
 
-/** @param {unknown} row @param {readonly unknown[]} rotations @param {OwnerChainContext} ctx @param {PrincipalId} [claimedWriterKey] */
-export function verifyOwnerMembershipAssent(row, rotations, ctx, claimedWriterKey) {
+/** @param {unknown} row @param {readonly unknown[]} rotations @param {OwnerChainContext} ctx @param {PrincipalId} [claimedWriterKey] @param {OwnerSignOffEvidence} [evidence] */
+export function verifyOwnerMembershipAssent(row, rotations, ctx, claimedWriterKey, evidence) {
   const parsed = parseOwnerMembershipAssent(row); if (!parsed.ok) return parsed;
-  const skew = ctx.policy?.clockSkewSeconds ?? 0;
-  const when = time(parsed.value.assent.issuedAt, ctx.now, skew); if (!when.ok) return when;
-  const signed = verifyOwnerRowSignOff(
-    parsed.value.account, rotations, ctx, MEMBERSHIP_ASSENT_DOMAIN, parsed.value.bytes, parsed.value.assent.sig, claimedWriterKey,
+  const signed = verifyOwnerRecordSignOff(
+    parsed.value.account, rotations, ctx, MEMBERSHIP_ASSENT_DOMAIN, parsed.value.bytes, parsed.value.assent.sig, parsed.value.assent.issuedAt, claimedWriterKey, evidence,
   );
   if (!signed.ok) return signed;
   return ok(Object.freeze({ ...signed.value, assent: parsed.value.assent, bytes: parsed.value.bytes }));
@@ -1326,13 +1334,11 @@ export function signOwnerMembershipAssent(unsigned, scalar, currentKey) {
   return ok(Object.freeze({ ...parsed.value.assent, sig: sig.value }));
 }
 
-/** @param {unknown} row @param {readonly unknown[]} rotations @param {OwnerChainContext} ctx @param {PrincipalId} [claimedWriterKey] */
-export function verifyOwnerObjectSetRow(row, rotations, ctx, claimedWriterKey) {
+/** @param {unknown} row @param {readonly unknown[]} rotations @param {OwnerChainContext} ctx @param {PrincipalId} [claimedWriterKey] @param {OwnerSignOffEvidence} [evidence] */
+export function verifyOwnerObjectSetRow(row, rotations, ctx, claimedWriterKey, evidence) {
   const parsed = parseOwnerObjectSet(row); if (!parsed.ok) return parsed;
-  const skew = ctx.policy?.clockSkewSeconds ?? 0;
-  const when = time(parsed.value.assent.issuedAt, ctx.now, skew); if (!when.ok) return when;
-  const signed = verifyOwnerRowSignOff(
-    parsed.value.account, rotations, ctx, OWNER_OBJECT_SET_DOMAIN, parsed.value.bytes, parsed.value.assent.sig, claimedWriterKey,
+  const signed = verifyOwnerRecordSignOff(
+    parsed.value.account, rotations, ctx, OWNER_OBJECT_SET_DOMAIN, parsed.value.bytes, parsed.value.assent.sig, parsed.value.assent.issuedAt, claimedWriterKey, evidence,
   );
   if (!signed.ok) return signed;
   return ok(Object.freeze({ ...signed.value, assent: parsed.value.assent, bytes: parsed.value.bytes }));
@@ -1347,13 +1353,11 @@ export function signOwnerObjectSetRow(unsigned, scalar, currentKey) {
   return ok(Object.freeze({ ...parsed.value.assent, sig: sig.value }));
 }
 
-/** @param {unknown} row @param {readonly unknown[]} rotations @param {OwnerChainContext} ctx @param {PrincipalId} [claimedWriterKey] */
-export function verifyOwnerGroupCancel(row, rotations, ctx, claimedWriterKey) {
+/** @param {unknown} row @param {readonly unknown[]} rotations @param {OwnerChainContext} ctx @param {PrincipalId} [claimedWriterKey] @param {OwnerSignOffEvidence} [evidence] */
+export function verifyOwnerGroupCancel(row, rotations, ctx, claimedWriterKey, evidence) {
   const parsed = parseOwnerGroupCancel(row); if (!parsed.ok) return parsed;
-  const skew = ctx.policy?.clockSkewSeconds ?? 0;
-  const when = time(parsed.value.cancel.issuedAt, ctx.now, skew); if (!when.ok) return when;
-  const signed = verifyOwnerRowSignOff(
-    parsed.value.account, rotations, ctx, GROUP_CANCEL_DOMAIN, parsed.value.bytes, parsed.value.cancel.sig, claimedWriterKey,
+  const signed = verifyOwnerRecordSignOff(
+    parsed.value.account, rotations, ctx, GROUP_CANCEL_DOMAIN, parsed.value.bytes, parsed.value.cancel.sig, parsed.value.cancel.issuedAt, claimedWriterKey, evidence,
   );
   if (!signed.ok) return signed;
   return ok(Object.freeze({ ...signed.value, cancel: parsed.value.cancel, bytes: parsed.value.bytes }));

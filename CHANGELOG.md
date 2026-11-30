@@ -327,6 +327,14 @@
 - The recovery plaintext cap does not grow with the salt. `RECOVERY_ENVELOPE_MAX`
   is 262205. The pre-parse ceiling `RECOVERY_ABSOLUTE_MAX` is 262269.
 
+## sociacl-ids 0.11.6 — unreleased
+
+- TypeScript can verify an owner row or application sign-off at the time an
+  independent service accepted the exact signature. The receipt is scoped to an
+  application audience and checked against the complete, anchored owner chain.
+- Owner grant and cancellation verifiers accept this evidence through the same
+  interface. Existing current-key calls retain their behavior.
+
 ## sociacl-ids 0.11.5 — unreleased
 
 The release tag is `ids-v0.11.5`.

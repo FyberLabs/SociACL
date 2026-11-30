@@ -100,6 +100,13 @@ export type OwnerChainContext = Readonly<{
   /** Require a verified rotation with this id at `headSeq`. */
   headId?: string;
 }>;
+export type OwnerSignOffEvidence = Readonly<{
+  /** Observer trust and audience come from application policy, outside the receipt. */
+  observerKey: PrincipalId;
+  audience: string;
+  /** Untrusted wire object with exactly { acceptedAt: Unix seconds, sig: low-S P-256 base64url }. */
+  receipt: unknown;
+}>;
 export type ResolutionContext = Readonly<{ jwks: Jwks; links: ReadonlyMap<string, unknown>;
   revocations?: readonly unknown[]; now: number; policy: SiwePolicy; pinnedIss: ReadonlySet<string>; history: HistoryResolver;
   /** Witnessed `genesis-epub` records. Gun `user.epub` is not this list and is never read. */
