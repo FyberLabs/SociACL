@@ -1,5 +1,13 @@
 # Changelog
 
+## sociacl-ids 0.11.7 candidate
+
+- TypeScript can verify an owner row or application sign-off at the time an
+  independent service accepted the exact signature. The receipt is scoped to an
+  application audience and checked against the complete, anchored owner chain.
+- Owner grant and cancellation verifiers accept this evidence through the same
+  interface. Existing current-key calls retain their behavior.
+
 ## sociacl-ids 0.11.6 candidate
 
 - Resolve owner signing history without deployment JWKS, return its verified head, and accept a persisted rollback floor. Optional genesis-signed EPUB evidence stays separate from signing authority.

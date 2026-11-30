@@ -74,6 +74,34 @@ verifiers use the canonical bytes and domain for each row.
 against the current key only, and optionally requires `claimedWriterKey` to
 match that key (so edge admission cannot verify against an empty chain).
 
+## Historical acceptance receipts (TypeScript)
+
+`verifyOwnerSignOffAt` verifies an application sign-off as of the time an
+independent service accepted it. The typed owner row verifiers accept the
+same evidence as an optional fifth argument. Calls without evidence retain
+the current-key policy.
+
+The observing service first verifies the row under current authority. It
+signs `ownerAcceptanceReceiptBytes(audience, principal, purpose, payload, sig,
+acceptedAt)` after accepting the exact row, using its own clock. The receipt
+contains `acceptedAt` in Unix seconds and a low-S P-256 `sig` in base64url.
+Readers supply the trusted observer public key and the expected audience
+from application policy. A receipt from one deployment or admission scope
+cannot be used in a scope with a different audience.
+
+Supply the complete current rotation history and any trusted floor. The
+verifier resolves that history before checking the receipt, then checks the
+sign-off against the key active at the authenticated acceptance time.
+Future receipts, receipts on a rotation boundary, and observer keys in
+the account's own chain are rejected. Typed rows also reject acceptance
+before their stated issuance time. A row's timestamp alone grants no
+historical authority.
+
+Services should retain the receipts with both grants and cancellations and
+evaluate them together under the existing cancellation rules. A receipt
+proves historical acceptance. Live sessions and writes use current-key
+verification.
+
 ## Forum rows (membership, object-set, cancel)
 
 TypeScript exports sign/verify helpers and canonical bytes for
