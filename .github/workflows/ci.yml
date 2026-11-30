@@ -62,6 +62,23 @@ jobs:
       - name: Audit sources and run unit/contract tests
         run: ./scripts/test-all.sh
 
+      - name: Pack the tested identity SDK for consumer CI
+        if: github.event_name == 'workflow_dispatch'
+        working-directory: typescript/ids
+        run: |
+          candidate_dir="$RUNNER_TEMP/sociacl-ids-candidate"
+          mkdir -p "$candidate_dir"
+          npm pack --ignore-scripts --pack-destination "$candidate_dir"
+          cd "$candidate_dir"
+          sha256sum -- *.tgz > SHA256SUMS
+
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: github.event_name == 'workflow_dispatch'
+        with:
+          name: sociacl-ids-consumer-candidate
+          path: ${{ runner.temp }}/sociacl-ids-candidate/*
+          if-no-files-found: error
+
       - name: Epoch C bridge coverage
         run: |
           rustup component add llvm-tools-preview
