@@ -1,8 +1,8 @@
 import { sha256 } from '@noble/hashes/sha2.js';
 import { parsePrincipalId } from './ids.js';
-import { verifySignedAt, resolveCurrentKey, historyState, verifyKeySignature } from './records.js';
+import { verifySignedAt, resolveCurrentKey, resolveOwnerHistory, historyState, verifyKeySignature } from './records.js';
 import { data, integer, text, lp, hex, ok, fail } from './util.js';
-/** @import {PrincipalId, Result, ResolutionContext} from './types.js' */
+/** @import {PrincipalId, Result, ResolutionContext, OwnerAgentDelegationContext} from './types.js' */
 /** @typedef {Readonly<{v: 1, principal: PrincipalId, agent: PrincipalId, audience: string, scopes: readonly string[], nonce: string, issuedAt: number, expiresAt: number, sig: string}>} AgentDelegation */
 /** @typedef {Readonly<{v: 1, principal: PrincipalId, delegationId: string, issuedAt: number, sig: string}>} AgentRevocation */
 export const AGENT_DELEGATION_DOMAIN = 'sociacl-agent-delegation-v1';
@@ -72,7 +72,8 @@ export function parseAgentRevocation(input) {
  * possession, mint a JWT, or confer object access: the issuer must challenge the
  * agent key and services must still Check current object permissions. Re-evaluate
  * before token use; a cached JWT alone cannot establish non-revocation.
- * @param {unknown} input @param {readonly unknown[]} rotations @param {ResolutionContext} ctx
+ * Select owner-chain history explicitly with mode: 'owner-chain'.
+ * @param {unknown} input @param {readonly unknown[]} rotations @param {ResolutionContext | OwnerAgentDelegationContext} ctx
  * @param {{audience: string, agent: PrincipalId, scopes: readonly string[], revocations: readonly unknown[]}} request
  * @returns {Result<{delegation: AgentDelegation, id: string}>} */
 export function verifyAgentDelegation(input, rotations, ctx, request) {
@@ -83,7 +84,9 @@ export function verifyAgentDelegation(input, rotations, ctx, request) {
   if (request.agent !== r.agent || request.audience !== r.audience || !wanted.value.every(s => r.scopes.includes(s))) return fail('bad-record');
   if (ctx.now < r.issuedAt) return fail('future-record');
   if (ctx.now >= r.expiresAt) return fail('expired');
-  const verified = verifySignedAt(r.principal, rotations, ctx, bytes, r.sig, r.issuedAt);
+  const signatures = delegationSignatures(r.principal, rotations, ctx);
+  if (!signatures.ok) return signatures;
+  const verified = signatures.value.current(bytes, r.sig, r.issuedAt);
   if (!verified.ok) return verified;
   if (!Array.isArray(request.revocations) || request.revocations.length > 1024) return fail('missing-history');
   for (const raw of request.revocations) {
@@ -91,18 +94,47 @@ export function verifyAgentDelegation(input, rotations, ctx, request) {
     const rev = p.value.revocation;
     if (rev.principal !== r.principal) return fail('owner-mismatch');
     if (rev.issuedAt > ctx.now) return fail('future-record');
-    const proof = verifySignedAt(rev.principal, rotations, ctx, p.value.bytes, rev.sig, rev.issuedAt);
+    const proof = signatures.value.current(p.value.bytes, rev.sig, rev.issuedAt);
     if (!proof.ok) {
       // Retain authenticated historical cancellations without granting a retired
       // key authority over a new delegation. Only unrelated IDs take this path.
       if (proof.reason !== 'unwitnessed-retired-key' || rev.delegationId === id) return proof;
-      const account = resolveCurrentKey(r.principal, rotations, ctx);
-      if (!account.ok) return account;
-      const historical = historyState(r.principal, account.value.rotations, rev.issuedAt, ctx.now);
-      const signature = verifyKeySignature(historical.key, rev.sig, p.value.bytes);
+      const signature = signatures.value.historical(p.value.bytes, rev.sig, rev.issuedAt);
       if (!signature.ok) return signature;
     }
     if (rev.delegationId === id) return fail('revoked-link');
   }
   return ok(Object.freeze({ delegation: r, id }));
+}
+
+/** @typedef {(bytes: Uint8Array, sig: string, issuedAt: number) => Result<unknown>} SignatureCheck */
+/** @param {PrincipalId} principal @param {readonly unknown[]} rotations
+ * @param {ResolutionContext | OwnerAgentDelegationContext} ctx
+ * @returns {Result<{current: SignatureCheck, historical: SignatureCheck}>} */
+function delegationSignatures(principal, rotations, ctx) {
+  if ('mode' in ctx) {
+    if (ctx.mode !== 'owner-chain') return fail('bad-record');
+    const account = resolveOwnerHistory(principal, rotations, ctx);
+    if (!account.ok) return account;
+    const { rotations: history, currentKey } = account.value;
+    return ok({
+      current(bytes, sig, issuedAt) {
+        const { key } = historyState(principal, history, issuedAt, ctx.now);
+        return key === currentKey ? verifyKeySignature(currentKey, sig, bytes) : fail('unwitnessed-retired-key');
+      },
+      historical(bytes, sig, issuedAt) {
+        const { key } = historyState(principal, history, issuedAt, ctx.now);
+        return verifyKeySignature(key, sig, bytes);
+      },
+    });
+  }
+  return ok({
+    current: (bytes, sig, issuedAt) => verifySignedAt(principal, rotations, ctx, bytes, sig, issuedAt),
+    historical(bytes, sig, issuedAt) {
+      const account = resolveCurrentKey(principal, rotations, ctx);
+      if (!account.ok) return account;
+      const { key } = historyState(principal, account.value.rotations, issuedAt, ctx.now);
+      return verifyKeySignature(key, sig, bytes);
+    },
+  });
 }

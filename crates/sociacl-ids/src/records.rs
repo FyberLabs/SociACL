@@ -1274,6 +1274,38 @@ fn reuses_epub(
             &h.next_key == epub || &h.prev_key == epub || h.next_epub.as_ref() == Some(epub)
         })
 }
+/// Check an optional genesis-signed binding without consulting a deployment witness.
+pub(crate) fn verify_owner_genesis_epub(
+    raw: &Value,
+    genesis: &PrincipalId,
+    now: u64,
+) -> Result<GenesisEpub, Reason> {
+    let mut row = raw.as_object().ok_or(Reason::BadRecord)?.clone();
+    row.insert("attest".into(), Value::String("unverified".into()));
+    let IdentityRecord::GenesisEpub(binding) = record(&Value::Object(row), false)? else {
+        return Err(Reason::BadRecord);
+    };
+    verify_genesis_binding_signature(&binding, genesis, now, 0)?;
+    Ok(binding)
+}
+
+fn verify_genesis_binding_signature(
+    binding: &GenesisEpub,
+    genesis: &PrincipalId,
+    now: u64,
+    skew: u64,
+) -> Result<(), Reason> {
+    if &binding.principal != genesis {
+        return Err(Reason::BadRecord);
+    }
+    proof_time(binding.issued_at, now, skew)?;
+    let signed = IdentityRecord::GenesisEpub(binding.clone());
+    if !key_verify(genesis, &binding.key_sig, &bytes(&signed)) {
+        return Err(Reason::BadSignature);
+    }
+    Ok(())
+}
+
 fn verify_genesis_epub(
     raw: &Value,
     genesis: &PrincipalId,
@@ -1282,14 +1314,7 @@ fn verify_genesis_epub(
     let IdentityRecord::GenesisEpub(binding) = record(raw, false)? else {
         return Err(Reason::BadRecord);
     };
-    if &binding.principal != genesis {
-        return Err(Reason::BadRecord);
-    }
-    proof_time(binding.issued_at, ctx.now, ctx.policy.clock_skew_seconds)?;
-    let signed = IdentityRecord::GenesisEpub(binding.clone());
-    if !key_verify(&binding.principal, &binding.key_sig, &bytes(&signed)) {
-        return Err(Reason::BadSignature);
-    }
+    verify_genesis_binding_signature(&binding, genesis, ctx.now, ctx.policy.clock_skew_seconds)?;
     // The witness is checked as of issuance, so a binding does not expire.
     let c = attest_verify(
         &binding.attest,

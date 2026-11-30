@@ -10,7 +10,7 @@ const owner = principal(1), agent = principal(2), now = fixture.context.now;
 const ctx = { ...fixture.context, links: new Map(), pinnedIss: new Set(fixture.context.pinnedIss),
   history: (p, at, until) => ({ ok: true, value: ids.historyState(p, [], at, until) }) };
 const b64 = b => Buffer.from(b).toString('base64url');
-const sign = (bytes, n = 1) => b64(p256.sign(bytes, secret(n), { prehash: true, format: 'compact' }));
+const sign = (bytes, n = 1) => b64(p256.sign(bytes, secret(n), { prehash: true, lowS: true, format: 'compact' }));
 function grant(overrides = {}) {
   const row = { v: 1, principal: owner, agent, audience: 'https://s3r.ch', scopes: ['forum:read', 'turn:allocate'],
     nonce: 'ab'.repeat(32), issuedAt: now - 10, expiresAt: now + 300, ...overrides };
@@ -99,4 +99,30 @@ test('retained old revocations do not block a new delegation after owner rotatio
   assert.equal(check([{ ...attack, sig: sign(ids.agentRevocationBytes(attack)) }]).ok, false);
   const current = { ...attack, issuedAt: ctx.now };
   assert.equal(check([{ ...current, sig: sign(ids.agentRevocationBytes(current), 2) }]).reason, 'revoked-link');
+});
+
+test('owner-chain mode applies rollback and rotation to delegations and revocations', () => {
+  const rotation = { v: 1, kind: 'owner-rotate', principal: owner, seq: 1, prevKey: owner, nextKey: principal(4),
+    prevId: ids.OWNER_CHAIN_GENESIS_PREV_ID, issuedAt: now - 20 };
+  const bytes = ids.ownerRotateBytes(rotation);
+  const signed = { ...rotation, prevSig: sign(bytes), nextSig: sign(bytes, 4) };
+  const context = { mode: 'owner-chain', now, floor: { minSeq: 1, headSeq: 1, headId: ids.ownerRotateId(signed) } };
+  const current = grant();
+  current.sig = sign(ids.agentDelegationBytes(current), 4);
+  const prior = grant({ issuedAt: now - 25 });
+  const verifyChain = (row, revocations = [], rotations = [signed]) =>
+    ids.verifyAgentDelegation(row, rotations, context, { ...request, revocations });
+  assert.equal(verifyChain(current).ok, true);
+  assert.equal(verifyChain(current, [], []).reason, 'bad-sequence');
+  assert.equal(verifyChain(prior).reason, 'unwitnessed-retired-key');
+  assert.equal(verifyChain(grant()).reason, 'bad-signature');
+  assert.equal(ids.verifyAgentDelegation(current, [signed], ctx, request).reason, 'mixed-mode');
+
+  const historical = { v: 1, principal: owner, delegationId: ids.parseAgentDelegation(prior).value.id, issuedAt: now - 21 };
+  const signRevocation = (body, scalar) => ({ ...body, sig: sign(ids.agentRevocationBytes(body), scalar) });
+  assert.equal(verifyChain(current, [signRevocation(historical, 1)]).ok, true);
+  assert.equal(verifyChain(current, [signRevocation(historical, 2)]).reason, 'bad-signature');
+  const targeted = { ...historical, delegationId: ids.parseAgentDelegation(current).value.id };
+  assert.equal(verifyChain(current, [signRevocation(targeted, 1)]).reason, 'unwitnessed-retired-key');
+  assert.equal(verifyChain(current, [signRevocation({ ...targeted, issuedAt: now - 1 }, 4)]).reason, 'revoked-link');
 });

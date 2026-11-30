@@ -16,6 +16,30 @@ copies with the same ID count as one rotation. Distinct IDs at one sequence
 return `rotation-fork`. A witnessed `rotate` row returns `mixed-mode` in
 owner-chain resolution.
 
+## Owner signing history without deployment JWKS
+
+Use `resolveOwnerHistory(principal, rotations, { now, floor, genesisEpubBindings })`
+in TypeScript or `resolve_owner_history` with `OwnerHistoryContext` in Rust.
+Pass the full owner rotation history. The result contains the current signing
+key, verified ordered rotations, and a head suitable for storing as the next
+floor for this principal. The floor anchors a rotation within the supplied
+chain, so a verified extension passes.
+
+The optional genesis EPUB evidence is checked against the current signing key
+at genesis. `bindingEpub` is populated when that evidence names a unique EPUB.
+After rotation it is null since a genesis signature cannot prove that a binding
+predates the rotation. Binding evidence carries no deployment witness or
+signing authority and leaves signing-key resolution unchanged.
+
+Use `historyState` (TypeScript) or `owner_history_state` (Rust) on the
+verified rotations. The historical key was active strictly before `at`. When a
+window spans an owner rotation, its retained-link set is empty.
+
+Pass `{ mode: 'owner-chain', now, floor, genesisEpubBindings }` to
+`verifyAgentDelegation` in TypeScript for accounts using owner-chain history,
+including at genesis. Delegation requires the resolved current signing key.
+The existing witnessed context continues to use the witnessed resolver.
+
 ## Floors and anchors
 
 Callers can supply `minSeq` and an anchor pair `headSeq` / `headId` on
@@ -78,7 +102,10 @@ to construct the wire values. Verify with `verify_owner_sign_off`,
 `policy.clockSkewSeconds`, `minSeq`, `headSeq`, and `headId`. Use
 `verifyOwnerSignOff` for application payloads (not reserved `sociacl-*`
 purposes). Row verifiers cover object, see, post, membership, object-set, and
-cancel rows. `signWithKeyring` emits low-S signatures. Callers signing with
+cancel rows. Use `signOwnerObjectRecord`, `signOwnerSeeGrant`, and
+`signOwnerPostGrant` with the unsigned row, keyring scalar, and resolved
+current key. Each emits the row with its low-S owner sign-off signature.
+`signWithKeyring` emits low-S signatures. Callers signing with
 WebCrypto can use `normalizeLowS`.
 
 Subpath `sociacl-ids/owner-chain` re-exports the owner-chain surface without

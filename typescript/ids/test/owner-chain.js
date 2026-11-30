@@ -441,3 +441,58 @@ test('owner-chain see/post/object verifiers use signoff-v1', () => {
   assert.equal(objRow.ok, true);
   assert.equal(objRow.value.mode, 'owner-chain');
 });
+test('owner history returns a durable head and a key timeline without deployment JWKS', () => {
+  const binding = { v: 1, kind: 'genesis-epub', principal: k1, epub: kOther, issuedAt: at };
+  binding.keySig = signScalar(ids.signingBytes(binding).value, 1);
+  const genesisEpubBindings = [binding, { ...binding, attest: 'untrusted witness' }];
+  const initial = ids.resolveOwnerHistory(k1, [], { now: ctx.now, genesisEpubBindings });
+  assert.equal(initial.ok, true);
+  assert.equal(initial.value.bindingEpub, kOther);
+  const forged = ids.resolveOwnerHistory(k1, [], {
+    now: ctx.now, genesisEpubBindings: [{ ...binding, epub: kAlice }],
+  });
+  assert.equal(forged.value.bindingEpub, null);
+
+  // Even a correctly signed, predated binding cannot be proven older than the rotation.
+  const first = ids.resolveOwnerHistory(k1, [chain[0]], { now: ctx.now, genesisEpubBindings });
+  assert.equal(first.ok, true);
+  assert.equal(first.value.bindingEpub, null);
+  assert.deepEqual(first.value.head, { minSeq: 1, headSeq: 1, headId: ids.ownerRotateId(chain[0]) });
+
+  const options = { now: ctx.now, floor: first.value.head, genesisEpubBindings };
+  const extended = ids.resolveOwnerHistory(k1, [chain[1], chain[0]], options);
+  assert.equal(extended.ok, true);
+  assert.equal(extended.value.currentKey, k3);
+  assert.equal(extended.value.head.headId, ids.ownerRotateId(chain[1]));
+  assert.deepEqual(ids.historyState(k1, extended.value.rotations, at + 10, ctx.now),
+    { key: k1, currentKey: k3, retainedLinks: [] });
+  assert.deepEqual(ids.historyState(k1, extended.value.rotations, at + 11, at + 19),
+    { key: k2, currentKey: k2, retainedLinks: null });
+  assert.equal(ids.resolveOwnerHistory(k1, [], options).reason, 'bad-sequence');
+
+  const fork = signedOwnerRotate(unsignedOwnerRotate(k1, 1, k1, kAlice, ids.OWNER_CHAIN_GENESIS_PREV_ID, at + 10), 1, 7);
+  assert.equal(ids.resolveOwnerHistory(k1, [fork], options).reason, 'bad-sequence');
+  assert.equal(extended.value.bindingEpub, null);
+  assert.equal(initial.value.head.headId, ids.OWNER_CHAIN_GENESIS_PREV_ID);
+});
+
+test('typed object and grant signers produce the existing verifier wire signatures', () => {
+  const object = ids.mintObjectId('room', k1).value;
+  const objectRow = { object, owner: k1, issuedAt: ctx.now };
+  const grant = { ...objectRow, accessor: kAlice, stated: 1, from: at, until: ctx.now + 50, hamState: 1 };
+  const cancellation = { ...grant, stated: 0 };
+  for (const [signer, verify, row] of [
+    [ids.signOwnerObjectRecord, ids.verifyOwnerObjectRecord, objectRow],
+    [ids.signOwnerSeeGrant, ids.verifyOwnerSeeGrant, grant],
+    [ids.signOwnerPostGrant, ids.verifyOwnerPostGrant, cancellation],
+  ]) {
+    const signed = signer(row, secret(4), k3);
+    assert.equal(signed.ok, true);
+    assert.equal(verify(signed.value, chain, ctx).value.key, k3);
+    assert.equal(signer(row, secret(1), k3).reason, 'bad-key');
+    assert.equal(verify({ ...signed.value, issuedAt: ctx.now - 1 }, chain, ctx).reason, 'bad-signature');
+  }
+  const signedSee = ids.signOwnerSeeGrant(grant, secret(4), k3).value;
+  assert.equal(ids.verifyOwnerPostGrant(signedSee, chain, ctx).reason, 'bad-signature');
+  assert.equal(ids.signOwnerObjectRecord({ ...objectRow, owner: kOther }, secret(4), k3).reason, 'bad-record');
+});

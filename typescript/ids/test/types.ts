@@ -66,3 +66,24 @@ openItemDekReaderWrap(itemWrap, '', '', {});
 itemWrap.revisionId = 'changed';
 // @ts-expect-error The expected current authorization context is mandatory.
 openItemDekReaderWrap(itemWrap, '', '');
+
+import { resolveOwnerHistory, signOwnerObjectRecord, signOwnerSeeGrant, signOwnerPostGrant } from '../src/owner-chain.js';
+import { historyState, verifyAgentDelegation } from '../src/index.js';
+if (p.ok && o.ok) {
+  const now = 1_700_000_000;
+  const owner = resolveOwnerHistory(p.value, [], { now, genesisEpubBindings: [] });
+  if (owner.ok) {
+    const { currentKey, head, rotations } = owner.value;
+    historyState(p.value, rotations, now, now);
+    verifyAgentDelegation({}, rotations, { mode: 'owner-chain', now, floor: head },
+      { audience: 'https://s3r.ch', agent: p.value, scopes: ['forum:read'], revocations: [] });
+    const scalar = new Uint8Array(32);
+    const row = { object: o.value, owner: p.value, issuedAt: now };
+    signOwnerObjectRecord(row, scalar, currentKey);
+    const grant = { ...row, accessor: p.value, stated: 1 as const, from: now, until: now, hamState: now };
+    signOwnerSeeGrant(grant, scalar, currentKey);
+    signOwnerPostGrant(grant, scalar, currentKey);
+    // @ts-expect-error The signing key must be a validated principal.
+    signOwnerPostGrant(grant, scalar, 'unparsed');
+  }
+}
