@@ -1,5 +1,11 @@
 # Changelog
 
+## sociacl-ids 0.11.6 candidate
+
+- Resolve owner signing history without deployment JWKS, return its verified head, and accept a persisted rollback floor. Optional genesis-signed EPUB evidence stays separate from signing authority.
+- Agent delegation supports owner-chain history with explicit mode selection. Historical key lookup accepts verified owner rotations.
+- Add typed owner signers for object records, see grants, and post grants.
+
 ## sociacl/gun — unreleased
 
 - **Breaking:** An account-key head (`s3rch-account-key-head-v1`) appends decimal `issuedAt` and decimal `maxAgeMs`. `accept_current_key` / `acceptCurrentKey` takes `now`, `skewAllowanceMs`, and `policyMaxAgeMs`. A head older than the smaller of the signed max-age, the verifier cap, and `ACCOUNT_KEY_HEAD_MAX_AGE_MS` (300000) is `stale`, including a first contact with no anchor. `AccountKeyAnchor` stores the accepted entry and the check recomputes its hash. A provider signing key equal to any linked `keyPub` is refused. `bindingSignedByCurrent`, `signatureUnderSender`, `member`, and `derivedFromGroupKey` are the consumer's verification results. Those checks do not verify the signatures. Vectors: `vectors/encrypted-discovery/consume.json`.

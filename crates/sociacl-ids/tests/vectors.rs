@@ -791,3 +791,59 @@ fn non_test_sources_do_not_build_unbound_kind_hex() {
     assert!(seen > 0);
     assert!(hits.is_empty(), "{hits:?}");
 }
+
+#[test]
+fn resolves_owner_history_and_timeline_without_a_witness() {
+    let fixture: Value =
+        serde_json::from_str(include_str!("../../../vectors/ids/owner-chain.json")).unwrap();
+    let context = &fixture["context"];
+    let genesis = parse_principal_id(context["genesis"].as_str().unwrap()).unwrap();
+    let rotations = context["rotations"].as_array().unwrap();
+    let ctx = OwnerHistoryContext {
+        now: context["now"].as_u64().unwrap(),
+        ..OwnerHistoryContext::default()
+    };
+    let first = resolve_owner_history(&genesis, &rotations[..1], &ctx).unwrap();
+    assert_eq!(first.head.head_seq, 1);
+    assert_eq!(first.head.head_id, owner_rotate_id(&first.rotations[0]));
+    let anchored = OwnerHistoryContext {
+        floor: Some(&first.head),
+        ..ctx
+    };
+    assert_eq!(
+        resolve_owner_history(&genesis, &[], &anchored),
+        Err(Reason::BadSequence)
+    );
+
+    let extended = resolve_owner_history(&genesis, rotations, &anchored).unwrap();
+    let last = extended.rotations.last().unwrap();
+    assert_eq!(extended.head.head_id, owner_rotate_id(last));
+    assert_eq!(extended.current_key, last.next_key);
+    let at = first.rotations[0].issued_at;
+    let state = owner_history_state(&genesis, &extended.rotations, at, ctx.now);
+    assert_eq!(state.key, genesis);
+    assert_eq!(state.current_key, last.next_key);
+    assert_eq!(state.retained_links, Some(vec![]));
+
+    let records: Value =
+        serde_json::from_str(include_str!("../../../vectors/ids/records.json")).unwrap();
+    let binding = &records["accept"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|case| case["name"] == "r3-genesis-epub-request")
+        .unwrap()["input"];
+    let binding_owner = parse_principal_id(binding["principal"].as_str().unwrap()).unwrap();
+    let binding_ctx = OwnerHistoryContext {
+        now: binding["issuedAt"].as_u64().unwrap(),
+        genesis_epub_bindings: std::slice::from_ref(binding),
+        ..OwnerHistoryContext::default()
+    };
+    let unrotated = resolve_owner_history(&binding_owner, &[], &binding_ctx).unwrap();
+    assert_eq!(unrotated.current_key, binding_owner);
+    assert_eq!(unrotated.head.head_id, OWNER_CHAIN_GENESIS_PREV_ID);
+    assert_eq!(
+        unrotated.binding_epub.unwrap().as_ref(),
+        binding["epub"].as_str().unwrap()
+    );
+}

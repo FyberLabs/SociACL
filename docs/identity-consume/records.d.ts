@@ -13,9 +13,11 @@ export function verifyRevokeNow(x: unknown, currentKey: PrincipalId, now: number
 /** Witness required, including when the signer is the current key.
  * @param {unknown} x @param {PrincipalId} currentKey @param {Jwks} jwks @param {number} now @returns {Result<Revoke>} */
 export function verifyRevoke(x: unknown, currentKey: PrincipalId, jwks: Jwks, now: number): Result<Revoke>;
-/** Derive state ONLY from an authenticated successful resolution, complete through until.
- * @param {PrincipalId} genesis @param {readonly Rotate[]} history @param {number} at @param {number} until @returns {KeyState} */
-export function historyState(genesis: PrincipalId, history: readonly Rotate[], at: number, until: number): KeyState;
+/** Derive state from an authenticated, ordered resolution complete through until.
+ * Owner rotations commit to an empty set of retained links.
+ * @param {PrincipalId} genesis @param {readonly Rotate[] | readonly OwnerRotate[]} history
+ * @param {number} at @param {number} until @returns {KeyState} */
+export function historyState(genesis: PrincipalId, history: readonly Rotate[] | readonly OwnerRotate[], at: number, until: number): KeyState;
 /** @param {unknown} x @param {PrincipalId} currentKey @param {ResolutionContext} ctx @returns {Result<Rotate>} */
 export function verifyRotate(x: unknown, currentKey: PrincipalId, ctx: ResolutionContext): Result<Rotate>;
 /** Local pre-attestation check for one v3 rotation request.
@@ -50,6 +52,12 @@ export function verifyRotationRequest(x: unknown, currentKey: PrincipalId, ctx: 
  * Panopticon does that, then attests (panopticon#499).
  * @param {unknown} x @param {PrincipalId} genesis @param {number} now @param {SiwePolicy} policy @returns {Result<GenesisEpub>} */
 export function verifyGenesisEpubRequest(x: unknown, genesis: PrincipalId, now: number, policy: SiwePolicy): Result<GenesisEpub>;
+/** Authenticate the owner signing-key history and return a persistable head.
+ * Bindings are optional evidence for the genesis EPUB and never select a signing key.
+ * Supply the complete rotation history through now, including the stored floor.
+ * @param {PrincipalId} genesis @param {readonly unknown[]} rotations @param {OwnerHistoryContext} ctx
+ * @returns {Result<ResolvedOwnerHistory>} */
+export function resolveOwnerHistory(genesis: PrincipalId, rotations: readonly unknown[], ctx: OwnerHistoryContext): Result<ResolvedOwnerHistory>;
 /** Structural draft the keyring builder checks before a signature exists.
  * Never an attestation gate: success does not authorize a witness signature.
  * Witnesses must use `checkRotationPublish` on the signed request.
@@ -273,6 +281,18 @@ export function verifyOwnerPostGrant(row: unknown, rotations: readonly unknown[]
     key: PrincipalId;
     mode: import("./types.js").SignedAtMode;
 }>>;
+/** Sign an object-owner row with the resolved current owner signing key.
+ * @param {Omit<import('./types.js').ObjectRecord, 'sig'>} unsigned @param {Uint8Array} scalar @param {PrincipalId} currentKey
+ * @returns {Result<import('./types.js').ObjectRecord>} */
+export function signOwnerObjectRecord(unsigned: Omit<import("./types.js").ObjectRecord, "sig">, scalar: Uint8Array, currentKey: PrincipalId): Result<import("./types.js").ObjectRecord>;
+/** Sign a see grant or cancellation with the resolved current owner signing key.
+ * @param {Omit<SeeGrant, 'sig' | 'attest'>} unsigned @param {Uint8Array} scalar @param {PrincipalId} currentKey
+ * @returns {Result<SeeGrant>} */
+export function signOwnerSeeGrant(unsigned: Omit<SeeGrant, "sig" | "attest">, scalar: Uint8Array, currentKey: PrincipalId): Result<SeeGrant>;
+/** Sign a post grant or cancellation with the resolved current owner signing key.
+ * @param {Omit<SeeGrant, 'sig' | 'attest'>} unsigned @param {Uint8Array} scalar @param {PrincipalId} currentKey
+ * @returns {Result<SeeGrant>} */
+export function signOwnerPostGrant(unsigned: Omit<SeeGrant, "sig" | "attest">, scalar: Uint8Array, currentKey: PrincipalId): Result<SeeGrant>;
 /** @param {unknown} row @param {readonly unknown[]} rotations @param {OwnerChainContext} ctx @param {PrincipalId} [claimedWriterKey] */
 export function verifyOwnerMembershipAssent(row: unknown, rotations: readonly unknown[], ctx: OwnerChainContext, claimedWriterKey?: PrincipalId): Result<Readonly<{
     assent: Readonly<{
@@ -395,8 +415,11 @@ import type { OidcLink } from './types.js';
 import type { PrincipalId } from './types.js';
 import type { Revoke } from './types.js';
 import type { Rotate } from './types.js';
+import type { OwnerRotate } from './types.js';
 import type { ResolutionContext } from './types.js';
 import type { GenesisEpub } from './types.js';
+import type { OwnerHistoryContext } from './types.js';
+import type { ResolvedOwnerHistory } from './types.js';
 import type { ResolvedAccount } from './types.js';
 import type { Resolution } from './types.js';
 import type { Eip55 } from './types.js';

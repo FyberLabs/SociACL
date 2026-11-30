@@ -129,7 +129,7 @@ function checkOwnerChainFloor(history, ctx) {
 const STORED_FLOOR_FIELDS = ['minSeq', 'headSeq', 'headId'];
 
 /** @param {unknown} stored @returns {Result<import('./types.js').OwnerChainFloor | null>} */
-function parseStoredFloor(stored) {
+export function parseStoredFloor(stored) {
   if (stored === null || stored === undefined) return ok(null);
   const d = data(stored); if (!d.ok) return d;
   const r = d.value;

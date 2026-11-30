@@ -1,11 +1,11 @@
 //! Owner-authorized P-256 rotation and current-key sign-off.
 use crate::records::{
-    bounded, field, number, only, proof_time, record_id_of, verify_p256_signature, MAX_SAFE,
-    OBJECT_DOMAIN, POST_DOMAIN, SEE_DOMAIN,
+    bounded, field, number, only, proof_time, record_id_of, verify_owner_genesis_epub,
+    verify_p256_signature, MAX_SAFE, OBJECT_DOMAIN, POST_DOMAIN, SEE_DOMAIN,
 };
 use crate::{
     is_hex, lp, parse_object_record, parse_post_grant, parse_principal_id, parse_see_grant, text,
-    Diagnostic, PrincipalId, Reason, Resolution, SignedAt, VerifiedObject, VerifiedSee,
+    Diagnostic, KeyState, PrincipalId, Reason, Resolution, SignedAt, VerifiedObject, VerifiedSee,
     MAX_RESOLUTION_INPUT,
 };
 use serde::{Deserialize, Serialize};
@@ -85,6 +85,24 @@ pub fn parse_owner_chain_floor(value: &Value) -> Result<Option<OwnerChainFloor>,
 pub struct ResolvedOwnerAccount {
     pub current_key: PrincipalId,
     pub rotations: Vec<OwnerRotate>,
+}
+
+#[derive(Clone, Copy, Debug, Default)]
+pub struct OwnerHistoryContext<'a> {
+    pub now: u64,
+    /// Locally trusted rollback floor for this account.
+    pub floor: Option<&'a OwnerChainFloor>,
+    /// Optional genesis-signed EPUB evidence. No deployment witness is consulted.
+    pub genesis_epub_bindings: &'a [Value],
+}
+
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct ResolvedOwnerHistory {
+    pub current_key: PrincipalId,
+    pub rotations: Vec<OwnerRotate>,
+    pub head: OwnerChainFloor,
+    /// Unique genesis-signed EPUB before the first rotation, when supplied.
+    pub binding_epub: Option<PrincipalId>,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -178,7 +196,7 @@ pub fn check_owner_chain_floor(
     ctx: &OwnerChainContext<'_>,
 ) -> Result<(), Reason> {
     ctx.validate()?;
-    if ctx.min_seq.is_some_and(|seq| seq > 0 && history.len() < seq as usize) {
+    if ctx.min_seq.is_some_and(|seq| (history.len() as u64) < seq) {
         return Err(Reason::BadSequence);
     }
     let Some(seq) = ctx.head_seq else {
@@ -192,7 +210,9 @@ pub fn check_owner_chain_floor(
             Err(Reason::BadSequence)
         };
     }
-    let anchored = history.get((seq - 1) as usize);
+    let anchored = usize::try_from(seq - 1)
+        .ok()
+        .and_then(|index| history.get(index));
     match anchored {
         Some(rotation) if owner_rotate_id(rotation) == head_id => Ok(()),
         _ => Err(Reason::BadSequence),
@@ -216,7 +236,9 @@ fn floor_from_verified(
         return Err(Reason::BadSequence);
     }
     if stored.head_seq > 0 {
-        let anchored = history.get((stored.head_seq - 1) as usize);
+        let anchored = usize::try_from(stored.head_seq - 1)
+            .ok()
+            .and_then(|index| history.get(index));
         match anchored {
             Some(rotation) if owner_rotate_id(rotation) == stored.head_id => {}
             _ => return Err(Reason::BadSequence),
@@ -360,6 +382,71 @@ fn resolve(
         current_key,
         rotations: history,
     })
+}
+
+/// Resolve complete owner signing-key history through now and return a persistable head.
+pub fn resolve_owner_history(
+    genesis: &PrincipalId,
+    rotations: &[Value],
+    ctx: &OwnerHistoryContext<'_>,
+) -> Result<ResolvedOwnerHistory, Reason> {
+    bounded(ctx.genesis_epub_bindings.len())?;
+    let chain_ctx = OwnerChainContext {
+        now: ctx.now,
+        min_seq: ctx.floor.map(|floor| floor.min_seq),
+        head_seq: ctx.floor.map(|floor| floor.head_seq),
+        head_id: ctx.floor.map(|floor| floor.head_id.as_str()),
+        ..OwnerChainContext::default()
+    };
+    let account = resolve_owner_chain(genesis, rotations, &chain_ctx).result?;
+    let head_seq = account.rotations.len() as u64;
+    let head_id = account
+        .rotations
+        .last()
+        .map_or_else(|| OWNER_CHAIN_GENESIS_PREV_ID.into(), owner_rotate_id);
+    let first_rotation = account.rotations.first().map(|row| row.issued_at);
+    let epubs: BTreeSet<_> = ctx
+        .genesis_epub_bindings
+        .iter()
+        .filter_map(|raw| verify_owner_genesis_epub(raw, genesis, ctx.now).ok())
+        .filter(|binding| first_rotation.is_none_or(|at| binding.issued_at < at))
+        .map(|binding| binding.epub)
+        .collect();
+    let binding_epub = if epubs.len() == 1 {
+        epubs.into_iter().next()
+    } else {
+        None
+    };
+    Ok(ResolvedOwnerHistory {
+        current_key: account.current_key,
+        rotations: account.rotations,
+        head: OwnerChainFloor {
+            min_seq: head_seq,
+            head_seq,
+            head_id,
+        },
+        binding_epub,
+    })
+}
+
+/// Derive state from authenticated, ordered owner history complete through until.
+pub fn owner_history_state(
+    genesis: &PrincipalId,
+    history: &[OwnerRotate],
+    at: u64,
+    until: u64,
+) -> KeyState {
+    let past = &history[..history.partition_point(|row| row.issued_at <= until)];
+    let before = &past[..past.partition_point(|row| row.issued_at < at)];
+    let key_at_tip = |rows: &[OwnerRotate]| {
+        rows.last()
+            .map_or_else(|| genesis.clone(), |row| row.next_key.clone())
+    };
+    KeyState {
+        key: key_at_tip(before),
+        current_key: key_at_tip(past),
+        retained_links: (before.len() < past.len()).then(Vec::new),
+    }
 }
 
 fn verify_low_s(key: &PrincipalId, signature: &str, bytes: &[u8]) -> Result<(), Reason> {

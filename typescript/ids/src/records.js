@@ -8,7 +8,7 @@ import { parsePrincipalId, parseObjectId, objectPrincipal, parseEip55, parseOidc
 import { uniqueJson } from './json.js';
 import {
   verifyOwnerCurrentKeyRowSignOff, verifyOwnerRowSignOff, ownerSignOffBytes as ownerSignOffMessage,
-  normalizeLowS,
+  normalizeLowS, resolveOwnerChain, parseStoredFloor, ownerRotateId, OWNER_CHAIN_GENESIS_PREV_ID,
 } from './owner-chain-core.js';
 import {
   MEMBERSHIP_ASSENT_DOMAIN, OWNER_OBJECT_SET_DOMAIN, GROUP_CANCEL_DOMAIN,
@@ -24,7 +24,7 @@ export {
   parseOwnerMembershipAssent, parseOwnerObjectSet, parseOwnerGroupCancel,
   membershipAssentBytes, ownerObjectSetBytes, groupCancelBytes,
 } from './owner-group-rows.js';
-/** @import {PrincipalId, Eip55, Result, WalletLink, OidcLink, Rotate, Revoke, GenesisEpub, IdentityRecord, UnsignedRecord, Jwks, Siwe, ResolutionContext, SiwePolicy, HistoryResolver, KeyState, Diagnostic, Resolution, ResolvedAccount, SignedAt, AclAttestation, SeeGrant, OwnerChainContext} from './types.js' */
+/** @import {PrincipalId, Eip55, Result, WalletLink, OidcLink, Rotate, Revoke, GenesisEpub, IdentityRecord, UnsignedRecord, Jwks, Siwe, ResolutionContext, SiwePolicy, HistoryResolver, KeyState, Diagnostic, Resolution, ResolvedAccount, SignedAt, AclAttestation, SeeGrant, OwnerChainContext, OwnerHistoryContext, ResolvedOwnerHistory, OwnerRotate} from './types.js' */
 
 /** @param {Record<string, unknown>} r @param {string[]} keys */
 const only = (r, keys) => Object.keys(r).every(k => keys.includes(k));
@@ -338,14 +338,17 @@ export function verifyRevoke(x, currentKey, jwks, now) {
   if (!only(c,['typ','principal','recordId','iat','exp']) || c.typ!=='sociacl-revoke-attest-v1' || c.principal!==r.principal || c.recordId!==hex(sha256(bytes(r))) || c.iat!==r.issuedAt) return fail('bad-attestation');
   return ok(r);
 }
-/** Derive state ONLY from an authenticated successful resolution, complete through until.
- * @param {PrincipalId} genesis @param {readonly Rotate[]} history @param {number} at @param {number} until @returns {KeyState} */
+/** Derive state from an authenticated, ordered resolution complete through until.
+ * Owner rotations commit to an empty set of retained links.
+ * @param {PrincipalId} genesis @param {readonly Rotate[] | readonly OwnerRotate[]} history
+ * @param {number} at @param {number} until @returns {KeyState} */
 export function historyState(genesis, history, at, until) {
   const past = history.filter(r => r.issuedAt <= until);
-  const later = past.filter(r => r.issuedAt >= at);
+  const commitments = past.filter(r => r.issuedAt >= at)
+    .map(r => 'retainedLinks' in r ? r.retainedLinks : []);
   return { key: past.filter(r => r.issuedAt < at).at(-1)?.nextKey ?? genesis,
     currentKey: past.at(-1)?.nextKey ?? genesis,
-    retainedLinks: later.length ? later[0].retainedLinks.filter(id => later.every(r => r.retainedLinks.includes(id))) : null };
+    retainedLinks: commitments[0]?.filter(id => commitments.every(links => links.includes(id))) ?? null };
 }
 /** @param {HistoryResolver} history @param {PrincipalId} principal @param {number} at @param {number} until @returns {Result<KeyState>} */
 function state(history, principal, at, until) {
@@ -552,6 +555,37 @@ export function verifyGenesisEpubRequest(x, genesis, now, policy) {
   const t = requestTime(b.issuedAt, now, skew); if (!t.ok) return t;
   if (!keyVerify(g.value, b.keySig, bytes(b))) return fail('bad-signature');
   return ok(/** @type {GenesisEpub} */ ({ ...b, attest: '' }));
+}
+/** Authenticate the owner signing-key history and return a persistable head.
+ * Bindings are optional evidence for the genesis EPUB and never select a signing key.
+ * Supply the complete rotation history through now, including the stored floor.
+ * @param {PrincipalId} genesis @param {readonly unknown[]} rotations @param {OwnerHistoryContext} ctx
+ * @returns {Result<ResolvedOwnerHistory>} */
+export function resolveOwnerHistory(genesis, rotations, ctx) {
+  if (!ctx) return fail('bad-record');
+  const floor = parseStoredFloor(ctx.floor);
+  if (!floor.ok) return floor;
+  const bindings = boundedList(ctx.genesisEpubBindings === undefined ? [] : ctx.genesisEpubBindings);
+  if (!bindings.ok) return bindings;
+  const resolved = resolveOwnerChain(genesis, rotations, { now: ctx.now, ...floor.value });
+  if (!resolved.ok) return fail(resolved.reason);
+  const history = Object.freeze(resolved.value.rotations);
+  const headSeq = history.length;
+  const headId = headSeq ? ownerRotateId(history[headSeq - 1]) : OWNER_CHAIN_GENESIS_PREV_ID;
+
+  const epubs = new Set();
+  for (const raw of bindings.value) {
+    const d = data(raw);
+    if (!d.ok) continue;
+    const p = record({ ...d.value, attest: 'unverified' });
+    if (!p.ok || p.value.kind !== 'genesis-epub') continue;
+    const b = p.value;
+    if (b.principal === genesis && b.issuedAt <= ctx.now && (!history[0] || b.issuedAt < history[0].issuedAt)
+        && keyVerify(genesis, b.keySig, bytes(b))) epubs.add(b.epub);
+  }
+  const bindingEpub = epubs.size === 1 ? [...epubs][0] : null;
+  return ok(Object.freeze({ currentKey: resolved.value.currentKey, rotations: history,
+    head: Object.freeze({ minSeq: headSeq, headSeq, headId }), bindingEpub }));
 }
 /** nextEpub is a fresh point, and a later signing key is not an earlier epub.
  * `bindingEpub` is the in-force witnessed genesis epub, or null.
@@ -1303,6 +1337,42 @@ function signOwnerCurrentKeyRow(scalar, account, purpose, payload, currentKey) {
   const signed = signWithKeyring(scalar, built.value, key.value);
   if (!signed.ok) return signed;
   return normalizeLowS(signed.value);
+}
+
+/** Sign an object-owner row with the resolved current owner signing key.
+ * @param {Omit<import('./types.js').ObjectRecord, 'sig'>} unsigned @param {Uint8Array} scalar @param {PrincipalId} currentKey
+ * @returns {Result<import('./types.js').ObjectRecord>} */
+export function signOwnerObjectRecord(unsigned, scalar, currentKey) {
+  const d = data(unsigned); if (!d.ok) return d;
+  const parsed = parseObjectRecord({ ...d.value, sig: 'unsigned' }); if (!parsed.ok) return parsed;
+  const { record, bytes } = parsed.value;
+  const sig = signOwnerCurrentKeyRow(scalar, record.owner, OBJECT_DOMAIN, bytes, currentKey);
+  return sig.ok ? ok(Object.freeze({ ...record, sig: sig.value })) : sig;
+}
+
+/** Sign a see grant or cancellation with the resolved current owner signing key.
+ * @param {Omit<SeeGrant, 'sig' | 'attest'>} unsigned @param {Uint8Array} scalar @param {PrincipalId} currentKey
+ * @returns {Result<SeeGrant>} */
+export function signOwnerSeeGrant(unsigned, scalar, currentKey) {
+  return signOwnerGrant(unsigned, scalar, currentKey, parseSeeGrant, SEE_DOMAIN);
+}
+
+/** Sign a post grant or cancellation with the resolved current owner signing key.
+ * @param {Omit<SeeGrant, 'sig' | 'attest'>} unsigned @param {Uint8Array} scalar @param {PrincipalId} currentKey
+ * @returns {Result<SeeGrant>} */
+export function signOwnerPostGrant(unsigned, scalar, currentKey) {
+  return signOwnerGrant(unsigned, scalar, currentKey, parsePostGrant, POST_DOMAIN);
+}
+
+/** @param {unknown} unsigned @param {Uint8Array} scalar @param {PrincipalId} currentKey
+ * @param {typeof parseSeeGrant} parse @param {string} domain @returns {Result<SeeGrant>} */
+function signOwnerGrant(unsigned, scalar, currentKey, parse, domain) {
+  const d = data(unsigned); if (!d.ok) return d;
+  if (Object.hasOwn(d.value, 'attest')) return fail('bad-record');
+  const parsed = parse({ ...d.value, sig: 'unsigned' }); if (!parsed.ok) return parsed;
+  const { grant, bytes } = parsed.value;
+  const sig = signOwnerCurrentKeyRow(scalar, grant.owner, domain, bytes, currentKey);
+  return sig.ok ? ok(Object.freeze({ ...grant, sig: sig.value })) : sig;
 }
 
 /** @param {unknown} row @param {readonly unknown[]} rotations @param {OwnerChainContext} ctx @param {PrincipalId} [claimedWriterKey] */

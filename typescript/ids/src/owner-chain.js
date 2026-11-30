@@ -10,5 +10,6 @@ export {
   membershipAssentBytes, ownerObjectSetBytes, groupCancelBytes,
   verifyOwnerObjectRecord, verifyOwnerSeeGrant, verifyOwnerPostGrant,
   verifyOwnerMembershipAssent, verifyOwnerObjectSetRow, verifyOwnerGroupCancel,
+  resolveOwnerHistory, signOwnerObjectRecord, signOwnerSeeGrant, signOwnerPostGrant,
   signOwnerMembershipAssent, signOwnerObjectSetRow, signOwnerGroupCancel,
 } from './records.js';

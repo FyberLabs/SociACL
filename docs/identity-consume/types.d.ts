@@ -100,6 +100,19 @@ export type OwnerChainContext = Readonly<{
   /** Require a verified rotation with this id at `headSeq`. */
   headId?: string;
 }>;
+export type OwnerHistoryContext = Readonly<{
+  now: number;
+  /** A locally trusted rollback floor, keyed by account. */
+  floor?: OwnerChainFloor | null;
+  /** Optional genesis-signed EPUB evidence. No deployment witness is consulted. */
+  genesisEpubBindings?: readonly unknown[];
+}>;
+export type ResolvedOwnerHistory = ResolvedOwnerAccount & Readonly<{
+  head: OwnerChainFloor;
+  /** Unique genesis-signed EPUB before the first rotation, when supplied. */
+  bindingEpub: PrincipalId | null;
+}>;
+export type OwnerAgentDelegationContext = OwnerHistoryContext & Readonly<{ mode: 'owner-chain' }>;
 export type ResolutionContext = Readonly<{ jwks: Jwks; links: ReadonlyMap<string, unknown>;
   revocations?: readonly unknown[]; now: number; policy: SiwePolicy; pinnedIss: ReadonlySet<string>; history: HistoryResolver;
   /** Witnessed `genesis-epub` records. Gun `user.epub` is not this list and is never read. */
