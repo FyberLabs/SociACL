@@ -445,9 +445,18 @@ test('owner history returns a durable head and a key timeline without deployment
   const binding = { v: 1, kind: 'genesis-epub', principal: k1, epub: kOther, issuedAt: at };
   binding.keySig = signScalar(ids.signingBytes(binding).value, 1);
   const genesisEpubBindings = [binding, { ...binding, attest: 'untrusted witness' }];
+  const initial = ids.resolveOwnerHistory(k1, [], { now: ctx.now, genesisEpubBindings });
+  assert.equal(initial.ok, true);
+  assert.equal(initial.value.bindingEpub, kOther);
+  const forged = ids.resolveOwnerHistory(k1, [], {
+    now: ctx.now, genesisEpubBindings: [{ ...binding, epub: kAlice }],
+  });
+  assert.equal(forged.value.bindingEpub, null);
+
+  // Even a correctly signed, predated binding cannot be proven older than the rotation.
   const first = ids.resolveOwnerHistory(k1, [chain[0]], { now: ctx.now, genesisEpubBindings });
   assert.equal(first.ok, true);
-  assert.equal(first.value.bindingEpub, kOther);
+  assert.equal(first.value.bindingEpub, null);
   assert.deepEqual(first.value.head, { minSeq: 1, headSeq: 1, headId: ids.ownerRotateId(chain[0]) });
 
   const options = { now: ctx.now, floor: first.value.head, genesisEpubBindings };
@@ -463,10 +472,8 @@ test('owner history returns a durable head and a key timeline without deployment
 
   const fork = signedOwnerRotate(unsignedOwnerRotate(k1, 1, k1, kAlice, ids.OWNER_CHAIN_GENESIS_PREV_ID, at + 10), 1, 7);
   assert.equal(ids.resolveOwnerHistory(k1, [fork], options).reason, 'bad-sequence');
-  const unbound = ids.resolveOwnerHistory(k1, chain, { ...options, genesisEpubBindings: [{ ...binding, epub: kAlice }] });
-  assert.equal(unbound.value.bindingEpub, null);
-  assert.equal(unbound.value.currentKey, k3);
-  assert.equal(ids.resolveOwnerHistory(k1, [], { now: ctx.now }).value.head.headId, ids.OWNER_CHAIN_GENESIS_PREV_ID);
+  assert.equal(extended.value.bindingEpub, null);
+  assert.equal(initial.value.head.headId, ids.OWNER_CHAIN_GENESIS_PREV_ID);
 });
 
 test('typed object and grant signers produce the existing verifier wire signatures', () => {

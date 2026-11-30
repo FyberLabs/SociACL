@@ -12,7 +12,7 @@
     "docs/identity-consume/owner-chain.d.ts": "5cef268f235680b02d0df4fa7c628fdfc26336a297b35b6b9768e8b402818deb",
     "docs/identity-consume/reader-wrap.d.ts": "566facf33dbbfa61b2b3902fdbf959e40f383b76b9f7b36bc4d0364ba1dc656d",
     "docs/identity-consume/records.d.ts": "24575fbaef3e616cf314d84026a04c752a6dd2d660fe939d4a45ce81d87ff756",
-    "docs/identity-consume/types.d.ts": "a46fa67dd0cdb59078bcc8e77825e40d32657b0364a87dcd5feda2fc5ce09e69",
+    "docs/identity-consume/types.d.ts": "0ff3200d47b2c7f38fab5106795606c469456fa97d4093b1fb113fe2ed608f20",
     "docs/identity-consume/util.d.ts": "c3d7454af8db7faed2e281e268d96c4ee8a8291049d660ac18cdf58b47cd3448",
     "docs/identity-consume/witness-checkpoint.d.ts": "e9ed1334f014be74b4c8391e3fa933fe253ff3e76e6f8b768df5d20d924d225f",
     "docs/identity-consume/witness-policy.d.ts": "2c86c87c173cd136dcc1f38cefa90c0f114c1a9e89619dee68041a915b8ad115",

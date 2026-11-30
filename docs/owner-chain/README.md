@@ -25,10 +25,11 @@ key, verified ordered rotations, and a head suitable for storing as the next
 floor for this principal. The floor anchors a rotation within the supplied
 chain, so a verified extension passes.
 
-The optional genesis EPUB evidence is checked against the genesis signing key.
-`bindingEpub` is populated when the valid pre-rotation evidence names a unique
-EPUB. It carries no deployment witness or signing authority. Dropping, forging,
-or disagreeing on a binding leaves signing-key resolution unchanged.
+The optional genesis EPUB evidence is checked against the current signing key
+at genesis. `bindingEpub` is populated when that evidence names a unique EPUB.
+After rotation it is null since a genesis signature cannot prove that a binding
+predates the rotation. Binding evidence carries no deployment witness or
+signing authority and leaves signing-key resolution unchanged.
 
 Use `historyState` (TypeScript) or `owner_history_state` (Rust) on the
 verified rotations. The historical key was active strictly before `at`. When a

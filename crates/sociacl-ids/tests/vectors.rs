@@ -847,4 +847,16 @@ fn resolves_owner_history_and_timeline_without_a_witness() {
         unrotated.binding_epub.unwrap().as_ref(),
         binding["epub"].as_str().unwrap()
     );
+
+    let rotated_with_binding = resolve_owner_history(
+        &genesis,
+        rotations,
+        &OwnerHistoryContext {
+            genesis_epub_bindings: std::slice::from_ref(binding),
+            ..anchored
+        },
+    )
+    .unwrap();
+    assert_eq!(rotated_with_binding.current_key, extended.current_key);
+    assert_eq!(rotated_with_binding.binding_epub, None);
 }

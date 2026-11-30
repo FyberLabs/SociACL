@@ -573,14 +573,15 @@ export function resolveOwnerHistory(genesis, rotations, ctx) {
   const headSeq = history.length;
   const headId = headSeq ? ownerRotateId(history[headSeq - 1]) : OWNER_CHAIN_GENESIS_PREV_ID;
 
+  // A retired genesis key can backdate its own signature.
   const epubs = new Set();
-  for (const raw of bindings.value) {
+  for (const raw of headSeq === 0 ? bindings.value : []) {
     const d = data(raw);
     if (!d.ok) continue;
     const p = record({ ...d.value, attest: 'unverified' });
     if (!p.ok || p.value.kind !== 'genesis-epub') continue;
     const b = p.value;
-    if (b.principal === genesis && b.issuedAt <= ctx.now && (!history[0] || b.issuedAt < history[0].issuedAt)
+    if (b.principal === genesis && b.issuedAt <= ctx.now
         && keyVerify(genesis, b.keySig, bytes(b))) epubs.add(b.epub);
   }
   const bindingEpub = epubs.size === 1 ? [...epubs][0] : null;

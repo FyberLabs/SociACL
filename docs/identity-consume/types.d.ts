@@ -109,7 +109,7 @@ export type OwnerHistoryContext = Readonly<{
 }>;
 export type ResolvedOwnerHistory = ResolvedOwnerAccount & Readonly<{
   head: OwnerChainFloor;
-  /** Unique genesis-signed EPUB before the first rotation, when supplied. */
+  /** Unique genesis-signed EPUB while the genesis signing key is current. */
   bindingEpub: PrincipalId | null;
 }>;
 export type OwnerAgentDelegationContext = OwnerHistoryContext & Readonly<{ mode: 'owner-chain' }>;

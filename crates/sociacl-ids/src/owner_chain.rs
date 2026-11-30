@@ -101,7 +101,7 @@ pub struct ResolvedOwnerHistory {
     pub current_key: PrincipalId,
     pub rotations: Vec<OwnerRotate>,
     pub head: OwnerChainFloor,
-    /// Unique genesis-signed EPUB before the first rotation, when supplied.
+    /// Unique genesis-signed EPUB while the genesis signing key is current.
     pub binding_epub: Option<PrincipalId>,
 }
 
@@ -404,16 +404,19 @@ pub fn resolve_owner_history(
         .rotations
         .last()
         .map_or_else(|| OWNER_CHAIN_GENESIS_PREV_ID.into(), owner_rotate_id);
-    let first_rotation = account.rotations.first().map(|row| row.issued_at);
-    let epubs: BTreeSet<_> = ctx
-        .genesis_epub_bindings
-        .iter()
-        .filter_map(|raw| verify_owner_genesis_epub(raw, genesis, ctx.now).ok())
-        .filter(|binding| first_rotation.is_none_or(|at| binding.issued_at < at))
-        .map(|binding| binding.epub)
-        .collect();
-    let binding_epub = if epubs.len() == 1 {
-        epubs.into_iter().next()
+    // A retired genesis key can backdate its own signature.
+    let binding_epub = if head_seq == 0 {
+        let epubs: BTreeSet<_> = ctx
+            .genesis_epub_bindings
+            .iter()
+            .filter_map(|raw| verify_owner_genesis_epub(raw, genesis, ctx.now).ok())
+            .map(|binding| binding.epub)
+            .collect();
+        if epubs.len() == 1 {
+            epubs.into_iter().next()
+        } else {
+            None
+        }
     } else {
         None
     };
