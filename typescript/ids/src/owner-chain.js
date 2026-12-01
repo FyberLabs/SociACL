@@ -13,3 +13,4 @@ export {
   resolveOwnerHistory, signOwnerObjectRecord, signOwnerSeeGrant, signOwnerPostGrant,
   signOwnerMembershipAssent, signOwnerObjectSetRow, signOwnerGroupCancel,
 } from './records.js';
+export { ownerAcceptanceReceiptBytes, verifyOwnerSignOffAt } from './owner-history-receipt.js';

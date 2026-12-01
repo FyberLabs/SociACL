@@ -233,8 +233,8 @@ export function verifyObjectRecord(row: unknown, rotations: readonly unknown[], 
     bytes: Uint8Array;
 }>;
 /** Owner-chain object row. Signs `sociacl-owner-signoff-v1` over the object row bytes.
- * @param {unknown} row @param {readonly unknown[]} rotations @param {OwnerChainContext} ctx @param {PrincipalId} [claimedWriterKey] */
-export function verifyOwnerObjectRecord(row: unknown, rotations: readonly unknown[], ctx: OwnerChainContext, claimedWriterKey?: PrincipalId): Result<Readonly<{
+ * @param {unknown} row @param {readonly unknown[]} rotations @param {OwnerChainContext} ctx @param {PrincipalId} [claimedWriterKey] @param {OwnerSignOffEvidence} [evidence] */
+export function verifyOwnerObjectRecord(row: unknown, rotations: readonly unknown[], ctx: OwnerChainContext, claimedWriterKey?: PrincipalId, evidence?: OwnerSignOffEvidence): Result<Readonly<{
     record: Readonly<{
         object: import("./types.js").ObjectId;
         owner: PrincipalId;
@@ -245,8 +245,8 @@ export function verifyOwnerObjectRecord(row: unknown, rotations: readonly unknow
     key: PrincipalId;
     mode: import("./types.js").SignedAtMode;
 }>>;
-/** Owner-chain see grant. @param {unknown} row @param {readonly unknown[]} rotations @param {OwnerChainContext} ctx @param {PrincipalId} [claimedWriterKey] */
-export function verifyOwnerSeeGrant(row: unknown, rotations: readonly unknown[], ctx: OwnerChainContext, claimedWriterKey?: PrincipalId): Result<Readonly<{
+/** Owner-chain see grant. @param {unknown} row @param {readonly unknown[]} rotations @param {OwnerChainContext} ctx @param {PrincipalId} [claimedWriterKey] @param {OwnerSignOffEvidence} [evidence] */
+export function verifyOwnerSeeGrant(row: unknown, rotations: readonly unknown[], ctx: OwnerChainContext, claimedWriterKey?: PrincipalId, evidence?: OwnerSignOffEvidence): Result<Readonly<{
     grant: Readonly<{
         owner: PrincipalId;
         object: import("./types.js").ObjectId;
@@ -263,8 +263,8 @@ export function verifyOwnerSeeGrant(row: unknown, rotations: readonly unknown[],
     key: PrincipalId;
     mode: import("./types.js").SignedAtMode;
 }>>;
-/** Owner-chain post grant. @param {unknown} row @param {readonly unknown[]} rotations @param {OwnerChainContext} ctx @param {PrincipalId} [claimedWriterKey] */
-export function verifyOwnerPostGrant(row: unknown, rotations: readonly unknown[], ctx: OwnerChainContext, claimedWriterKey?: PrincipalId): Result<Readonly<{
+/** Owner-chain post grant. @param {unknown} row @param {readonly unknown[]} rotations @param {OwnerChainContext} ctx @param {PrincipalId} [claimedWriterKey] @param {OwnerSignOffEvidence} [evidence] */
+export function verifyOwnerPostGrant(row: unknown, rotations: readonly unknown[], ctx: OwnerChainContext, claimedWriterKey?: PrincipalId, evidence?: OwnerSignOffEvidence): Result<Readonly<{
     grant: Readonly<{
         owner: PrincipalId;
         object: import("./types.js").ObjectId;
@@ -293,8 +293,8 @@ export function signOwnerSeeGrant(unsigned: Omit<SeeGrant, "sig" | "attest">, sc
  * @param {Omit<SeeGrant, 'sig' | 'attest'>} unsigned @param {Uint8Array} scalar @param {PrincipalId} currentKey
  * @returns {Result<SeeGrant>} */
 export function signOwnerPostGrant(unsigned: Omit<SeeGrant, "sig" | "attest">, scalar: Uint8Array, currentKey: PrincipalId): Result<SeeGrant>;
-/** @param {unknown} row @param {readonly unknown[]} rotations @param {OwnerChainContext} ctx @param {PrincipalId} [claimedWriterKey] */
-export function verifyOwnerMembershipAssent(row: unknown, rotations: readonly unknown[], ctx: OwnerChainContext, claimedWriterKey?: PrincipalId): Result<Readonly<{
+/** @param {unknown} row @param {readonly unknown[]} rotations @param {OwnerChainContext} ctx @param {PrincipalId} [claimedWriterKey] @param {OwnerSignOffEvidence} [evidence] */
+export function verifyOwnerMembershipAssent(row: unknown, rotations: readonly unknown[], ctx: OwnerChainContext, claimedWriterKey?: PrincipalId, evidence?: OwnerSignOffEvidence): Result<Readonly<{
     assent: Readonly<{
         role: "member" | "set";
         predicate: import("./group-signing.js").GroupPredicate;
@@ -324,8 +324,8 @@ export function signOwnerMembershipAssent(unsigned: Record<string, unknown>, sca
     issuedAt: number;
     cancels: readonly string[];
 }>>;
-/** @param {unknown} row @param {readonly unknown[]} rotations @param {OwnerChainContext} ctx @param {PrincipalId} [claimedWriterKey] */
-export function verifyOwnerObjectSetRow(row: unknown, rotations: readonly unknown[], ctx: OwnerChainContext, claimedWriterKey?: PrincipalId): Result<Readonly<{
+/** @param {unknown} row @param {readonly unknown[]} rotations @param {OwnerChainContext} ctx @param {PrincipalId} [claimedWriterKey] @param {OwnerSignOffEvidence} [evidence] */
+export function verifyOwnerObjectSetRow(row: unknown, rotations: readonly unknown[], ctx: OwnerChainContext, claimedWriterKey?: PrincipalId, evidence?: OwnerSignOffEvidence): Result<Readonly<{
     assent: Readonly<{
         owner: string;
         object: string;
@@ -353,8 +353,8 @@ export function signOwnerObjectSetRow(unsigned: Record<string, unknown>, scalar:
     issuedAt: number;
     cancels: readonly string[];
 }>>;
-/** @param {unknown} row @param {readonly unknown[]} rotations @param {OwnerChainContext} ctx @param {PrincipalId} [claimedWriterKey] */
-export function verifyOwnerGroupCancel(row: unknown, rotations: readonly unknown[], ctx: OwnerChainContext, claimedWriterKey?: PrincipalId): Result<Readonly<{
+/** @param {unknown} row @param {readonly unknown[]} rotations @param {OwnerChainContext} ctx @param {PrincipalId} [claimedWriterKey] @param {OwnerSignOffEvidence} [evidence] */
+export function verifyOwnerGroupCancel(row: unknown, rotations: readonly unknown[], ctx: OwnerChainContext, claimedWriterKey?: PrincipalId, evidence?: OwnerSignOffEvidence): Result<Readonly<{
     cancel: Readonly<{
         kind: "membership" | "object-set";
         rowSoul: string;
@@ -427,6 +427,7 @@ import type { AclAttestation } from './types.js';
 import type { SeeGrant } from './types.js';
 import type { SignedAt } from './types.js';
 import type { OwnerChainContext } from './types.js';
+import type { OwnerSignOffEvidence } from './types.js';
 import type { Diagnostic } from './types.js';
 export { OWNER_ROTATE_DOMAIN, OWNER_SIGNOFF_DOMAIN, OWNER_CHAIN_GENESIS_PREV_ID, MAX_OWNER_CHAIN_INPUT, ownerRotateBytes, ownerRotateId, ownerSignOffBytes, parseOwnerRotate, ownerKeyVerify, normalizeLowS, resolveOwnerChain, verifyOwnerSignOff, verifyOwnerCurrentKeyRowSignOff, advanceOwnerChainFloor } from "./owner-chain-core.js";
 export { MEMBERSHIP_ASSENT_DOMAIN, OWNER_OBJECT_SET_DOMAIN, GROUP_CANCEL_DOMAIN, parseOwnerMembershipAssent, parseOwnerObjectSet, parseOwnerGroupCancel, membershipAssentBytes, ownerObjectSetBytes, groupCancelBytes } from "./owner-group-rows.js";
