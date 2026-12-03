@@ -21,7 +21,7 @@
     "typecheck": "tsc --strict --noEmit -p tsconfig.json && tsc --strict --noEmit -p tsconfig.see.json"
   },
   "devDependencies": {
-    "@types/node": "24.7.0",
+    "@types/node": "26.6.11",
     "typescript": "5.9.3"
   },
   "dependencies": {
