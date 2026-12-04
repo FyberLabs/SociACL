@@ -22,7 +22,7 @@ unicode-normalization = "=0.1.26"
 base64ct = "=1.8.3"
 # 0.14 follows elliptic-curve 0.14.3, which resolves crypto-bigint >= 0.7.6 (RUSTSEC-2026-0387).
 p256 = { version = "=0.14.0", default-features = false, features = ["arithmetic", "ecdh", "ecdsa", "std"] }
-rand = "0.8"
+rand = "0.10"
 sha2 = "0.10"
 thiserror = "2"
 zeroize = { version = "=1.9.2", features = ["alloc"] }

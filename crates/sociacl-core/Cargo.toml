@@ -24,7 +24,7 @@ path = "../../examples/elect.rs"
 
 [dependencies]
 ed25519-dalek = { version = "=2.1.1", default-features = false, features = ["std", "fast", "rand_core", "zeroize"] }
-rand = "0.8"
+rand = "0.10"
 sha2 = "0.10"
 thiserror = "2"
 # 1.83 cannot parse newer crates that set edition2024.
