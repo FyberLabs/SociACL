@@ -14,8 +14,8 @@ use std::collections::BTreeMap;
 use aes_gcm::aead::{Aead, KeyInit, Payload};
 use aes_gcm::{Aes256Gcm, Nonce};
 use argon2::{Algorithm, Argon2, Params, Version};
-use rand::rngs::OsRng;
-use rand::RngCore;
+
+
 use sociacl_ids::{parse_principal_id, PrincipalId};
 use zeroize::{Zeroize, Zeroizing};
 
@@ -565,9 +565,9 @@ fn seal_recovery_signed(
     handle: Option<&str>,
 ) -> Result<RecoveryEnvelope, EncDiscError> {
     let mut salt = vec![0u8; ARGON2ID_LIMITS.salt_length.floor as usize];
-    OsRng.fill_bytes(&mut salt);
+    crate::fill_random(&mut salt);
     let mut nonce = [0u8; RECOVERY_NONCE_LEN];
-    OsRng.fill_bytes(&mut nonce);
+    crate::fill_random(&mut nonce);
     let envelope = seal_recovery_copy_with(
         keyring,
         passphrase,

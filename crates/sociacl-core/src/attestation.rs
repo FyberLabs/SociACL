@@ -14,7 +14,8 @@
 use std::fmt;
 
 use ed25519_dalek::{Signature, Signer, SigningKey, VerifyingKey};
-use rand::rngs::OsRng;
+use rand::{rngs::SysRng, TryRng};
+use zeroize::Zeroizing;
 use sha2::{Digest, Sha256};
 
 use crate::cache::SnapshotHash;
@@ -102,8 +103,9 @@ impl IssuerSecret {
 
     /// Fresh issuer key. The caller keeps it; the plane does not.
     pub fn generate() -> Self {
-        let signing = SigningKey::generate(&mut OsRng);
-        Self(signing.to_bytes())
+        let mut seed = Zeroizing::new([0u8; 32]);
+        SysRng.try_fill_bytes(seed.as_mut()).expect("system entropy unavailable");
+        Self(*seed)
     }
 
     pub fn from_bytes(bytes: [u8; 32]) -> Self {

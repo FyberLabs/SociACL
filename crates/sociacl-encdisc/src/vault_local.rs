@@ -1,7 +1,7 @@
 //! Passphrase custody for a local item. Unlocking is not identity or read authority.
 use argon2::{Algorithm, Argon2, Params, Version};
 use chacha20poly1305::{aead::{Aead, KeyInit, Payload}, XChaCha20Poly1305, XNonce};
-use rand::{rngs::OsRng, RngCore};
+
 use sociacl_ids::{parse_principal_id, PrincipalId};
 use zeroize::Zeroizing;
 use crate::{encode_passphrase, check_recovery_passphrase, EncDiscError};
@@ -73,16 +73,25 @@ pub fn seal_local_vault_item(owner: &PrincipalId, item_id: Option<&str>, metadat
     if metadata.len() > VAULT_METADATA_MAX_BYTES || content.len() > VAULT_ITEM_MAX_BYTES { return Err(EncDiscError::VaultRejected); }
     let password = passphrase(password)?;
     check_recovery_passphrase(&password, owner, None)?;
-    let mut header = [0u8;HEADER]; OsRng.fill_bytes(&mut header[8..]); header[..8].copy_from_slice(MAGIC);
+    let salt: [u8; 16] = crate::random_array();
+    let wrap_nonce: [u8; 24] = crate::random_array();
+    let data_nonce: [u8; 24] = crate::random_array();
+    let ids: [u8; HEADER - 72] = crate::random_array();
+    let mut header = [0u8; HEADER];
+    header[..8].copy_from_slice(MAGIC);
+    header[8..24].copy_from_slice(&salt);
+    header[24..48].copy_from_slice(&wrap_nonce);
+    header[48..72].copy_from_slice(&data_nonce);
+    header[72..].copy_from_slice(&ids);
     if let Some(id) = item_id {
         if id.len() != 64 { return Err(EncDiscError::VaultRejected); }
         header[72..104].copy_from_slice(&decode_hex(id).map_err(reject)?);
     }
-    let kek = derive(&password, &header[8..24])?;
-    let mut dek = Zeroizing::new([0u8;32]); OsRng.fill_bytes(dek.as_mut());
+    let kek = derive(&password, &salt)?;
+    let dek = Zeroizing::new(crate::random_array::<32>());
     let wrap_aad = aad(b"sociacl-vault-local-wrap-v1\0", &header);
     let wrapped = XChaCha20Poly1305::new_from_slice(&kek[..]).map_err(reject)?
-        .encrypt(XNonce::from_slice(&header[24..48]), Payload { msg: &dek[..], aad: &wrap_aad }).map_err(reject)?;
+        .encrypt(XNonce::from_slice(&wrap_nonce), Payload { msg: &dek[..], aad: &wrap_aad }).map_err(reject)?;
     let mut plain = Zeroizing::new(Vec::with_capacity(INNER_HEADER + metadata.len() + content.len()));
     plain.extend_from_slice(owner.as_ref().as_bytes());
     plain.extend_from_slice(&(metadata.len() as u32).to_le_bytes());
@@ -90,7 +99,7 @@ pub fn seal_local_vault_item(owner: &PrincipalId, item_id: Option<&str>, metadat
     plain.extend_from_slice(metadata); plain.extend_from_slice(content);
     let mut data_aad = aad(b"sociacl-vault-local-data-v1\0", &header); data_aad.extend_from_slice(&wrapped);
     let encrypted = XChaCha20Poly1305::new_from_slice(&dek[..]).map_err(reject)?
-        .encrypt(XNonce::from_slice(&header[48..72]), Payload { msg: &plain, aad: &data_aad }).map_err(reject)?;
+        .encrypt(XNonce::from_slice(&data_nonce), Payload { msg: &plain, aad: &data_aad }).map_err(reject)?;
     let mut bytes = header.to_vec(); bytes.extend(wrapped); bytes.extend(encrypted);
     LocalVaultEnvelope::from_bytes(bytes)
 }

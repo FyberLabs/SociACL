@@ -13,8 +13,8 @@
 use aes_gcm::aead::{Aead, KeyInit};
 use aes_gcm::{Aes256Gcm, Nonce};
 use p256::elliptic_curve::Generate;
-use rand::rngs::OsRng;
-use rand::RngCore;
+
+
 use zeroize::{Zeroize, Zeroizing};
 
 use crate::account::EnrolledSeaPub;
@@ -114,7 +114,7 @@ struct Plan {
 impl ItemDek {
     pub fn generate() -> Self {
         let mut bytes = [0u8; 32];
-        OsRng.fill_bytes(&mut bytes);
+        crate::fill_random(&mut bytes);
         let held = Zeroizing::new(bytes);
         bytes.zeroize();
         Self { bytes: held }
@@ -140,7 +140,7 @@ impl std::fmt::Debug for ItemDek {
 impl GroupEpochKey {
     pub fn generate() -> Self {
         let mut bytes = [0u8; 32];
-        OsRng.fill_bytes(&mut bytes);
+        crate::fill_random(&mut bytes);
         let held = Zeroizing::new(bytes);
         bytes.zeroize();
         Self { bytes: held }
@@ -459,7 +459,7 @@ pub fn wrap_item_dek_to_group_epoch(
     revision_id: &str,
 ) -> Result<WrappedKey, EncDiscError> {
     let mut nonce = [0u8; 12];
-    OsRng.fill_bytes(&mut nonce);
+    crate::fill_random(&mut nonce);
     seal_item_dek_to_group_epoch(dek, group_key, epoch, object, group_id, revision_id, &nonce)
 }
 
@@ -607,12 +607,11 @@ fn check_readers(readers: &[EnrolledSeaPub], named: &NamedSet) -> Result<(), Enc
 }
 
 fn fresh_seals(count: usize) -> Result<Vec<ReaderSeal>, EncDiscError> {
-    let mut rng = OsRng;
     let mut seals = Vec::with_capacity(count);
     for _ in 0..count {
         let secret = p256::SecretKey::generate();
         let mut nonce = [0u8; 12];
-        rng.fill_bytes(&mut nonce);
+        crate::fill_random(&mut nonce);
         seals.push(ReaderSeal {
             epriv: sea::sea_priv_from_secret(&secret)?,
             nonce,

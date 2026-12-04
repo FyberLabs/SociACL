@@ -13,8 +13,8 @@
 use aes_gcm::aead::{Aead, KeyInit, Payload};
 use aes_gcm::{Aes256Gcm, Nonce};
 use p256::elliptic_curve::Generate;
-use rand::rngs::OsRng;
-use rand::RngCore;
+
+
 use sociacl_ids::{parse_principal_id, ObjectId, PrincipalId};
 use zeroize::{Zeroize, Zeroizing};
 
@@ -52,7 +52,7 @@ pub fn deliver_keyring(
 ) -> Result<EncryptedAccountWrap, EncDiscError> {
     let ephemeral = p256::SecretKey::generate();
     let mut nonce = [0u8; 12];
-    OsRng.fill_bytes(&mut nonce);
+    crate::fill_random(&mut nonce);
     deliver_keyring_with(
         keyring,
         transport_pub,

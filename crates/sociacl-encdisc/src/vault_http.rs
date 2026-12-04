@@ -4,7 +4,7 @@ use base64ct::{Base64, Encoding};
 use serde_json::{json, Value};
 use sociacl_ids::{parse_principal_id, sign_with_keyring, PrincipalId};
 use zeroize::Zeroizing;
-use rand::{rngs::OsRng, RngCore};
+
 use std::{fs::{self, OpenOptions}, os::unix::fs::OpenOptionsExt, path::PathBuf};
 
 struct PayloadFile(PathBuf);
@@ -97,7 +97,7 @@ impl NativeVaultHttp {
         let payload = serde_json::to_string(&request).map_err(reject)?;
         if payload.len() > MAX_JSON { return Err(EncDiscError::VaultRejected); }
         let mut random = [0u8; 16];
-        OsRng.fill_bytes(&mut random);
+        crate::fill_random(&mut random);
         let path = std::env::temp_dir().join(format!("sociacl-vault-http-{}", crate::hexutil::encode_hex(&random)));
         let mut file = OpenOptions::new().write(true).create_new(true).mode(0o600).open(&path).map_err(transport)?;
         let temporary = PayloadFile(path);

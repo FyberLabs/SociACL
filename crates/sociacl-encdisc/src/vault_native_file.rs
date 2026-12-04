@@ -2,7 +2,7 @@
 //! trusted local storage: never sync or restore it from untrusted ciphertext.
 use std::{cell::Cell, fs::{self, File, OpenOptions, DirBuilder}, io::{Read, Write},
     os::unix::fs::{DirBuilderExt, MetadataExt, OpenOptionsExt}, path::{Path, PathBuf}};
-use rand::{rngs::OsRng, RngCore};
+
 use serde_json::{json, Value};
 use sociacl_ids::{parse_principal_id, ResolutionContext};
 use crate::{canonical, hexutil, vault_native, EncDiscError, LocalVaultEnvelope, LocalVaultFileStore,
@@ -114,7 +114,7 @@ impl NativeVaultCustody {
     }
     fn save(&self, lock: &Lock, state: &State) -> Result<(), EncDiscError> {
         self.directory()?;
-        let mut random = [0u8; 16]; OsRng.fill_bytes(&mut random);
+        let mut random = [0u8; 16]; crate::fill_random(&mut random);
         let temporary = Temporary(self.root.join(format!(".{}.tmp", hexutil::encode_hex(&random))));
         let mut file = OpenOptions::new().write(true).create_new(true).mode(0o600).custom_flags(libc::O_NOFOLLOW)
             .open(&temporary.0).map_err(storage)?;

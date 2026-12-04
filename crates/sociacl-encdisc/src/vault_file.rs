@@ -2,7 +2,7 @@
 //! The caller owns the trusted head ledger; this adapter is not rollback authority.
 use std::{fs::{self, File, OpenOptions, DirBuilder}, io::{Read, Write}, path::{Path, PathBuf}};
 use std::os::unix::fs::{DirBuilderExt, MetadataExt, OpenOptionsExt, PermissionsExt};
-use rand::{rngs::OsRng, RngCore};
+
 use crate::{EncDiscError, LocalVaultEnvelope, VAULT_LOCAL_MAX_BYTES};
 use crate::{canonical, hexutil};
 
@@ -91,7 +91,7 @@ impl LocalVaultFileStore {
             (Some(current), Some(head)) if VaultFileHead::for_envelope(current) == *head => {},
             _ => return Err(EncDiscError::VaultStorage),
         }
-        let mut random = [0u8;16]; OsRng.fill_bytes(&mut random);
+        let mut random = [0u8;16]; crate::fill_random(&mut random);
         let path = self.root.join(format!(".{}.tmp", hexutil::encode_hex(&random)));
         let temporary = Temporary(path.clone());
         let mut file = OpenOptions::new().write(true).create_new(true).mode(0o600).custom_flags(libc::O_NOFOLLOW).open(&path).map_err(storage)?;
