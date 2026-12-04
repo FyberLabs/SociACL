@@ -40,7 +40,7 @@ pub fn seal_first_contact_request(row: &Value, descriptor: &FirstContactSealDesc
         return Err(Reason::BadRecord);
     }
     let ephemeral = p256::SecretKey::generate();
-    let mut nonce = [0u8; 12]; crate::fill_random(&mut nonce);
+    let nonce: [u8; 12] = crate::random_array();
     let aad = aad(descriptor, &ephemeral.public_key())?;
     let peer = sea::parse_sea_point(&descriptor.encryption_epub).map_err(bad)?;
     let shared = sea::ecdh_x(&ephemeral, &peer).map_err(bad)?;
