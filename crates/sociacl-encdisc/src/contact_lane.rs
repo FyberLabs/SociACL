@@ -12,12 +12,9 @@
 
 use aes_gcm::aead::{Aead, KeyInit, Payload};
 use aes_gcm::{Aes256Gcm, Nonce};
-use hmac::digest::Mac;
-use hmac::Hmac;
+use hkdf::Hkdf;
 use p256::elliptic_curve::Generate;
-
-
-use sha2::Sha256;
+use sha2_hmac::Sha256;
 use sociacl_ids::{parse_principal_id, PrincipalId};
 use zeroize::Zeroize;
 
@@ -492,25 +489,13 @@ fn lane_secret_bytes(hex_text: &str) -> Result<zeroize::Zeroizing<Vec<u8>>, EncD
     hexutil::decode_secret_vec(hex_text).map_err(|_| EncDiscError::BadLane)
 }
 
-/// RFC 5869 HKDF-SHA256, L = 32. Salt is HashLen zero bytes. One expand block.
+/// RFC 5869 HKDF-SHA256 with the specified default zero salt.
 pub(crate) fn hkdf_sha256(ikm: &[u8], info: &[u8]) -> Result<zeroize::Zeroizing<[u8; 32]>, EncDiscError> {
-    let salt = [0u8; 32];
-    let mut prk = zeroize::Zeroizing::new([0u8; 32]);
-    {
-        let mut mac =
-            <Hmac<Sha256> as KeyInit>::new_from_slice(&salt).map_err(|_| EncDiscError::BadKey)?;
-        mac.update(ikm);
-        prk.copy_from_slice(&mac.finalize().into_bytes());
-    }
-    let mut okm = zeroize::Zeroizing::new([0u8; 32]);
-    {
-        let mut mac = <Hmac<Sha256> as KeyInit>::new_from_slice(&prk[..])
-            .map_err(|_| EncDiscError::BadKey)?;
-        mac.update(info);
-        mac.update(&[1]);
-        okm.copy_from_slice(&mac.finalize().into_bytes());
-    }
-    Ok(okm)
+    let mut output = zeroize::Zeroizing::new([0u8; 32]);
+    Hkdf::<Sha256>::new(None, ikm)
+        .expand(info, output.as_mut())
+        .map_err(|_| EncDiscError::BadKey)?;
+    Ok(output)
 }
 
 fn grant_kdf(
