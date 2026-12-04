@@ -12,8 +12,8 @@ use std::collections::BTreeMap;
 use aes_gcm::aead::{Aead, KeyInit, Payload};
 use aes_gcm::{Aes256Gcm, Nonce};
 use p256::elliptic_curve::Generate;
-use rand::rngs::OsRng;
-use rand::RngCore;
+
+
 use sociacl_ids::{
     format_principal_key, parse_eip55, parse_object_id, parse_principal_id,
     principal_from_sec1, user_soul, ObjectId, PrincipalId, Reason,
@@ -225,11 +225,10 @@ enum CredentialKind {
 impl GenesisAccount {
     /// Mint one keypair. The account id is the genesis signing pub.
     pub fn generate() -> Result<Self, EncDiscError> {
-        let mut rng = OsRng;
         let signing = p256::ecdsa::SigningKey::generate();
         let encryption = p256::SecretKey::generate();
         let mut lane = [0u8; 32];
-        rng.fill_bytes(&mut lane);
+        crate::fill_random(&mut lane);
         let lane_hex = encode_secret_hex(&lane);
         lane.zeroize();
         let sea_priv = sea::sea_priv_from_signing(&signing)?;
@@ -741,7 +740,7 @@ pub fn seal_account_backup(
 ) -> Result<EncryptedAccountWrap, EncDiscError> {
     let ephemeral = p256::SecretKey::generate();
     let mut nonce = [0u8; 12];
-    OsRng.fill_bytes(&mut nonce);
+    crate::fill_random(&mut nonce);
     seal_account_backup_with(
         account,
         transport_pub,

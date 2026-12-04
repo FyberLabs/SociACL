@@ -629,16 +629,15 @@ pub fn epub_for_new_seal(
 /// Mint a signing pair, an encryption pair, and a new lane id.
 pub fn mint_rotation() -> Result<RotationMint, EncDiscError> {
     use p256::elliptic_curve::Generate;
-    use rand::rngs::OsRng;
-    use rand::RngCore;
-    let mut rng = OsRng;
+
+
     let signing = p256::ecdsa::SigningKey::generate();
     let encryption = p256::SecretKey::generate();
     let mut lane = [0u8; 32];
-    rng.fill_bytes(&mut lane);
+    crate::fill_random(&mut lane);
     let mut contact = [0u8; 32];
     loop {
-        rng.fill_bytes(&mut contact);
+        crate::fill_random(&mut contact);
         if contact != lane {
             break;
         }
@@ -875,11 +874,11 @@ fn require_history_counts(lanes: usize, contacts: usize) -> Result<(), EncDiscEr
 }
 
 fn random_disjoint(banned: &[&str]) -> Result<String, EncDiscError> {
-    use rand::rngs::OsRng;
-    use rand::RngCore;
+
+
     let mut bytes = [0u8; 32];
     for _ in 0..64 {
-        OsRng.fill_bytes(&mut bytes);
+        crate::fill_random(&mut bytes);
         let lane = crate::hexutil::encode_secret_hex(&bytes).to_string();
         if banned.iter().all(|held| *held != lane) {
             bytes.zeroize();

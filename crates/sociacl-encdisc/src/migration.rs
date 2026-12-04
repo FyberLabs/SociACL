@@ -17,8 +17,8 @@
 
 use aes_gcm::aead::{Aead, KeyInit};
 use aes_gcm::{Aes256Gcm, Nonce};
-use rand::rngs::OsRng;
-use rand::RngCore;
+
+
 
 use crate::account::{AccountSeaSecret, EnrolledSeaPub};
 use crate::canonical::{self, ItemAuthFields};
@@ -1130,7 +1130,7 @@ fn seal_item(
     ])
     .map_err(|_| EncDiscError::MigrationRejected)?;
     let mut nonce = [0u8; 12];
-    OsRng.fill_bytes(&mut nonce);
+    crate::fill_random(&mut nonce);
     let ciphertext = encrypt(dek.as_bytes(), &nonce, &body)?;
     let mut blob = Vec::with_capacity(1 + 8 + 8 + 12 + ciphertext.len());
     blob.push(FORMAT_ITEM);
@@ -1151,7 +1151,7 @@ fn seal_grant_ciphertext(
         canonical::length_prefixed(&[DOMAIN_GRANT_CIPHERTEXT, blinding, signature, grant_bytes])
             .map_err(|_| EncDiscError::MigrationRejected)?;
     let mut nonce = [0u8; 12];
-    OsRng.fill_bytes(&mut nonce);
+    crate::fill_random(&mut nonce);
     let ciphertext = encrypt(dek.as_bytes(), &nonce, &body)?;
     let mut blob = Vec::with_capacity(1 + 12 + ciphertext.len());
     blob.push(FORMAT_ITEM);

@@ -10,8 +10,7 @@
 //! to one `revisionId`. It does not scan a lane and it does not present
 //! a commitment.
 
-use rand::rngs::OsRng;
-use rand::RngCore;
+
 use zeroize::Zeroizing;
 
 use crate::account::AccountSeaSecret;
@@ -150,7 +149,7 @@ impl SignedGrantPayload {
 /// 32 fresh random bytes, lowercase hex. Not a field of the visible row.
 pub fn fresh_blinding() -> String {
     let mut bytes = [0u8; 32];
-    OsRng.fill_bytes(&mut bytes);
+    crate::fill_random(&mut bytes);
     encode_hex(&bytes)
 }
 

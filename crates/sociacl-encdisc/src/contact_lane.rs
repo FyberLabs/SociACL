@@ -15,8 +15,8 @@ use aes_gcm::{Aes256Gcm, Nonce};
 use hmac::digest::Mac;
 use hmac::Hmac;
 use p256::elliptic_curve::Generate;
-use rand::rngs::OsRng;
-use rand::RngCore;
+
+
 use sha2::Sha256;
 use sociacl_ids::{parse_principal_id, PrincipalId};
 use zeroize::Zeroize;
@@ -220,7 +220,7 @@ pub fn seal_contact_lane_grant(
     let sender_epub = crate::epub_for_new_seal(account.current_epub.as_ref(), None)?;
     let ephemeral = p256::SecretKey::generate();
     let mut nonce = [0u8; 12];
-    OsRng.fill_bytes(&mut nonce);
+    crate::fill_random(&mut nonce);
     let grant = seal_grant(
         keyring,
         sender.as_ref(),
@@ -340,7 +340,7 @@ pub fn regrant_contact_lanes(
     for (sender, epub) in &ready {
         let ephemeral = p256::SecretKey::generate();
         let mut nonce = [0u8; 12];
-        OsRng.fill_bytes(&mut nonce);
+        crate::fill_random(&mut nonce);
         let grant = seal_grant(
             keyring,
             sender.as_ref(),

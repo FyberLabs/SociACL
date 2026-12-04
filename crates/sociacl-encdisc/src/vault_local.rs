@@ -1,7 +1,7 @@
 //! Passphrase custody for a local item. Unlocking is not identity or read authority.
 use argon2::{Algorithm, Argon2, Params, Version};
 use chacha20poly1305::{aead::{Aead, KeyInit, Payload}, XChaCha20Poly1305, XNonce};
-use rand::{rngs::OsRng, RngCore};
+
 use sociacl_ids::{parse_principal_id, PrincipalId};
 use zeroize::Zeroizing;
 use crate::{encode_passphrase, check_recovery_passphrase, EncDiscError};
@@ -73,13 +73,13 @@ pub fn seal_local_vault_item(owner: &PrincipalId, item_id: Option<&str>, metadat
     if metadata.len() > VAULT_METADATA_MAX_BYTES || content.len() > VAULT_ITEM_MAX_BYTES { return Err(EncDiscError::VaultRejected); }
     let password = passphrase(password)?;
     check_recovery_passphrase(&password, owner, None)?;
-    let mut header = [0u8;HEADER]; OsRng.fill_bytes(&mut header[8..]); header[..8].copy_from_slice(MAGIC);
+    let mut header = [0u8;HEADER]; crate::fill_random(&mut header[8..]); header[..8].copy_from_slice(MAGIC);
     if let Some(id) = item_id {
         if id.len() != 64 { return Err(EncDiscError::VaultRejected); }
         header[72..104].copy_from_slice(&decode_hex(id).map_err(reject)?);
     }
     let kek = derive(&password, &header[8..24])?;
-    let mut dek = Zeroizing::new([0u8;32]); OsRng.fill_bytes(dek.as_mut());
+    let mut dek = Zeroizing::new([0u8;32]); crate::fill_random(dek.as_mut());
     let wrap_aad = aad(b"sociacl-vault-local-wrap-v1\0", &header);
     let wrapped = XChaCha20Poly1305::new_from_slice(&kek[..]).map_err(reject)?
         .encrypt(XNonce::from_slice(&header[24..48]), Payload { msg: &dek[..], aad: &wrap_aad }).map_err(reject)?;

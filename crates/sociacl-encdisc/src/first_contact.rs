@@ -1,7 +1,7 @@
 //! Confidential first-contact requests. Decryption never grants a lane.
 use aes_gcm::{aead::{Aead, KeyInit, Payload}, Aes256Gcm, Nonce};
 use p256::elliptic_curve::Generate;
-use rand::{rngs::OsRng, RngCore};
+
 use serde_json::{json, Value};
 use sociacl_ids::{FirstContactDescriptor, FirstContactRequest, Reason, ResolutionContext,
     VerifiedFirstContact, first_contact_request_bytes, parse_first_contact_request,
@@ -40,7 +40,7 @@ pub fn seal_first_contact_request(row: &Value, descriptor: &FirstContactSealDesc
         return Err(Reason::BadRecord);
     }
     let ephemeral = p256::SecretKey::generate();
-    let mut nonce = [0u8; 12]; OsRng.fill_bytes(&mut nonce);
+    let mut nonce = [0u8; 12]; crate::fill_random(&mut nonce);
     let aad = aad(descriptor, &ephemeral.public_key())?;
     let peer = sea::parse_sea_point(&descriptor.encryption_epub).map_err(bad)?;
     let shared = sea::ecdh_x(&ephemeral, &peer).map_err(bad)?;

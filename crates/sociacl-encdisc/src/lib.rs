@@ -84,6 +84,12 @@
 
 #![forbid(unsafe_code)]
 
+fn fill_random(bytes: &mut [u8]) {
+    use rand::{rngs::SysRng, TryRng};
+
+    SysRng.try_fill_bytes(bytes).expect("system entropy unavailable");
+}
+
 mod account;
 mod canonical;
 mod consume;
