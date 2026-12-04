@@ -4,7 +4,7 @@ import {p256} from '@noble/curves/nist.js';
 import {b64,hex} from '../ids/src/util.js';
 import type {RotationMint} from './keyring-rotation.ts';
 
-export function mintRotationMaterial(fill:(bytes:Uint8Array)=>void=(bytes)=>{crypto.getRandomValues(bytes);}):RotationMint {
+export function mintRotationMaterial(fill:(bytes:Uint8Array<ArrayBuffer>)=>void=(bytes)=>{crypto.getRandomValues(bytes);}):RotationMint {
   const owned:Uint8Array[]=[];
   const draw=()=>{const bytes=new Uint8Array(32);owned.push(bytes);fill(bytes);return bytes;};
   const scalar=()=>{
