@@ -458,8 +458,7 @@ pub fn wrap_item_dek_to_group_epoch(
     group_id: &str,
     revision_id: &str,
 ) -> Result<WrappedKey, EncDiscError> {
-    let mut nonce = [0u8; 12];
-    crate::fill_random(&mut nonce);
+    let nonce = crate::random_array::<12>();
     seal_item_dek_to_group_epoch(dek, group_key, epoch, object, group_id, revision_id, &nonce)
 }
 

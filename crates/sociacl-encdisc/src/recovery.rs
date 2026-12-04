@@ -564,10 +564,8 @@ fn seal_recovery_signed(
     store: &mut impl RecoveryCopyStore,
     handle: Option<&str>,
 ) -> Result<RecoveryEnvelope, EncDiscError> {
-    let mut salt = vec![0u8; ARGON2ID_LIMITS.salt_length.floor as usize];
-    crate::fill_random(&mut salt);
-    let mut nonce = [0u8; RECOVERY_NONCE_LEN];
-    crate::fill_random(&mut nonce);
+    let mut salt = crate::random_array::<{ ARGON2ID_LIMITS.salt_length.floor as usize }>();
+    let mut nonce = crate::random_array::<RECOVERY_NONCE_LEN>();
     let envelope = seal_recovery_copy_with(
         keyring,
         passphrase,

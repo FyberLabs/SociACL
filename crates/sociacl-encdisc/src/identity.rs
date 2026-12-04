@@ -739,8 +739,7 @@ pub fn seal_account_backup(
     store: &mut impl KeyWrapStore,
 ) -> Result<EncryptedAccountWrap, EncDiscError> {
     let ephemeral = p256::SecretKey::generate();
-    let mut nonce = [0u8; 12];
-    crate::fill_random(&mut nonce);
+    let nonce = crate::random_array::<12>();
     seal_account_backup_with(
         account,
         transport_pub,

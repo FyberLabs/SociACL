@@ -1129,8 +1129,7 @@ fn seal_item(
         &encode_hex(plaintext),
     ])
     .map_err(|_| EncDiscError::MigrationRejected)?;
-    let mut nonce = [0u8; 12];
-    crate::fill_random(&mut nonce);
+    let nonce = crate::random_array::<12>();
     let ciphertext = encrypt(dek.as_bytes(), &nonce, &body)?;
     let mut blob = Vec::with_capacity(1 + 8 + 8 + 12 + ciphertext.len());
     blob.push(FORMAT_ITEM);
@@ -1150,8 +1149,7 @@ fn seal_grant_ciphertext(
     let body =
         canonical::length_prefixed(&[DOMAIN_GRANT_CIPHERTEXT, blinding, signature, grant_bytes])
             .map_err(|_| EncDiscError::MigrationRejected)?;
-    let mut nonce = [0u8; 12];
-    crate::fill_random(&mut nonce);
+    let nonce = crate::random_array::<12>();
     let ciphertext = encrypt(dek.as_bytes(), &nonce, &body)?;
     let mut blob = Vec::with_capacity(1 + 12 + ciphertext.len());
     blob.push(FORMAT_ITEM);
