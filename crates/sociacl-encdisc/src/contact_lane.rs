@@ -17,7 +17,7 @@ use hmac::Hmac;
 use p256::elliptic_curve::Generate;
 use rand::rngs::OsRng;
 use rand::RngCore;
-use sha2::Sha256;
+use sha2_hmac::Sha256;
 use sociacl_ids::{parse_principal_id, PrincipalId};
 use zeroize::Zeroize;
 
