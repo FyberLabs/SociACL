@@ -1,6 +1,9 @@
 // Build/test tooling only. Use the pinned TypeScript parser so comments, regex
 // literals, escaped identifiers, division, and nested templates share JS syntax.
-import ts from '../typescript/node_modules/typescript/lib/typescript.js';
+import { createRequire } from 'node:module';
+
+const require = createRequire(new URL('../typescript/package.json', import.meta.url));
+const ts = require('typescript-parser');
 
 const CRYPTO_SPECIFIERS = new Set(['crypto', 'node:crypto']);
 const unwrap = (node) => {
