@@ -12,8 +12,7 @@
 
 use aes_gcm::aead::{Aead, KeyInit, Payload};
 use aes_gcm::{Aes256Gcm, Nonce};
-use hmac::digest::Mac;
-use hmac::Hmac;
+use hmac::{Hmac, KeyInit as HmacKeyInit, Mac};
 use p256::elliptic_curve::Generate;
 use rand::rngs::OsRng;
 use rand::RngCore;
@@ -498,13 +497,13 @@ pub(crate) fn hkdf_sha256(ikm: &[u8], info: &[u8]) -> Result<zeroize::Zeroizing<
     let mut prk = zeroize::Zeroizing::new([0u8; 32]);
     {
         let mut mac =
-            <Hmac<Sha256> as KeyInit>::new_from_slice(&salt).map_err(|_| EncDiscError::BadKey)?;
+            <Hmac<Sha256> as HmacKeyInit>::new_from_slice(&salt).map_err(|_| EncDiscError::BadKey)?;
         mac.update(ikm);
         prk.copy_from_slice(&mac.finalize().into_bytes());
     }
     let mut okm = zeroize::Zeroizing::new([0u8; 32]);
     {
-        let mut mac = <Hmac<Sha256> as KeyInit>::new_from_slice(&prk[..])
+        let mut mac = <Hmac<Sha256> as HmacKeyInit>::new_from_slice(&prk[..])
             .map_err(|_| EncDiscError::BadKey)?;
         mac.update(info);
         mac.update(&[1]);
