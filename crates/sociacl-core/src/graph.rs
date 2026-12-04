@@ -1,7 +1,6 @@
 use std::collections::{BTreeSet, HashMap};
 
-use rand::rngs::OsRng;
-use rand::RngCore;
+use rand::{rngs::SysRng, TryRng};
 
 use crate::attestation::{Attestation, AttestationClaim, Enrollment, EnrollmentKind, VerifyKey};
 use crate::cache::{HashCache, MemoryHashCache, Snapshot, SnapshotHash};
@@ -939,6 +938,6 @@ impl Plane {
 
 fn random_content_key() -> [u8; 32] {
     let mut key = [0u8; 32];
-    OsRng.fill_bytes(&mut key);
+    SysRng.try_fill_bytes(&mut key).expect("system entropy unavailable");
     key
 }
