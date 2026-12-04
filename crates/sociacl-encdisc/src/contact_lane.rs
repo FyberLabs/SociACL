@@ -216,7 +216,7 @@ pub fn seal_contact_lane_grant(
     let account = resolved.result.map_err(reject)?;
     let sender_epub = crate::epub_for_new_seal(account.current_epub.as_ref(), None)?;
     let ephemeral = p256::SecretKey::generate();
-    let nonce = crate::random_array::<12>();
+    let mut nonce = crate::random_array::<12>();
     let grant = seal_grant(
         keyring,
         sender.as_ref(),
@@ -335,7 +335,7 @@ pub fn regrant_contact_lanes(
     let mut grants = Vec::with_capacity(ready.len());
     for (sender, epub) in &ready {
         let ephemeral = p256::SecretKey::generate();
-        let nonce = crate::random_array::<12>();
+        let mut nonce = crate::random_array::<12>();
         let grant = seal_grant(
             keyring,
             sender.as_ref(),
