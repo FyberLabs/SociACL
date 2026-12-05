@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { closeSync, constants, fstatSync, openSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -14,16 +14,20 @@ function sourceFile(name) {
 
 function walk(dir, hits) {
   let seen = 0;
-  for (const name of readdirSync(dir)) {
-    if (SKIP.has(name)) continue;
-    const path = join(dir, name);
-    if (statSync(path).isDirectory()) {
-      const nested = walk(path, hits);
-      seen += nested;
-    } else if (sourceFile(name)) {
-      seen += 1;
-      const text = readFileSync(path, 'utf8');
-      if (UNBOUND.test(text)) hits.push(path);
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    if (SKIP.has(entry.name)) continue;
+    const path = join(dir, entry.name);
+    if (entry.isDirectory()) {
+      seen += walk(path, hits);
+    } else if (entry.isFile() && sourceFile(entry.name)) {
+      const fd = openSync(path, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0) | (constants.O_NONBLOCK ?? 0));
+      try {
+        assert.ok(fstatSync(fd).isFile(), 'expected a regular source file');
+        seen += 1;
+        if (UNBOUND.test(readFileSync(fd, 'utf8'))) hits.push(path);
+      } finally {
+        closeSync(fd);
+      }
     }
   }
   return seen;
