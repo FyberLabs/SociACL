@@ -109,7 +109,7 @@ jobs:
       - name: Production install can load sociacl/gun
         working-directory: typescript
         run: |
-          npm ci --omit=dev
+          npm ci --ignore-scripts --omit=dev
           node --input-type=module -e "await import('./src/gun.js')"
 
       - name: Packed install loads every export

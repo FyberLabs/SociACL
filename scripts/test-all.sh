@@ -17,12 +17,12 @@ fi
 bash "${root}/scripts/release-automation.test.sh"
 
 # The dependency audit uses the pinned TypeScript parser (tooling only).
-npm ci --prefix typescript
-npm ci --prefix typescript/ids
+npm ci --ignore-scripts --prefix typescript
+npm ci --ignore-scripts --include=optional --prefix typescript/ids
 # Browser declarations do not depend on generated Rust conformance output.
 npm run --prefix typescript/ids typecheck
 # Declaration failures should precede the native compilation workload.
-npx --prefix typescript tsc --strict --noEmit -p typescript/contract
+typescript/node_modules/.bin/tsc --strict --noEmit -p typescript/contract
 node "${root}/scripts/audit-forbidden-names.mjs"
 
 cargo build --workspace --locked
