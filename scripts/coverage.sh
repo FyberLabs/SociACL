@@ -34,8 +34,8 @@ echo "==> Python"
 python3 scripts/run_python_coverage.py
 
 echo "==> TypeScript (Node 24+)"
-npm ci --prefix typescript
-npx --prefix typescript tsc --strict --noEmit -p typescript/contract
+npm ci --ignore-scripts --prefix typescript
+typescript/node_modules/.bin/tsc --strict --noEmit -p typescript/contract
 node --experimental-strip-types --test --experimental-test-coverage \
   --test-coverage-include='typescript/src/**' \
   --test-coverage-include='typescript/contract/**' \
