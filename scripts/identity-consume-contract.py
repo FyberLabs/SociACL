@@ -10,7 +10,8 @@ TARGET = ROOT / 'docs/identity-consume'
 # No optional Zod dependency, browser persistence implementation, or runtime JS.
 FILES = ('index.d.ts', 'types.d.ts', 'ids.d.ts', 'records.d.ts', 'json.d.ts',
          'util.d.ts', 'witness-policy.d.ts', 'witness-checkpoint.d.ts', 'agent-delegation.d.ts',
-         'owner-chain.d.ts', 'owner-history-receipt.d.ts', 'reader-wrap.d.ts', 'keyring.d.ts')
+         'owner-chain.d.ts', 'owner-chain-core.d.ts', 'owner-device.d.ts', 'owner-history-receipt.d.ts',
+         'owner-group-rows.d.ts', 'group-signing.d.ts', 'reader-wrap.d.ts', 'keyring.d.ts')
 
 
 def snapshot():
@@ -20,6 +21,8 @@ def snapshot():
     for directory in ('vectors/ids', 'vectors/mesh', 'vectors/agent-delegation', 'vectors/first-contact'):
         for path in sorted((ROOT/directory).rglob('*.json')):
             hashes[path.relative_to(ROOT).as_posix()] = hashlib.sha256(path.read_bytes()).hexdigest()
+    owner_device_vector = 'vectors/owner-device.json'
+    hashes[owner_device_vector] = hashlib.sha256((ROOT/owner_device_vector).read_bytes()).hexdigest()
     for name in ('wrap.json', 'sea-fixture.json', 'browser-keyring.json'):
         path = ROOT/'vectors/encrypted-discovery'/name
         hashes[path.relative_to(ROOT).as_posix()] = hashlib.sha256(path.read_bytes()).hexdigest()
