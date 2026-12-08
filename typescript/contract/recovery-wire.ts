@@ -21,7 +21,7 @@ export function recoveryCodeFromRandom(bytes: Uint8Array): string {
   return Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');
 }
 
-function unlockKind(value: number): value is RecoveryUnlock {
+function unlockKind(value: unknown): value is RecoveryUnlock {
   return value === RECOVERY_PASSPHRASE || value === RECOVERY_CODE;
 }
 /** NFC, then UTF-8, against Unicode 16.0.0.
