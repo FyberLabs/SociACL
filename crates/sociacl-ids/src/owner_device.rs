@@ -269,7 +269,7 @@ mod tests {
 
     #[test]
     fn shared_owner_device_vectors() {
-        let v: Value = serde_json::from_str(include_str!("../../../vectors/ids/owner-device.json"))
+        let v: Value = serde_json::from_str(include_str!("../../../vectors/owner-device.json"))
             .expect("public owner-device fixture");
         let key = |name: &str| parse_principal_id(v[name].as_str().unwrap()).unwrap();
         let principal = key("principal");

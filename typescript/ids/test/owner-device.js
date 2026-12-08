@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { ownerDeviceRecordId, resolveOwnerDevices } from '../src/owner-chain.js';
 
-const v = JSON.parse(readFileSync(new URL('../../../vectors/ids/owner-device.json', import.meta.url)));
+const v = JSON.parse(readFileSync(new URL('../../../vectors/owner-device.json', import.meta.url)));
 const ctx = {now: 200};
 const resolve = (rows, context = ctx) => resolveOwnerDevices(v.principal, [], rows, context);
 

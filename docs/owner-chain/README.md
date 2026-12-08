@@ -181,4 +181,4 @@ recoveries and callers that do not use device rows remain unchanged.
 
 The TypeScript APIs are available at `sociacl-ids/owner-chain` and the Rust
 APIs are exported by `sociacl-ids`. Both use the same
-[public wire fixtures](../../vectors/ids/owner-device.json).
+[public wire fixtures](../../vectors/owner-device.json).
