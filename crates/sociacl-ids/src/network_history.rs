@@ -12,6 +12,7 @@ const WAIT: u64 = 72 * 60 * 60;
 #[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct NetworkPolicy {
+    #[serde(deserialize_with = "crate::records::deserialize_integer")]
     pub v: u64,
     pub kind: String,
     pub parameter: String,

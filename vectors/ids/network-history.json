@@ -16,7 +16,8 @@
     "attempt-freeze-until-out-of-band-proof": "2bd412de08b567ebd3b781f3f655645346d8c178ed9241311e0f8960cbbd9e4a",
     "attempt-offline-recovery-code": "2f6c5d5f1371bfa467881a0b0f09e30502b8664f505a27f720820309edef573c",
     "attempt-guardian-threshold": "78e848e1b06abb91827233f83fb60e7ee5039a44f3ead6fd35310ff2e5c86157",
-    "attempt-future-quorum": "fc7ff36e5237cdfccaca992f2183e047c3d03769c2a3aee08c594c3a471d81e3"
+    "attempt-future-quorum": "fc7ff36e5237cdfccaca992f2183e047c3d03769c2a3aee08c594c3a471d81e3",
+    "integralVersion": "4341273037047da21fb84e77139846ddc6384164a71cc3ddd4b3e03f9062b964"
   },
   "rows": {
     "founding-organization-break-glass": {
@@ -216,6 +217,19 @@
         "v": 1,
         "kind": "freeze-until-out-of-band-proof",
         "parameter": "",
+        "fallback": "freeze-until-out-of-band-proof"
+      },
+      "sig": "sDRYB4Yl3yNU4nZvy0iTQnjo2E8rqGMt_cVvRL9aZeIfB1nk7SIvZ8VHtoIzt4rG69gHj3GNSZwY6ess4dt0oQ"
+    },
+    "integralVersion": {
+      "v": 1,
+      "kind": "network-genesis",
+      "principal": "example.network",
+      "rootKey": "EQEIVBsef7aHG-LU0SmhZOgo0kPDJ7SB99GmtnSLMPc.ZN2FgcYRj1r4pwpQsJ31xsh0MK2xhGF4Blqiu_P89w0",
+      "policy": {
+        "v": 1.0,
+        "kind": "founding-organization-break-glass",
+        "parameter": "LWM9H6dk30vIOW3l8XfITanhBTpMP24OI8WnfiaE6Zk.VtdHTAt48t7LPnlWxhmAnM7p4eOmbhENOkbHuV5jmDI",
         "fallback": "freeze-until-out-of-band-proof"
       },
       "sig": "sDRYB4Yl3yNU4nZvy0iTQnjo2E8rqGMt_cVvRL9aZeIfB1nk7SIvZ8VHtoIzt4rG69gHj3GNSZwY6ess4dt0oQ"
@@ -550,6 +564,14 @@
       "entries": [],
       "now": 100,
       "reject": true
+    },
+    {
+      "name": "integral policy version spelling",
+      "genesis": "integralVersion",
+      "entries": [],
+      "now": 100,
+      "rootKey": "EQEIVBsef7aHG-LU0SmhZOgo0kPDJ7SB99GmtnSLMPc.ZN2FgcYRj1r4pwpQsJ31xsh0MK2xhGF4Blqiu_P89w0",
+      "status": null
     }
   ]
 }
