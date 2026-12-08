@@ -1,0 +1,555 @@
+{
+  "founderKey": "hfTrio7BdrsYZTEsstcTEPhH3-1GVqsWoMHoLUQNMD8.Qx_a3DO4YSZnva0OAtJcP9OWDPkSWxEsWJ9nffER828",
+  "principal": "example.network",
+  "ids": {
+    "founding-organization-break-glass": "4341273037047da21fb84e77139846ddc6384164a71cc3ddd4b3e03f9062b964",
+    "freeze-until-out-of-band-proof": "b71cc92a40c21c2f13674d0ac5a8d0420bf06cd585560ed68193089bcc07af69",
+    "offline-recovery-code": "e99e9b01692a5cfc934c460279366b35cfab3d4b64f06ee36339e6581349b691",
+    "guardian-threshold": "f382287207ce7c9d66058366f3ea85d29c94f487abac2e9e675f74d4e8cebc1a",
+    "future-quorum": "43803381ddb268a2ebd66e6ba7b844fd17135a39ca8510cd555e68b47ee9ee61",
+    "pending": "ce0da55a101b14a76df65637983b5b443b67facca94720bf5ee93123e6547fe3",
+    "amend": "0a5d777717b424039f96e0306fe6f1a61f2e7ec55bc917fb9158e01939479dd3",
+    "bypass": "0a5d777717b424039f96e0306fe6f1a61f2e7ec55bc917fb9158e01939479dd3",
+    "cancel": "3083ede53290ace75e91c5be93d75f3eaa4cce934d7a840711f1b7c1558582be",
+    "rotate": "530ad6aaf7594c4e661a89e9e70177da32f36a8611a95ea8b967892c15b74547",
+    "rotateDuring": "530ad6aaf7594c4e661a89e9e70177da32f36a8611a95ea8b967892c15b74547",
+    "attempt-freeze-until-out-of-band-proof": "2bd412de08b567ebd3b781f3f655645346d8c178ed9241311e0f8960cbbd9e4a",
+    "attempt-offline-recovery-code": "2f6c5d5f1371bfa467881a0b0f09e30502b8664f505a27f720820309edef573c",
+    "attempt-guardian-threshold": "78e848e1b06abb91827233f83fb60e7ee5039a44f3ead6fd35310ff2e5c86157",
+    "attempt-future-quorum": "fc7ff36e5237cdfccaca992f2183e047c3d03769c2a3aee08c594c3a471d81e3"
+  },
+  "rows": {
+    "founding-organization-break-glass": {
+      "v": 1,
+      "kind": "network-genesis",
+      "principal": "example.network",
+      "rootKey": "EQEIVBsef7aHG-LU0SmhZOgo0kPDJ7SB99GmtnSLMPc.ZN2FgcYRj1r4pwpQsJ31xsh0MK2xhGF4Blqiu_P89w0",
+      "policy": {
+        "v": 1,
+        "kind": "founding-organization-break-glass",
+        "parameter": "LWM9H6dk30vIOW3l8XfITanhBTpMP24OI8WnfiaE6Zk.VtdHTAt48t7LPnlWxhmAnM7p4eOmbhENOkbHuV5jmDI",
+        "fallback": "freeze-until-out-of-band-proof"
+      },
+      "sig": "sDRYB4Yl3yNU4nZvy0iTQnjo2E8rqGMt_cVvRL9aZeIfB1nk7SIvZ8VHtoIzt4rG69gHj3GNSZwY6ess4dt0oQ"
+    },
+    "freeze-until-out-of-band-proof": {
+      "v": 1,
+      "kind": "network-genesis",
+      "principal": "example.network",
+      "rootKey": "EQEIVBsef7aHG-LU0SmhZOgo0kPDJ7SB99GmtnSLMPc.ZN2FgcYRj1r4pwpQsJ31xsh0MK2xhGF4Blqiu_P89w0",
+      "policy": {
+        "v": 1,
+        "kind": "freeze-until-out-of-band-proof",
+        "parameter": "",
+        "fallback": "freeze-until-out-of-band-proof"
+      },
+      "sig": "AnE8u0H5zsmqAZFjO_E6vtbFDF2K9R4nRcnmy_qXOMFdX0VFdvPLleH8bTzblIoy90F-3TS0SaBavdmUT3dasA"
+    },
+    "offline-recovery-code": {
+      "v": 1,
+      "kind": "network-genesis",
+      "principal": "example.network",
+      "rootKey": "EQEIVBsef7aHG-LU0SmhZOgo0kPDJ7SB99GmtnSLMPc.ZN2FgcYRj1r4pwpQsJ31xsh0MK2xhGF4Blqiu_P89w0",
+      "policy": {
+        "v": 1,
+        "kind": "offline-recovery-code",
+        "parameter": "public descriptor",
+        "fallback": "freeze-until-out-of-band-proof"
+      },
+      "sig": "YDJa7H2q0UtHgVfaSjbGqOYuT3cwxffwxLGmFEVKySRAsuYN4euct7IjDlQyxdoay6jfWSMS8nGUxP88GOVAiQ"
+    },
+    "guardian-threshold": {
+      "v": 1,
+      "kind": "network-genesis",
+      "principal": "example.network",
+      "rootKey": "EQEIVBsef7aHG-LU0SmhZOgo0kPDJ7SB99GmtnSLMPc.ZN2FgcYRj1r4pwpQsJ31xsh0MK2xhGF4Blqiu_P89w0",
+      "policy": {
+        "v": 1,
+        "kind": "guardian-threshold",
+        "parameter": "public guardians",
+        "fallback": "freeze-until-out-of-band-proof"
+      },
+      "sig": "kWcdOHVhsGxnmaG4Pcc0fTPC1aqcfgxSvfR4pDxTdol7P4SaGVb7beB2OBI0hk_ZM6eQJI49qbS9ncv9Q1H7fQ"
+    },
+    "future-quorum": {
+      "v": 1,
+      "kind": "network-genesis",
+      "principal": "example.network",
+      "rootKey": "EQEIVBsef7aHG-LU0SmhZOgo0kPDJ7SB99GmtnSLMPc.ZN2FgcYRj1r4pwpQsJ31xsh0MK2xhGF4Blqiu_P89w0",
+      "policy": {
+        "v": 1,
+        "kind": "future-quorum",
+        "parameter": "opaque",
+        "fallback": "freeze-until-out-of-band-proof"
+      },
+      "sig": "XjK0YRP0dFfuziK6m1R6fTpZ_QHrewfYNjA7OuHtGuk9j290gGrhg9eDvVGVkw5IFJj1RhVuZxxPB75M_akr1g"
+    },
+    "pending": {
+      "v": 1,
+      "kind": "network-recovery",
+      "principal": "example.network",
+      "seq": 1,
+      "prevId": "4341273037047da21fb84e77139846ddc6384164a71cc3ddd4b3e03f9062b964",
+      "nextKey": "pxYkLdPBtOdtXAaGi8jhuxZICm6t8ak2itEpFGDtQWI.lO0dgGwBebgM03S8rgyaNdrkQVBpru-4RPYCYVYDN0o",
+      "nextPolicy": null,
+      "sig": "2IrbHY-Ia_rv6fESjD6J7j0EUb9bOW26nEMNcOvogGMEM3J9j8k4QRIYoK-BtMJ26HiXrbCka2a1H2PXPGUfsg"
+    },
+    "amend": {
+      "v": 1,
+      "kind": "network-recovery",
+      "principal": "example.network",
+      "seq": 1,
+      "prevId": "4341273037047da21fb84e77139846ddc6384164a71cc3ddd4b3e03f9062b964",
+      "nextKey": "pxYkLdPBtOdtXAaGi8jhuxZICm6t8ak2itEpFGDtQWI.lO0dgGwBebgM03S8rgyaNdrkQVBpru-4RPYCYVYDN0o",
+      "nextPolicy": {
+        "v": 1,
+        "kind": "freeze-until-out-of-band-proof",
+        "parameter": "",
+        "fallback": "freeze-until-out-of-band-proof"
+      },
+      "sig": "U2hPcQ6vJAzXcpMvxYOhognppe3AAPKXmkC7La4wHEsk99rhVDlNAqBjgzy6b92LBoHsXGO_S1Q6IluI1Sji2w"
+    },
+    "bypass": {
+      "v": 1,
+      "kind": "network-recovery",
+      "principal": "example.network",
+      "seq": 1,
+      "prevId": "4341273037047da21fb84e77139846ddc6384164a71cc3ddd4b3e03f9062b964",
+      "nextKey": "pxYkLdPBtOdtXAaGi8jhuxZICm6t8ak2itEpFGDtQWI.lO0dgGwBebgM03S8rgyaNdrkQVBpru-4RPYCYVYDN0o",
+      "nextPolicy": {
+        "v": 1,
+        "kind": "freeze-until-out-of-band-proof",
+        "parameter": "",
+        "fallback": "freeze-until-out-of-band-proof"
+      },
+      "sig": "_NfdkNa_vnA3qmRsO4olXS3kKOMenzvTuwTBI8vBO2Q5J8YZs-93mtqeqRukG50GNWiXrReGzy3TXDeMDNuGAw"
+    },
+    "cancel": {
+      "v": 1,
+      "kind": "network-cancel",
+      "principal": "example.network",
+      "seq": 2,
+      "prevId": "ce0da55a101b14a76df65637983b5b443b67facca94720bf5ee93123e6547fe3",
+      "pendingId": "ce0da55a101b14a76df65637983b5b443b67facca94720bf5ee93123e6547fe3",
+      "signer": "bAXJlcFolgT92nZHhqsbLrddb4Y_l64_lCaeudn5uxg.gYy37bY77Gnh-YTJchxsw8CD4sQYtj7xRpxNPyAMcvU",
+      "subject": "admin-sub",
+      "sig": "9d84_Ok9WScIim4MT6Pm5ruWjK194ZwwT1ZRWngqAutSoKer4adR6SWfLKqKfc0frJu1okKSu0IeaZiuuqUEnA"
+    },
+    "rotate": {
+      "v": 1,
+      "kind": "network-rotate",
+      "principal": "example.network",
+      "seq": 2,
+      "prevId": "ce0da55a101b14a76df65637983b5b443b67facca94720bf5ee93123e6547fe3",
+      "nextKey": "z2gEFVS9L-JS9hHBLo572OzSXtaEqEE53DTT5h2IlCA.UVnGJOQUUPZazCIIki13u9PkCLColUfFlLC5L7inBfk",
+      "sig": "MdaysvDFWofotwjha6KDAITRIdEY03P1-brfVmEa6KksN49x1G744b33M0U-6xuKHaEmyoYcqETr47_0SYIPMQ",
+      "nextSig": "9k36rP_vvSAOtM6xQ-5ASei93wY4jX1xtb9bmpNERHZxHMr9Zw8cD7da15SuORh3Hco6iiY3tBrOTyauEK-NTQ"
+    },
+    "rotateDuring": {
+      "v": 1,
+      "kind": "network-rotate",
+      "principal": "example.network",
+      "seq": 2,
+      "prevId": "ce0da55a101b14a76df65637983b5b443b67facca94720bf5ee93123e6547fe3",
+      "nextKey": "z2gEFVS9L-JS9hHBLo572OzSXtaEqEE53DTT5h2IlCA.UVnGJOQUUPZazCIIki13u9PkCLColUfFlLC5L7inBfk",
+      "sig": "SvPbXTIz56IC19-TheqTbSv5KLCNGFaD18d9EJK2CS5xUjoR_2Hi2ge2SBCLwQ_H5V8FD-K3dBL3HBAECVC5OQ",
+      "nextSig": "OTc61HXfpz1uWP4WCiG-i_LrVue1HwhEWFrEsNxj66kgHU6zH9ENU6jRX_aWKrZspzC27HLPumE9TwVRkKw1pw"
+    },
+    "attempt-freeze-until-out-of-band-proof": {
+      "v": 1,
+      "kind": "network-recovery",
+      "principal": "example.network",
+      "seq": 1,
+      "prevId": "b71cc92a40c21c2f13674d0ac5a8d0420bf06cd585560ed68193089bcc07af69",
+      "nextKey": "pxYkLdPBtOdtXAaGi8jhuxZICm6t8ak2itEpFGDtQWI.lO0dgGwBebgM03S8rgyaNdrkQVBpru-4RPYCYVYDN0o",
+      "nextPolicy": null,
+      "sig": "1ClF6Hu3S1_xaja6aMy-Pm0qBTUiHVNee7RJBUP5lnw7xVreQo4W9tsbQRKq9e2CJLBvjykzOWmetpmztOv0ug"
+    },
+    "attempt-offline-recovery-code": {
+      "v": 1,
+      "kind": "network-recovery",
+      "principal": "example.network",
+      "seq": 1,
+      "prevId": "e99e9b01692a5cfc934c460279366b35cfab3d4b64f06ee36339e6581349b691",
+      "nextKey": "pxYkLdPBtOdtXAaGi8jhuxZICm6t8ak2itEpFGDtQWI.lO0dgGwBebgM03S8rgyaNdrkQVBpru-4RPYCYVYDN0o",
+      "nextPolicy": null,
+      "sig": "QjWoUS4U1eOAN5GEDxHibXwzklFjr35PURNoTYlE0kJIDI7mTHttQNd-x2S2pOTYNNe2PG2kcV_7Xb1bB-v_-A"
+    },
+    "attempt-guardian-threshold": {
+      "v": 1,
+      "kind": "network-recovery",
+      "principal": "example.network",
+      "seq": 1,
+      "prevId": "f382287207ce7c9d66058366f3ea85d29c94f487abac2e9e675f74d4e8cebc1a",
+      "nextKey": "pxYkLdPBtOdtXAaGi8jhuxZICm6t8ak2itEpFGDtQWI.lO0dgGwBebgM03S8rgyaNdrkQVBpru-4RPYCYVYDN0o",
+      "nextPolicy": null,
+      "sig": "Z-lhNPeuarHH5kHeRcZHjduFh1Js-SANk5aENl10vdA3MWAdeGIKDw34nE7HB4QMgBEdalAuPFYuD9r1dxtBDA"
+    },
+    "attempt-future-quorum": {
+      "v": 1,
+      "kind": "network-recovery",
+      "principal": "example.network",
+      "seq": 1,
+      "prevId": "43803381ddb268a2ebd66e6ba7b844fd17135a39ca8510cd555e68b47ee9ee61",
+      "nextKey": "pxYkLdPBtOdtXAaGi8jhuxZICm6t8ak2itEpFGDtQWI.lO0dgGwBebgM03S8rgyaNdrkQVBpru-4RPYCYVYDN0o",
+      "nextPolicy": null,
+      "sig": "vGb3pvN_baidctfp0rhKJ1rJi5z62wHCkKl6BVRZn7Zbg3-6fvtgJ3tkL6-TCw0JQdn-xNP8x-dlG7hTV49XJg"
+    },
+    "unsigned": {
+      "v": 1,
+      "kind": "network-genesis",
+      "principal": "example.network",
+      "rootKey": "EQEIVBsef7aHG-LU0SmhZOgo0kPDJ7SB99GmtnSLMPc.ZN2FgcYRj1r4pwpQsJ31xsh0MK2xhGF4Blqiu_P89w0",
+      "policy": {
+        "v": 1,
+        "kind": "founding-organization-break-glass",
+        "parameter": "LWM9H6dk30vIOW3l8XfITanhBTpMP24OI8WnfiaE6Zk.VtdHTAt48t7LPnlWxhmAnM7p4eOmbhENOkbHuV5jmDI",
+        "fallback": "freeze-until-out-of-band-proof"
+      }
+    },
+    "tampered": {
+      "v": 1,
+      "kind": "network-genesis",
+      "principal": "example.network",
+      "rootKey": "EQEIVBsef7aHG-LU0SmhZOgo0kPDJ7SB99GmtnSLMPc.ZN2FgcYRj1r4pwpQsJ31xsh0MK2xhGF4Blqiu_P89w0",
+      "policy": {
+        "v": 1,
+        "kind": "freeze-until-out-of-band-proof",
+        "parameter": "",
+        "fallback": "freeze-until-out-of-band-proof"
+      },
+      "sig": "sDRYB4Yl3yNU4nZvy0iTQnjo2E8rqGMt_cVvRL9aZeIfB1nk7SIvZ8VHtoIzt4rG69gHj3GNSZwY6ess4dt0oQ"
+    }
+  },
+  "cases": [
+    {
+      "name": "founding",
+      "genesis": "founding-organization-break-glass",
+      "entries": [],
+      "now": 100,
+      "rootKey": "EQEIVBsef7aHG-LU0SmhZOgo0kPDJ7SB99GmtnSLMPc.ZN2FgcYRj1r4pwpQsJ31xsh0MK2xhGF4Blqiu_P89w0",
+      "status": null
+    },
+    {
+      "name": "last second",
+      "genesis": "founding-organization-break-glass",
+      "entries": [
+        {
+          "row": "pending",
+          "recordedAt": 100
+        }
+      ],
+      "now": 259299,
+      "rootKey": "EQEIVBsef7aHG-LU0SmhZOgo0kPDJ7SB99GmtnSLMPc.ZN2FgcYRj1r4pwpQsJ31xsh0MK2xhGF4Blqiu_P89w0",
+      "status": "pending"
+    },
+    {
+      "name": "deadline",
+      "genesis": "founding-organization-break-glass",
+      "entries": [
+        {
+          "row": "pending",
+          "recordedAt": 100
+        }
+      ],
+      "now": 259300,
+      "rootKey": "pxYkLdPBtOdtXAaGi8jhuxZICm6t8ak2itEpFGDtQWI.lO0dgGwBebgM03S8rgyaNdrkQVBpru-4RPYCYVYDN0o",
+      "status": "effective"
+    },
+    {
+      "name": "surviving admin",
+      "genesis": "founding-organization-break-glass",
+      "entries": [
+        {
+          "row": "pending",
+          "recordedAt": 100
+        },
+        {
+          "row": "cancel",
+          "recordedAt": 259299,
+          "adminSigner": "bAXJlcFolgT92nZHhqsbLrddb4Y_l64_lCaeudn5uxg.gYy37bY77Gnh-YTJchxsw8CD4sQYtj7xRpxNPyAMcvU"
+        }
+      ],
+      "now": 259300,
+      "rootKey": "EQEIVBsef7aHG-LU0SmhZOgo0kPDJ7SB99GmtnSLMPc.ZN2FgcYRj1r4pwpQsJ31xsh0MK2xhGF4Blqiu_P89w0",
+      "status": "cancelled"
+    },
+    {
+      "name": "nonadmin signer",
+      "genesis": "founding-organization-break-glass",
+      "entries": [
+        {
+          "row": "pending",
+          "recordedAt": 100
+        },
+        {
+          "row": "cancel",
+          "recordedAt": 259299,
+          "adminSigner": "EQEIVBsef7aHG-LU0SmhZOgo0kPDJ7SB99GmtnSLMPc.ZN2FgcYRj1r4pwpQsJ31xsh0MK2xhGF4Blqiu_P89w0"
+        }
+      ],
+      "now": 259300,
+      "reject": true
+    },
+    {
+      "name": "no admin decision",
+      "genesis": "founding-organization-break-glass",
+      "entries": [
+        {
+          "row": "pending",
+          "recordedAt": 100
+        },
+        {
+          "row": "cancel",
+          "recordedAt": 259299
+        }
+      ],
+      "now": 259300,
+      "reject": true
+    },
+    {
+      "name": "too late",
+      "genesis": "founding-organization-break-glass",
+      "entries": [
+        {
+          "row": "pending",
+          "recordedAt": 100
+        },
+        {
+          "row": "cancel",
+          "recordedAt": 259300,
+          "adminSigner": "bAXJlcFolgT92nZHhqsbLrddb4Y_l64_lCaeudn5uxg.gYy37bY77Gnh-YTJchxsw8CD4sQYtj7xRpxNPyAMcvU"
+        }
+      ],
+      "now": 259300,
+      "reject": true
+    },
+    {
+      "name": "ordinary rotation follows recovery",
+      "genesis": "founding-organization-break-glass",
+      "entries": [
+        {
+          "row": "pending",
+          "recordedAt": 100
+        },
+        {
+          "row": "rotate",
+          "recordedAt": 259300
+        }
+      ],
+      "now": 259300,
+      "rootKey": "z2gEFVS9L-JS9hHBLo572OzSXtaEqEE53DTT5h2IlCA.UVnGJOQUUPZazCIIki13u9PkCLColUfFlLC5L7inBfk",
+      "status": "effective"
+    },
+    {
+      "name": "old root retired",
+      "genesis": "founding-organization-break-glass",
+      "entries": [
+        {
+          "row": "pending",
+          "recordedAt": 100
+        },
+        {
+          "row": "rotateDuring",
+          "recordedAt": 259300
+        }
+      ],
+      "now": 259300,
+      "reject": true
+    },
+    {
+      "name": "ordinary rotation preserves wait",
+      "genesis": "founding-organization-break-glass",
+      "entries": [
+        {
+          "row": "pending",
+          "recordedAt": 100
+        },
+        {
+          "row": "rotateDuring",
+          "recordedAt": 100
+        }
+      ],
+      "now": 259300,
+      "rootKey": "pxYkLdPBtOdtXAaGi8jhuxZICm6t8ak2itEpFGDtQWI.lO0dgGwBebgM03S8rgyaNdrkQVBpru-4RPYCYVYDN0o",
+      "status": "effective"
+    },
+    {
+      "name": "amended policy",
+      "genesis": "founding-organization-break-glass",
+      "entries": [
+        {
+          "row": "amend",
+          "recordedAt": 100
+        }
+      ],
+      "now": 259300,
+      "rootKey": "pxYkLdPBtOdtXAaGi8jhuxZICm6t8ak2itEpFGDtQWI.lO0dgGwBebgM03S8rgyaNdrkQVBpru-4RPYCYVYDN0o",
+      "status": "effective",
+      "policyKind": "freeze-until-out-of-band-proof"
+    },
+    {
+      "name": "weak policy amendment",
+      "genesis": "founding-organization-break-glass",
+      "entries": [
+        {
+          "row": "bypass",
+          "recordedAt": 100
+        }
+      ],
+      "now": 259300,
+      "reject": true
+    },
+    {
+      "name": "gap",
+      "genesis": "founding-organization-break-glass",
+      "entries": [
+        {
+          "row": "rotate",
+          "recordedAt": 259300
+        }
+      ],
+      "now": 259300,
+      "reject": true
+    },
+    {
+      "name": "competing records",
+      "genesis": "founding-organization-break-glass",
+      "entries": [
+        {
+          "row": "pending",
+          "recordedAt": 100
+        },
+        {
+          "row": "amend",
+          "recordedAt": 100
+        }
+      ],
+      "now": 259300,
+      "reject": true
+    },
+    {
+      "name": "anchored extension",
+      "genesis": "founding-organization-break-glass",
+      "entries": [
+        {
+          "row": "pending",
+          "recordedAt": 100
+        }
+      ],
+      "now": 259300,
+      "rootKey": "pxYkLdPBtOdtXAaGi8jhuxZICm6t8ak2itEpFGDtQWI.lO0dgGwBebgM03S8rgyaNdrkQVBpru-4RPYCYVYDN0o",
+      "status": "effective",
+      "headSeq": 0,
+      "headId": "4341273037047da21fb84e77139846ddc6384164a71cc3ddd4b3e03f9062b964"
+    },
+    {
+      "name": "wrong anchor",
+      "genesis": "founding-organization-break-glass",
+      "entries": [
+        {
+          "row": "pending",
+          "recordedAt": 100
+        }
+      ],
+      "now": 259300,
+      "reject": true,
+      "headSeq": 1,
+      "headId": "0a5d777717b424039f96e0306fe6f1a61f2e7ec55bc917fb9158e01939479dd3"
+    },
+    {
+      "name": "freeze-until-out-of-band-proof",
+      "genesis": "freeze-until-out-of-band-proof",
+      "entries": [],
+      "now": 100,
+      "rootKey": "EQEIVBsef7aHG-LU0SmhZOgo0kPDJ7SB99GmtnSLMPc.ZN2FgcYRj1r4pwpQsJ31xsh0MK2xhGF4Blqiu_P89w0",
+      "status": "frozen"
+    },
+    {
+      "name": "freeze-until-out-of-band-proof grants no recovery",
+      "genesis": "freeze-until-out-of-band-proof",
+      "entries": [
+        {
+          "row": "attempt-freeze-until-out-of-band-proof",
+          "recordedAt": 100
+        }
+      ],
+      "now": 259300,
+      "reject": true
+    },
+    {
+      "name": "offline-recovery-code",
+      "genesis": "offline-recovery-code",
+      "entries": [],
+      "now": 100,
+      "rootKey": "EQEIVBsef7aHG-LU0SmhZOgo0kPDJ7SB99GmtnSLMPc.ZN2FgcYRj1r4pwpQsJ31xsh0MK2xhGF4Blqiu_P89w0",
+      "status": "frozen"
+    },
+    {
+      "name": "offline-recovery-code grants no recovery",
+      "genesis": "offline-recovery-code",
+      "entries": [
+        {
+          "row": "attempt-offline-recovery-code",
+          "recordedAt": 100
+        }
+      ],
+      "now": 259300,
+      "reject": true
+    },
+    {
+      "name": "guardian-threshold",
+      "genesis": "guardian-threshold",
+      "entries": [],
+      "now": 100,
+      "rootKey": "EQEIVBsef7aHG-LU0SmhZOgo0kPDJ7SB99GmtnSLMPc.ZN2FgcYRj1r4pwpQsJ31xsh0MK2xhGF4Blqiu_P89w0",
+      "status": "frozen"
+    },
+    {
+      "name": "guardian-threshold grants no recovery",
+      "genesis": "guardian-threshold",
+      "entries": [
+        {
+          "row": "attempt-guardian-threshold",
+          "recordedAt": 100
+        }
+      ],
+      "now": 259300,
+      "reject": true
+    },
+    {
+      "name": "future-quorum",
+      "genesis": "future-quorum",
+      "entries": [],
+      "now": 100,
+      "rootKey": "EQEIVBsef7aHG-LU0SmhZOgo0kPDJ7SB99GmtnSLMPc.ZN2FgcYRj1r4pwpQsJ31xsh0MK2xhGF4Blqiu_P89w0",
+      "status": "frozen"
+    },
+    {
+      "name": "future-quorum grants no recovery",
+      "genesis": "future-quorum",
+      "entries": [
+        {
+          "row": "attempt-future-quorum",
+          "recordedAt": 100
+        }
+      ],
+      "now": 259300,
+      "reject": true
+    },
+    {
+      "name": "unsigned genesis",
+      "genesis": "unsigned",
+      "entries": [],
+      "now": 100,
+      "reject": true
+    },
+    {
+      "name": "tampered policy",
+      "genesis": "tampered",
+      "entries": [],
+      "now": 100,
+      "reject": true
+    }
+  ]
+}
