@@ -147,3 +147,38 @@ reject string kinds containing bytes outside printable ASCII with the same
 reason. A caller that strips the owner rows presents what looks like genesis
 to a witnessed resolver. Select the owner-chain resolver and supply trusted
 floors when verifying an owner-chain account.
+
+## Device-key records (proposed owner-epoch contract)
+
+The stable principal remains unchanged. An approved device is a signing key,
+not an account or an owner-rotation successor. The `owner-device-approve` and
+`owner-device-revoke` rows sign the same length-prefixed wire format: the
+`sociacl-owner-device-v1` domain, row kind, principal, verified owner-rotation
+head ID, device sequence, predecessor device record ID, target device key,
+signing key and issuance time. The ID is SHA-256 of those bytes; sign the bytes
+with the existing low-S P-256 helper and include the compact base64url
+signature. No secret, enrollment credential or browser identifier belongs in
+the row.
+
+An owner device resolver consumes the complete device rows at the verified
+owner head. Pending keys are not in that authority history and cannot sign
+approvals. The owner-chain current key or an active device can approve or
+revoke; a revoked device is no longer authorized at its revocation position.
+In the current epoch a revoked key is not reusable. Store the returned device
+floor alongside the existing trusted owner floor, scope both to the principal,
+and update the state using a serialized append or compare-and-set. Use the
+verified head for live requests and sessions; a historical position alone is
+not an acceptance receipt.
+
+This proposal scopes authorization to an owner-rotation epoch. A legacy
+rotation does not commit to a device-history checkpoint, so the verifier does
+not treat an older epoch's device approvals as live after a rotation; the new
+owner must approve a device under the new head. This avoids assuming that a
+row signed by a retired owner and carrying an earlier timestamp was actually
+admitted then. Carry-over, if wanted, needs a separately authenticated
+checkpoint; this patch does not define one. Legacy rotation bytes, keys,
+recoveries and callers that do not use device rows remain unchanged.
+
+The TypeScript APIs are available at `sociacl-ids/owner-chain` and the Rust
+APIs are exported by `sociacl-ids`. Both use the same
+[public wire fixtures](../../vectors/ids/owner-device.json).

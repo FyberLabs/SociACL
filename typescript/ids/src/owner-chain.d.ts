@@ -13,3 +13,10 @@ export {
   signOwnerMembershipAssent, signOwnerObjectSetRow, signOwnerGroupCancel,
 } from './records.js';
 export { ownerAcceptanceReceiptBytes, verifyOwnerSignOffAt } from './owner-history-receipt.js';
+
+export {
+  OWNER_DEVICE_DOMAIN, ownerDeviceRecordBytes, ownerDeviceRecordId,
+  parseOwnerDeviceRecord, resolveOwnerDevices,
+} from './owner-device.js';
+export type { DeviceKeyKind, UnsignedOwnerDeviceRecord, OwnerDeviceRecord,
+  OwnerDeviceFloor, OwnerDeviceContext, ResolvedOwnerDevices } from './owner-device.js';
