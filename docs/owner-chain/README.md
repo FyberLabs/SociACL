@@ -220,4 +220,4 @@ Root rotation requires the current and next keys. A break-glass proposal can
 replace the root and policy at the end of the 72-hour public interval. A
 surviving admin can cancel up to, and excluding, that deadline. The same wait
 applies to a policy-only amendment. Format-only policies confer no recovery
-authority. [Shared public vectors](../../vectors/ids/network-history.json)
+authority. [Shared public vectors](../../vectors/network-history.json)

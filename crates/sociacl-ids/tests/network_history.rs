@@ -4,7 +4,7 @@ use sociacl_ids::{parse_principal_id, resolve_network_history, NetworkContext};
 #[test]
 fn shared_network_genesis_and_recovery_vectors() {
     let vectors: Value =
-        serde_json::from_str(include_str!("../../../vectors/ids/network-history.json")).unwrap();
+        serde_json::from_str(include_str!("../../../vectors/network-history.json")).unwrap();
     let founder = parse_principal_id(vectors["founderKey"].as_str().unwrap()).unwrap();
     for case in vectors["cases"].as_array().unwrap() {
         let genesis = case["genesis"].as_str().unwrap();

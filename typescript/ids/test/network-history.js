@@ -4,7 +4,7 @@ import test from 'node:test';
 import { resolveNetworkHistory, networkRecordBytes } from '../src/owner-chain.js';
 import { createHash } from 'node:crypto';
 
-const vectors = JSON.parse(readFileSync(new URL('../../../vectors/ids/network-history.json', import.meta.url)));
+const vectors = JSON.parse(readFileSync(new URL('../../../vectors/network-history.json', import.meta.url)));
 for (const c of vectors.cases) {
   test(c.name, () => {
     const entries = c.entries.map(({row, ...admission}) => ({...admission, record:vectors.rows[row]}));
