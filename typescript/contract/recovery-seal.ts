@@ -18,7 +18,7 @@ import {
   RECOVERY_NONCE_LEN,
 } from "./keyring-limits.ts";
 import { checkRecoveryPassphrase } from "./passphrase-strength.ts";
-import {passphraseRejected,deriveKey,parseHeader,writeHeader,recoveryAad,headerRotationSeq} from "./recovery-wire.ts";
+import {passphraseRejected,deriveKey,parseHeader,writeHeader,recoveryAad,headerRotationSeq,encodeRecoveryCode,RECOVERY_PASSPHRASE,RECOVERY_CODE,type RecoveryUnlock} from "./recovery-wire.ts";
 export {encodePassphrase,DOMAIN_RECOVERY} from "./recovery-wire.ts";
 import {
   HeadFloor,
@@ -372,8 +372,38 @@ export async function openRecoveryCopy(
   rotations: readonly unknown[],
   context: ResolutionContext,
 ): Promise<AccountKeyring> {
+  return openRecoveryMaterial(passphrase,envelope,expected,expectedRotationSeq,rotations,context,RECOVERY_PASSPHRASE);
+}
+
+/** Open a browser- or Rust-generated code envelope against authenticated history. */
+export async function openRecoveryCopyByCode(
+  code: string,
+  envelope: RecoveryEnvelope,
+  expected: PrincipalId,
+  expectedRotationSeq: number,
+  rotations: readonly unknown[],
+  context: ResolutionContext,
+): Promise<AccountKeyring> {
+  const secret=encodeRecoveryCode(code);
+  try {
+    return await openRecoveryMaterial(secret,envelope,expected,expectedRotationSeq,rotations,context,RECOVERY_CODE);
+  } finally {
+    secret.fill(0);
+  }
+}
+
+async function openRecoveryMaterial(
+  passphrase: Uint8Array,
+  envelope: RecoveryEnvelope,
+  expected: PrincipalId,
+  expectedRotationSeq: number,
+  rotations: readonly unknown[],
+  context: ResolutionContext,
+  unlock: RecoveryUnlock,
+): Promise<AccountKeyring> {
   if (envelope.bytes.length > RECOVERY_ABSOLUTE_MAX) throw new Error("keyring-too-large");
   const header = parseHeader(envelope.bytes);
+  if (header.unlock !== unlock) throw new Error("recovery-rejected");
   if (passphraseRejected(passphrase)) throw new Error("recovery-params");
   if (envelope.principal !== expected || header.rotationSeq !== envelope.rotationSeq) throw new Error("recovery-rejected");
   if (!Number.isSafeInteger(header.rotationSeq)) throw new Error("recovery-rejected");
@@ -391,6 +421,7 @@ export async function openRecoveryCopy(
       header.hashLength,
       header.version,
       header.salt,
+      unlock,
     );
     try {
       plain = aesDecrypt(key, header.nonce, aad, header.ciphertext);

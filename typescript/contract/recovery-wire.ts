@@ -5,6 +5,25 @@ import {canonicalDecimal,lengthPrefixed} from './canonical.ts';
 import {ARGON2ID_LIMITS,KEYRING_SERIAL_MAX,RECOVERY_HEADER_LEN,RECOVERY_NONCE_LEN,RECOVERY_TAG_LEN} from './keyring-limits.ts';
 import {assigned,passphraseWhitespace} from './unicode16.ts';
 export const DOMAIN_RECOVERY='sociacl-recovery-copy-v1';
+const DOMAIN_RECOVERY_CODE='sociacl-recovery-copy-code-v1';
+export const RECOVERY_PASSPHRASE=1;
+export const RECOVERY_CODE=2;
+export type RecoveryUnlock = typeof RECOVERY_PASSPHRASE | typeof RECOVERY_CODE;
+
+/** A canonical printable encoding of exactly 32 uniformly random bytes. */
+export function encodeRecoveryCode(code: string): Uint8Array {
+  if (typeof code !== 'string' || !/^[0-9a-f]{64}$/.test(code)) throw new Error('recovery-rejected');
+  return new TextEncoder().encode(code);
+}
+
+export function recoveryCodeFromRandom(bytes: Uint8Array): string {
+  if (bytes.length !== 32) throw new Error('recovery-rejected');
+  return Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');
+}
+
+function unlockKind(value: unknown): value is RecoveryUnlock {
+  return value === RECOVERY_PASSPHRASE || value === RECOVERY_CODE;
+}
 /** NFC, then UTF-8, against Unicode 16.0.0.
  *
  * A code point unassigned in Unicode 16.0.0 is `recovery-params` before NFC.
@@ -84,6 +103,7 @@ function inBound(value: number, bound: { readonly floor: number; readonly ceilin
 }
 
 export function parseHeader(bytes: Uint8Array): {
+  unlock: RecoveryUnlock;
   version: number;
   memoryKiB: number;
   iterations: number;
@@ -94,7 +114,8 @@ export function parseHeader(bytes: Uint8Array): {
   nonce: Uint8Array;
   ciphertext: Uint8Array;
 } {
-  if (bytes.length < RECOVERY_HEADER_LEN || bytes[0] !== 1) throw new Error("recovery-rejected");
+  const unlock = bytes[0];
+  if (bytes.length < RECOVERY_HEADER_LEN || !unlockKind(unlock)) throw new Error("recovery-rejected");
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const version = view.getUint32(1, true);
   const memoryKiB = view.getUint32(5, true);
@@ -120,6 +141,7 @@ export function parseHeader(bytes: Uint8Array): {
   if (ciphertext.length > KEYRING_SERIAL_MAX + RECOVERY_TAG_LEN) throw new Error("keyring-too-large");
   if (ciphertext.length < RECOVERY_TAG_LEN) throw new Error("recovery-rejected");
   return {
+    unlock,
     version,
     memoryKiB,
     iterations,
@@ -133,7 +155,7 @@ export function parseHeader(bytes: Uint8Array): {
 }
 
 export function headerRotationSeq(bytes: Uint8Array): number {
-  if (bytes.length < RECOVERY_HEADER_LEN || bytes[0] !== 1) throw new Error("store-rejected");
+  if (bytes.length < RECOVERY_HEADER_LEN || !unlockKind(bytes[0])) throw new Error("store-rejected");
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   return view.getUint32(29, true) * 0x100000000 + view.getUint32(25, true);
 }
@@ -146,10 +168,11 @@ export function writeHeader(
   hashLength: number,
   salt: Uint8Array,
   rotationSeq: number,
+  unlock: RecoveryUnlock = RECOVERY_PASSPHRASE,
 ): Uint8Array {
   const header = new Uint8Array(RECOVERY_HEADER_LEN + salt.length);
   const view = new DataView(header.buffer);
-  header[0] = 1;
+  header[0] = unlock;
   view.setUint32(1, version, true);
   view.setUint32(5, memoryKiB, true);
   view.setUint32(9, iterations, true);
@@ -173,6 +196,7 @@ export function recoveryAad(
   hashLength: number,
   argonVersion: number,
   salt: Uint8Array,
+  unlock: RecoveryUnlock = RECOVERY_PASSPHRASE,
 ): Uint8Array {
   const parsed = parsePrincipalId(principal);
   if (!parsed.ok || parsed.value !== principal) throw new Error("recovery-rejected");
@@ -181,7 +205,7 @@ export function recoveryAad(
   const encryption = parsePrincipalId(epub);
   if (!encryption.ok || encryption.value !== epub) throw new Error("recovery-rejected");
   return lengthPrefixed([
-    DOMAIN_RECOVERY,
+    unlock === RECOVERY_CODE ? DOMAIN_RECOVERY_CODE : DOMAIN_RECOVERY,
     parsed.value,
     canonicalDecimal(rotationSeq),
     signing.value,

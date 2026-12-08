@@ -224,7 +224,8 @@ pub use presenter::{
 pub use recovery::{
     commit_recovery_copy, delete_recovery_copy, encode_passphrase, open_recovery_copy,
     open_recovery_copy_str, recovery_envelope_hash, rotate_and_reseal, seal_recovery_copy,
-    seal_recovery_copy_str, MemoryRecoveryStore, RecoveryCopyStore, RecoveryEnvelope,
+    seal_recovery_copy_str, seal_recovery_copy_with_code, open_recovery_copy_by_code,
+    MemoryRecoveryStore, RecoveryCopyStore, RecoveryEnvelope,
 };
 pub use rotation::{
     rotate_on_revoke, CancelledGrant, EpochRotation, GrantStorage, PlainGrant, PriorRevision,
