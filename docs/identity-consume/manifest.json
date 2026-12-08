@@ -5,11 +5,15 @@
   "sha256": {
     "docs/first-contact.d.ts": "8383fae5eb1cac6b454ae3555c00abf0913e7934c300a4b4bd6a98a01ddd3824",
     "docs/identity-consume/agent-delegation.d.ts": "5980baa4950e04d43073ce1078bf31feb92b8db359ca3f83e0097bd222e9dd19",
+    "docs/identity-consume/group-signing.d.ts": "27b7907c6959c796f746e6c05ed2588acf3120c80a1be59ab3d78069b5141497",
     "docs/identity-consume/ids.d.ts": "303db2a8e551483ed98430106e3868c4b448ef668cf89d48062e752e8a070dba",
     "docs/identity-consume/index.d.ts": "b8962a9dd73c5afa4ce5cc351d7d99c9f216d4db82c8b9e2804ee8829cfc8e2c",
     "docs/identity-consume/json.d.ts": "75cfd87ea3642d505228ae228eef7edf38dc5f729b5fded383d940a9a0a19f85",
     "docs/identity-consume/keyring.d.ts": "65623f7d684f8f8a34923721b162a6eb0aa13bf92b5d97ddb09dad6dfeeb4e44",
-    "docs/identity-consume/owner-chain.d.ts": "c29ac8b0fe4dce82b3a4b44efbcb3fa980d794dcb956a24c427adf2f8bb0883b",
+    "docs/identity-consume/owner-chain-core.d.ts": "1610aa53c9deef84aa7d5f1d7d2ec91208d23242e2d6e806d500a808608edf8a",
+    "docs/identity-consume/owner-chain.d.ts": "80bee438feaf2542d88b0e0bce384ffa5660f151fa3222468ced687bf8e90e40",
+    "docs/identity-consume/owner-device.d.ts": "50ed0ad9c2ed6de12f5e42a9ac668675f3fceef2970b8ffc8e349623b9c080f9",
+    "docs/identity-consume/owner-group-rows.d.ts": "275dc416ee8da7f54f6057c62e77a1aef1d137cf52135ff82016b92bd05d95f1",
     "docs/identity-consume/owner-history-receipt.d.ts": "3a669ba86f409034ff366aab5174445715c9ea6566420687051e3521c3cc430c",
     "docs/identity-consume/reader-wrap.d.ts": "566facf33dbbfa61b2b3902fdbf959e40f383b76b9f7b36bc4d0364ba1dc656d",
     "docs/identity-consume/records.d.ts": "a558b7d1bdcbdd33fc622b5e245edb6600c9f5d44280194f8e18e8ca54853163",
@@ -50,6 +54,7 @@
     "vectors/mesh/v2/group.json": "4cd5be28ad99f840646d0c001786d59f12dc86dbdea7ffd40873a63b258a83f2",
     "vectors/mesh/v2/post.json": "207ee510b4008db9c4c29337b6354aa6db1d67ba3501ae6d64815edd3f10f946",
     "vectors/mesh/v2/request.json": "fd991e94c452dd869f9bfaa3ab68c23e1a6795684abc5b6246d3e8381a16fdcc",
-    "vectors/mesh/v2/see.json": "3341d75e369e74fdb76a73781298a8739e490f1f11364883de72dc4b3af314d0"
+    "vectors/mesh/v2/see.json": "3341d75e369e74fdb76a73781298a8739e490f1f11364883de72dc4b3af314d0",
+    "vectors/owner-device.json": "8c18fb35f8221df5c7422490af88acc9cce8ace9625291c06f405318cfacfdd5"
   }
 }
