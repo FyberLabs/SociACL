@@ -4,7 +4,7 @@ import {parsePrincipalId} from '../ids/src/index.js';
  * session issuance, passphrase strengthening, or rotation is implicit in open. */
 import {data,hex} from '../ids/src/util.js';
 import {importKeyring,exportKeyring,exportCurrentPair,exportPendingKeyring} from './keyring-browser.ts';
-import {deriveKey,parseHeader,passphraseRejected,recoveryAad,writeHeader} from './recovery-wire.ts';
+import {deriveKey,parseHeader,passphraseRejected,recoveryAad,writeHeader,encodeRecoveryCode,recoveryCodeFromRandom,RECOVERY_PASSPHRASE,RECOVERY_CODE,type RecoveryUnlock} from './recovery-wire.ts';
 import {RECOVERY_ABSOLUTE_MAX,KEYRING_SERIAL_MAX,ARGON2ID_LIMITS,RECOVERY_NONCE_LEN} from './keyring-limits.ts';
 import type {KeyringIdentity,KeyringState,ImportedKeyring,PendingKeyringRotation} from '../ids/src/keyring.js';
 import type {BrowserRecoveryEnvelope,BrowserRecoveryCurrentView,BrowserRecoveryPut,BrowserRecoveryCommitView,BrowserRecoveryCommit} from '../ids/src/recovery.js';
@@ -16,6 +16,18 @@ const rejected=():never=>{throw Error('recovery-rejected');};
  * supplies authenticated current identity/history; envelope claims are not trust. */
 export async function openRecoveryKeyring(passphrase:Uint8Array,envelope:BrowserRecoveryEnvelope,
  expected:KeyringIdentity,currentState:KeyringState,signal?:AbortSignal):Promise<ImportedKeyring>{
+ return openRecoveryMaterial(passphrase,envelope,expected,currentState,RECOVERY_PASSPHRASE,signal);
+}
+
+/** Open a code-sealed envelope only. The caller supplies authenticated history. */
+export async function openRecoveryKeyringByCode(code:string,envelope:BrowserRecoveryEnvelope,
+ expected:KeyringIdentity,currentState:KeyringState,signal?:AbortSignal):Promise<ImportedKeyring>{
+ const secret=encodeRecoveryCode(code);
+ try{return await openRecoveryMaterial(secret,envelope,expected,currentState,RECOVERY_CODE,signal);}
+ finally{secret.fill(0);}
+}
+async function openRecoveryMaterial(passphrase:Uint8Array,envelope:BrowserRecoveryEnvelope,
+ expected:KeyringIdentity,currentState:KeyringState,unlock:RecoveryUnlock,signal?:AbortSignal):Promise<ImportedKeyring>{
  let phrase:Uint8Array|undefined,key:Uint8Array|undefined,plain:Uint8Array|undefined,cryptoKeyBytes:Uint8Array<ArrayBuffer>|undefined;
  try{
   signal?.throwIfAborted();
@@ -27,9 +39,9 @@ export async function openRecoveryKeyring(passphrase:Uint8Array,envelope:Browser
   const bytes=new Uint8Array(e.bytes),owner={principal:x.principal,pub:x.pub,epub:x.epub,rotationSeq:x.rotationSeq} as KeyringIdentity;
   if(e.principal!==owner.principal||e.signingPub!==owner.pub||e.epub!==owner.epub||!Number.isSafeInteger(e.rotationSeq)||e.rotationSeq!==owner.rotationSeq)return rejected();
   const header=parseHeader(bytes);
-  if(header.rotationSeq!==owner.rotationSeq)return rejected();
+  if(header.unlock!==unlock||header.rotationSeq!==owner.rotationSeq)return rejected();
   phrase=new Uint8Array(passphrase);if(passphraseRejected(phrase))return rejected();
-  const aad=recoveryAad(owner.principal,header.rotationSeq,owner.pub,owner.epub,header.memoryKiB,header.iterations,header.parallelism,header.hashLength,header.version,header.salt);
+  const aad=recoveryAad(owner.principal,header.rotationSeq,owner.pub,owner.epub,header.memoryKiB,header.iterations,header.parallelism,header.hashLength,header.version,header.salt,unlock);
   key=await deriveKey(phrase,header.salt,header.memoryKiB,header.iterations,header.parallelism,header.hashLength);
   signal?.throwIfAborted();
   cryptoKeyBytes=new Uint8Array(key);
@@ -47,34 +59,47 @@ export async function openRecoveryKeyring(passphrase:Uint8Array,envelope:Browser
  * This does not publish, replace a stored copy, advance keys or authorize rotation. */
 export async function sealRecoveryKeyring(handle:ImportedKeyring,passphrase:Uint8Array,
  currentState:KeyringState,signal?:AbortSignal,accountHandle?:string):Promise<BrowserRecoveryEnvelope>{
- return sealMaterial(handle,passphrase,()=>exportKeyring(handle,currentState),signal,accountHandle);
+ return sealMaterial(handle,passphrase,()=>exportKeyring(handle,currentState),signal,accountHandle,RECOVERY_PASSPHRASE);
 }
 /** Encrypt explicitly prepared future keys while their original keyring remains
  * current. This produces ciphertext only, not publication or persistence. */
 export async function sealPendingRecoveryKeyring(handle:PendingKeyringRotation,passphrase:Uint8Array,
  currentState:KeyringState,signal?:AbortSignal,accountHandle?:string):Promise<BrowserRecoveryEnvelope>{
- return sealMaterial(handle,passphrase,()=>exportPendingKeyring(handle,currentState),signal,accountHandle);
+ return sealMaterial(handle,passphrase,()=>exportPendingKeyring(handle,currentState),signal,accountHandle,RECOVERY_PASSPHRASE);
+}
+/** Draw a fresh 256-bit recovery code together with its ciphertext. Only
+ * the returned envelope is safe to send to the recovery store. */
+export async function sealRecoveryKeyringWithCode(handle:ImportedKeyring,
+ currentState:KeyringState,signal?:AbortSignal):Promise<{code:string;envelope:BrowserRecoveryEnvelope}>{
+ signal?.throwIfAborted();
+ const random=crypto.getRandomValues(new Uint8Array(32));
+ let secret:Uint8Array|undefined;
+ try{
+  const code=recoveryCodeFromRandom(random);secret=encodeRecoveryCode(code);
+  const envelope=await sealMaterial(handle,secret,()=>exportKeyring(handle,currentState),signal,undefined,RECOVERY_CODE);
+  return {code,envelope};
+ }finally{random.fill(0);secret?.fill(0);}
 }
 async function sealMaterial(handle:KeyringIdentity,passphrase:Uint8Array,exportPlain:()=>Uint8Array,
- signal?:AbortSignal,accountHandle?:string):Promise<BrowserRecoveryEnvelope>{
+ signal:AbortSignal|undefined,accountHandle:string|undefined,unlock:RecoveryUnlock):Promise<BrowserRecoveryEnvelope>{
  let phrase:Uint8Array|undefined,plain:Uint8Array|undefined,key:Uint8Array|undefined,cryptoKeyBytes:Uint8Array<ArrayBuffer>|undefined,cryptoPlain:Uint8Array<ArrayBuffer>|undefined;
  const guard=()=>signal?.throwIfAborted();
  try{
   guard();if(!(passphrase instanceof Uint8Array))return rejected();
   phrase=new Uint8Array(passphrase);if(passphraseRejected(phrase))return rejected();
   plain=exportPlain();
-  await checkRecoveryPassphrase(phrase,handle.principal,accountHandle);guard();
+  if(unlock===RECOVERY_PASSPHRASE)await checkRecoveryPassphrase(phrase,handle.principal,accountHandle);guard();
   // The estimator may load asynchronously. Retain neither a stale nor closed handle.
   const checked=exportPlain();checked.fill(0);
   const p=ARGON2ID_LIMITS,salt=crypto.getRandomValues(new Uint8Array(p.saltLength.floor));
   const nonce=crypto.getRandomValues(new Uint8Array(RECOVERY_NONCE_LEN));
   key=await deriveKey(phrase,salt,p.memoryKiB.floor,p.iterations.floor,p.parallelism.floor,p.hashLength.floor);guard();
-  const aad=recoveryAad(handle.principal,handle.rotationSeq,handle.pub,handle.epub,p.memoryKiB.floor,p.iterations.floor,p.parallelism.floor,p.hashLength.floor,p.version.floor,salt);
+  const aad=recoveryAad(handle.principal,handle.rotationSeq,handle.pub,handle.epub,p.memoryKiB.floor,p.iterations.floor,p.parallelism.floor,p.hashLength.floor,p.version.floor,salt,unlock);
   cryptoKeyBytes=new Uint8Array(key);
   const cryptoKey=await crypto.subtle.importKey('raw',cryptoKeyBytes,{name:'AES-GCM'},false,['encrypt']);
   cryptoPlain=new Uint8Array(plain);
   const encrypted=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv:nonce,additionalData:new Uint8Array(aad),tagLength:128},cryptoKey,cryptoPlain));guard();
-  const header=writeHeader(p.version.floor,p.memoryKiB.floor,p.iterations.floor,p.parallelism.floor,p.hashLength.floor,salt,handle.rotationSeq);
+  const header=writeHeader(p.version.floor,p.memoryKiB.floor,p.iterations.floor,p.parallelism.floor,p.hashLength.floor,salt,handle.rotationSeq,unlock);
   const bytes=new Uint8Array(header.length+nonce.length+encrypted.length);bytes.set(header);bytes.set(nonce,header.length);bytes.set(encrypted,header.length+nonce.length);
   if(bytes.length>RECOVERY_ABSOLUTE_MAX)return rejected();
   const final=exportPlain();final.fill(0);guard();

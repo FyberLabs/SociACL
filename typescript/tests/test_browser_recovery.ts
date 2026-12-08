@@ -1,12 +1,13 @@
 // Native crypto contracts run in CI only.
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
 import {test} from 'node:test';
 import {openRecoveryKeyring,sealPendingRecoveryKeyring} from '../contract/recovery-browser.ts';
 import {openRecoveryCopy} from '../contract/recovery-seal.ts';
 import {exportKeyring,closeKeyring,prepareKeyringRotation,exportPendingKeyring,closePendingKeyring} from '../contract/keyring-browser.ts';
 import {encodeKeyring} from '../contract/keyring-codec.ts';
-import {parseHeader,deriveKey,recoveryAad} from '../contract/recovery-wire.ts';
+import {parseHeader,deriveKey,recoveryAad,writeHeader,RECOVERY_CODE} from '../contract/recovery-wire.ts';
 import {historyState} from '../ids/src/index.js';
 const read=(name:string)=>JSON.parse(readFileSync(new URL('../../vectors/'+name,import.meta.url),'utf8'));
 const vector=read('encrypted-discovery/recovery-copy.json'),legacy=read('encrypted-discovery/recovery-legacy-strength.json');
@@ -247,4 +248,39 @@ test('new admitted key signs exact pending promotion and native store rejects re
    let calls=0;assert.throws(()=>signRecoveryCommit(current,view,()=>{if(++calls>1)throw Error('changed');return currentState();}),/recovery-rejected/);
   }
  }finally{closeKeyring(current);closeKeyring(old);}
+});
+
+test('code-only recovery preserves the principal and refuses invalid copies',async()=>{
+ const {sealRecoveryKeyringWithCode,openRecoveryKeyringByCode}=await import('../contract/recovery-browser.ts');
+ const {openRecoveryCopyByCode}=await import('../contract/recovery-seal.ts');
+ const pass=new TextEncoder().encode(legacy.passphraseUtf8);
+ const handle=await openRecoveryKeyring(pass,envelope(legacy),expected,state);
+ try{
+  const {code,envelope:sealed}=await sealRecoveryKeyringWithCode(handle,state);
+  assert.match(code,/^[0-9a-f]{64}$/);assert.equal(parseHeader(sealed.bytes).unlock,2);
+  assert.equal(Buffer.from(sealed.bytes).includes(code),false);
+  const opened=await openRecoveryKeyringByCode(code,sealed,expected,state);
+  const s=state(),native=await openRecoveryCopyByCode(code,sealed,expected.principal,0,s.rotations,s.context);
+  assert.equal(opened.principal,expected.principal);
+  assert.deepEqual(exportKeyring(opened,state),encodeKeyring(native));
+  closeKeyring(opened);
+  const wrong=(code[0]==='0'?'1':'0')+code.slice(1);
+  await assert.rejects(openRecoveryKeyringByCode(wrong,sealed,expected,state),/recovery-rejected/);
+  const tampered={...sealed,bytes:new Uint8Array(sealed.bytes)};tampered.bytes[tampered.bytes.length-1]^=1;
+  await assert.rejects(openRecoveryKeyringByCode(code,tampered,expected,state),/recovery-rejected/);
+  const foreign={...sealed,principal:expected.epub};
+  await assert.rejects(openRecoveryKeyringByCode(code,foreign,expected,state),/recovery-rejected/);
+  await assert.rejects(openRecoveryKeyringByCode(code,envelope(legacy),expected,state),/recovery-rejected/);
+  await assert.rejects(openRecoveryKeyring(new TextEncoder().encode(code),sealed,expected,state),/recovery-rejected/);
+  const swapped={...sealed,bytes:new Uint8Array(sealed.bytes)};swapped.bytes[0]=1;
+  await assert.rejects(openRecoveryKeyring(new TextEncoder().encode(code),swapped,expected,state),/recovery-rejected/);
+ }finally{closeKeyring(handle);pass.fill(0);}
+});
+
+
+test('code envelope public header and authenticated domain match the Rust fixture',()=>{
+ const f=read('encrypted-discovery/recovery-code-wire.json'),salt=Uint8Array.from({length:16},(_,i)=>i);
+ assert.equal(Buffer.from(writeHeader(19,65536,3,4,32,salt,0,RECOVERY_CODE)).toString('hex'),f.headerHex);
+ const aad=recoveryAad(f.principal,0,f.signingPub,f.epub,65536,3,4,32,19,salt,RECOVERY_CODE);
+ assert.equal(createHash('sha256').update(aad).digest('hex'),f.aadSha256);
 });

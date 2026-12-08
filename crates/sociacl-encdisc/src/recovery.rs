@@ -30,6 +30,13 @@ use crate::limits::{
 use crate::store_write::{sign_store_write, verify_store_write};
 use unicode_normalization::UnicodeNormalization;
 pub(crate) const DOMAIN_RECOVERY: &str = "sociacl-recovery-copy-v1";
+const DOMAIN_RECOVERY_CODE: &str = "sociacl-recovery-copy-code-v1";
+const RECOVERY_PASSPHRASE: u8 = 1;
+const RECOVERY_CODE: u8 = 2;
+
+fn recovery_code_valid(code: &str) -> bool {
+    code.len() == 64 && code.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+}
 pub(crate) const DOMAIN_KEYRING_PLAIN_V1: &str = "sociacl-keyring-plain-v1";
 pub(crate) const DOMAIN_KEYRING_PLAIN: &str = "sociacl-keyring-plain-v2";
 pub(crate) const DOMAIN_KEYRING_PLAIN_V3: &str = "sociacl-keyring-plain-v3";
@@ -557,6 +564,22 @@ pub fn seal_recovery_copy(
     seal_recovery_signed(keyring, passphrase, keyring.current_priv(), store, handle)
 }
 
+/// Seal and store ciphertext under a freshly generated, 256-bit recovery code.
+/// The caller must keep the returned code separate from the stored envelope.
+pub fn seal_recovery_copy_with_code(
+    keyring: &AccountKeyring,
+    store: &mut impl RecoveryCopyStore,
+) -> Result<(Zeroizing<String>, RecoveryEnvelope), EncDiscError> {
+    let random = Zeroizing::new(crate::random_array::<32>());
+    let code = Zeroizing::new(encode_hex(&random[..]));
+    let salt = crate::random_array::<{ ARGON2ID_LIMITS.salt_length.floor as usize }>();
+    let nonce = crate::random_array::<RECOVERY_NONCE_LEN>();
+    let envelope = seal_recovery_material(
+        keyring, code.as_bytes(), &salt, &nonce, keyring.current_priv(), store, None, RECOVERY_CODE,
+    )?;
+    Ok((code, envelope))
+}
+
 fn seal_recovery_signed(
     keyring: &AccountKeyring,
     passphrase: &[u8],
@@ -590,21 +613,36 @@ pub(crate) fn seal_recovery_copy_with(
     store: &mut impl RecoveryCopyStore,
     handle: Option<&str>,
 ) -> Result<RecoveryEnvelope, EncDiscError> {
+    seal_recovery_material(keyring, passphrase, salt, nonce, signer_priv, store, handle, RECOVERY_PASSPHRASE)
+}
+
+fn seal_recovery_material(
+    keyring: &AccountKeyring,
+    passphrase: &[u8],
+    salt: &[u8],
+    nonce: &[u8],
+    signer_priv: &str,
+    store: &mut impl RecoveryCopyStore,
+    handle: Option<&str>,
+    unlock: u8,
+) -> Result<RecoveryEnvelope, EncDiscError> {
     if keyring.prior_lanes().len() as u64 != keyring.rotation_seq() {
         return Err(EncDiscError::BadLane);
     }
     if passphrase_rejected(passphrase) {
         return Err(EncDiscError::RecoveryParams);
     }
-    crate::passphrase::check_recovery_passphrase(passphrase, keyring.principal(), handle)?;
+    if unlock == RECOVERY_PASSPHRASE {
+        crate::passphrase::check_recovery_passphrase(passphrase, keyring.principal(), handle)?;
+    }
     if salt.len() < ARGON2ID_LIMITS.salt_length.floor as usize
         || salt.len() > ARGON2ID_LIMITS.salt_length.ceiling as usize
         || nonce.len() != RECOVERY_NONCE_LEN
     {
         return Err(EncDiscError::RecoveryParams);
     }
-    let mut plain = encode_keyring(keyring)?;
-    let mut key = derive_key(
+    let plain = Zeroizing::new(encode_keyring(keyring)?);
+    let key = derive_key(
         passphrase,
         salt,
         ARGON2ID_LIMITS.memory_kib.floor,
@@ -623,14 +661,16 @@ pub(crate) fn seal_recovery_copy_with(
         ARGON2ID_LIMITS.hash_length.floor,
         ARGON2ID_LIMITS.version.floor,
         salt,
+        unlock,
     )?;
     let ciphertext = aes_encrypt(&key, nonce, &aad, &plain)?;
-    plain.zeroize();
-    key.zeroize();
+    drop(plain);
+    drop(key);
     let mut bytes =
         Vec::with_capacity(RECOVERY_HEADER_LEN + salt.len() + nonce.len() + ciphertext.len());
-    write_header(
+    write_recovery_header(
         &mut bytes,
+        unlock,
         ARGON2ID_LIMITS.version.floor,
         ARGON2ID_LIMITS.memory_kib.floor,
         ARGON2ID_LIMITS.iterations.floor,
@@ -671,10 +711,40 @@ pub fn open_recovery_copy(
     rotations: &[serde_json::Value],
     context: &sociacl_ids::ResolutionContext<'_>,
 ) -> Result<AccountKeyring, EncDiscError> {
+    open_recovery_material(passphrase, envelope, expected, expected_rotation_seq, rotations, context, RECOVERY_PASSPHRASE)
+}
+
+/// Open only the recovery-code wire variant and verify the expected history.
+pub fn open_recovery_copy_by_code(
+    code: &str,
+    envelope: &RecoveryEnvelope,
+    expected: &PrincipalId,
+    expected_rotation_seq: u64,
+    rotations: &[serde_json::Value],
+    context: &sociacl_ids::ResolutionContext<'_>,
+) -> Result<AccountKeyring, EncDiscError> {
+    if !recovery_code_valid(code) {
+        return Err(EncDiscError::RecoveryRejected);
+    }
+    open_recovery_material(code.as_bytes(), envelope, expected, expected_rotation_seq, rotations, context, RECOVERY_CODE)
+}
+
+fn open_recovery_material(
+    passphrase: &[u8],
+    envelope: &RecoveryEnvelope,
+    expected: &PrincipalId,
+    expected_rotation_seq: u64,
+    rotations: &[serde_json::Value],
+    context: &sociacl_ids::ResolutionContext<'_>,
+    unlock: u8,
+) -> Result<AccountKeyring, EncDiscError> {
     if envelope.bytes.len() > RECOVERY_ABSOLUTE_MAX {
         return Err(EncDiscError::KeyringTooLarge);
     }
     let header = parse_header(&envelope.bytes)?;
+    if header.unlock != unlock {
+        return Err(EncDiscError::RecoveryRejected);
+    }
     if passphrase_rejected(passphrase) {
         return Err(EncDiscError::RecoveryParams);
     }
@@ -705,6 +775,7 @@ pub fn open_recovery_copy(
         header.hash_length,
         header.version,
         &header.salt,
+        unlock,
     )?;
     let mut plain = match aes_decrypt(&key, &header.nonce, &aad, &header.ciphertext) {
         Ok(plain) => plain,
@@ -1103,6 +1174,7 @@ pub(crate) fn decode_keyring(bytes: &[u8]) -> Result<KeyringFields, EncDiscError
 }
 
 struct Header {
+    unlock: u8,
     version: u32,
     memory_kib: u32,
     iterations: u32,
@@ -1115,7 +1187,7 @@ struct Header {
 }
 
 fn parse_header(bytes: &[u8]) -> Result<Header, EncDiscError> {
-    if bytes.len() < RECOVERY_HEADER_LEN || bytes[0] != 1 {
+    if bytes.len() < RECOVERY_HEADER_LEN || !matches!(bytes[0], RECOVERY_PASSPHRASE | RECOVERY_CODE) {
         return Err(EncDiscError::RecoveryRejected);
     }
     let version = read_u32(bytes, 1);
@@ -1157,6 +1229,7 @@ fn parse_header(bytes: &[u8]) -> Result<Header, EncDiscError> {
     let mut nonce = [0u8; RECOVERY_NONCE_LEN];
     nonce.copy_from_slice(&bytes[salt_end..nonce_end]);
     Ok(Header {
+        unlock: bytes[0],
         version,
         memory_kib,
         iterations,
@@ -1202,12 +1275,13 @@ fn params_allowed(
 }
 
 fn header_rotation_seq(bytes: &[u8]) -> Result<u64, EncDiscError> {
-    if bytes.len() < RECOVERY_HEADER_LEN || bytes[0] != 1 {
+    if bytes.len() < RECOVERY_HEADER_LEN || !matches!(bytes[0], RECOVERY_PASSPHRASE | RECOVERY_CODE) {
         return Err(EncDiscError::StoreRejected);
     }
     Ok(read_u64(bytes, 25))
 }
 
+#[cfg(test)]
 fn write_header(
     out: &mut Vec<u8>,
     version: u32,
@@ -1218,7 +1292,21 @@ fn write_header(
     salt: &[u8],
     rotation_seq: u64,
 ) {
-    out.push(1);
+    write_recovery_header(out, RECOVERY_PASSPHRASE, version, memory_kib, iterations, parallelism, hash_length, salt, rotation_seq);
+}
+
+fn write_recovery_header(
+    out: &mut Vec<u8>,
+    unlock: u8,
+    version: u32,
+    memory_kib: u32,
+    iterations: u32,
+    parallelism: u32,
+    hash_length: u32,
+    salt: &[u8],
+    rotation_seq: u64,
+) {
+    out.push(unlock);
     out.extend_from_slice(&version.to_le_bytes());
     out.extend_from_slice(&memory_kib.to_le_bytes());
     out.extend_from_slice(&iterations.to_le_bytes());
@@ -1240,6 +1328,7 @@ fn recovery_aad(
     hash_length: u32,
     argon_version: u32,
     salt: &[u8],
+    unlock: u8,
 ) -> Result<Vec<u8>, EncDiscError> {
     let parsed = parse_principal_id(principal).map_err(|_| EncDiscError::RecoveryRejected)?;
     if parsed.as_ref() != principal {
@@ -1255,7 +1344,7 @@ fn recovery_aad(
     }
     let salt_hex = encode_hex(salt);
     canonical::length_prefixed(&[
-        DOMAIN_RECOVERY,
+        if unlock == RECOVERY_CODE { DOMAIN_RECOVERY_CODE } else { DOMAIN_RECOVERY },
         parsed.as_ref(),
         canonical::canonical_decimal(rotation_seq)?.as_str(),
         signing.as_ref(),
@@ -1595,6 +1684,56 @@ mod tests {
         assert!(store.get_copy(keyring.principal(), 0).unwrap().is_none());
         assert!(encode_passphrase("\u{feff}").is_ok());
         assert!(encode_passphrase("\u{200b}").is_ok());
+    }
+
+    #[test]
+    fn recovery_code_public_wire_matches_shared_fixture() {
+        use sha2::{Digest, Sha256};
+        let vector: serde_json::Value = serde_json::from_str(include_str!(
+            "../../../vectors/encrypted-discovery/recovery-code-wire.json"
+        )).unwrap();
+        let field = |name: &str| vector.get(name).unwrap().as_str().unwrap();
+        let salt: Vec<u8> = (0..16).collect();
+        let mut header = Vec::new();
+        write_recovery_header(&mut header, RECOVERY_CODE, 19, 65536, 3, 4, 32, &salt, 0);
+        assert_eq!(encode_hex(&header), field("headerHex"));
+        let aad = recovery_aad(field("principal"), 0, field("signingPub"), field("epub"),
+            65536, 3, 4, 32, 19, &salt, RECOVERY_CODE).unwrap();
+        assert_eq!(encode_hex(&Sha256::digest(aad)), field("aadSha256"));
+    }
+
+    #[test]
+    fn recovery_code_uses_separate_wire_mode_and_checks_authenticated_owner() {
+        let held = hold();
+        let ctx = context_of(&held);
+        let keyring = genesis_keyring();
+        let mut store = MemoryRecoveryStore::new(watch(&[], &ctx), crate::HeadFloor::new());
+        let (code, copy) = seal_recovery_copy_with_code(&keyring, &mut store).unwrap();
+        assert!(recovery_code_valid(&code));
+        assert_eq!(copy.bytes[0], RECOVERY_CODE);
+        assert!(!copy.bytes.windows(code.len()).any(|window| window == code.as_bytes()));
+        assert_eq!(store.get_copy(keyring.principal(), 0).unwrap(), Some(copy.clone()));
+        let open = |text: &str, envelope: &RecoveryEnvelope, expected: &PrincipalId| {
+            open_recovery_copy_by_code(text, envelope, expected, 0, &[], &ctx)
+        };
+        let opened = open(&code, &copy, keyring.principal()).unwrap();
+        assert_eq!(opened.current_priv(), keyring.current_priv());
+        let wrong = if code.starts_with('0') { "1" } else { "0" }.to_owned() + &code[1..];
+        assert!(matches!(open(&wrong, &copy, keyring.principal()), Err(EncDiscError::RecoveryRejected)));
+        assert!(matches!(open(&code, &copy, keyring.current_epub()), Err(EncDiscError::RecoveryRejected)));
+        let mut tampered = copy.clone();
+        *tampered.bytes.last_mut().unwrap() ^= 1;
+        assert!(matches!(open(&code, &tampered, keyring.principal()), Err(EncDiscError::RecoveryRejected)));
+        assert!(matches!(
+            open_recovery_copy(code.as_bytes(), &copy, keyring.principal(), 0, &[], &ctx),
+            Err(EncDiscError::RecoveryRejected),
+        ));
+        tampered = copy;
+        tampered.bytes[0] = RECOVERY_PASSPHRASE;
+        assert!(matches!(
+            open_recovery_copy(code.as_bytes(), &tampered, keyring.principal(), 0, &[], &ctx),
+            Err(EncDiscError::RecoveryRejected),
+        ));
     }
 
     #[test]

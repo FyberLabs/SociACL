@@ -236,6 +236,16 @@ The account keyring can be sealed under a passphrase the user keeps. The passphr
 
 The domain is `sociacl-recovery-copy-v1`. The envelope version byte is 1. The header is little-endian: Argon2 version, memory in KiB, iterations, parallelism, hash length, salt length, then the keyring version as a u64. The keyring version is `rotationSeq`. Salt follows the header, then a 12-byte AES-GCM nonce, then the ciphertext and tag. Seal draws the salt and the nonce internally. A caller does not pass them.
 
+A recovery-code envelope uses byte 2 and domain `sociacl-recovery-copy-code-v1`.
+It uses the same header, bounded Argon2id parameters and authenticated metadata.
+The unlock input is the ASCII encoding of 64 lowercase hexadecimal characters,
+generated from 32 cryptographically random bytes when sealing. Code opening
+rejects the passphrase wire variant; passphrase opening rejects the code variant.
+Sealing returns the code separately for one-time display by the caller; only
+the envelope may be sent to a recovery store. Wallet and OIDC sessions are
+retrieval gates, not unlock material. Version 1 passphrase bytes and existing
+copies are unchanged.
+
 Argon2id is version `0x13`. The floor is RFC 9106's second recommended option: memory `m=65536` KiB (64 MiB), `t=3`, `p=4`, hash length 32. Those cost parameters are also the ceiling, held in one constant in each language. A sealed copy cannot ask for less memory, and a hostile copy cannot ask for more. Mobile uses this same 64 MiB profile. Salt length is the only range: 16 through 64 bytes. Production seal uses 16. Open checks the header numbers, including the declared salt length, before it slices the salt and before it runs the KDF. A value just below the floor or just above the ceiling is `recovery-params`. An empty passphrase, and a whitespace-only passphrase, are `recovery-params`. The shared vectors pin the floor, the ceiling, and a reject row on each side of each bound.
 
 A passphrase string is normalized to Unicode NFC, in the style of an RFC 8265 OpaqueString, and then encoded as UTF-8. The assigned set is Unicode 16.0.0. A code point unassigned in that version is `recovery-params` before NFC, so a Unicode 17 mark such as U+1ACF cannot reorder. The TypeScript string API checks the runtime before it normalizes. The probe is U+11382 followed by U+113C9, which Unicode 16 NFC composes to U+11383. A runtime whose normalization data is older than Unicode 16 fails that probe, and `encodePassphrase` throws `unicode-version` without deriving a key. The byte API does not run that probe. `encode_passphrase` / `encodePassphrase` do that, and the string seal and open APIs call them. The byte API does not normalize again. It applies the same Unicode 16 assignment check and the same whitespace check, so a string sealed in one language opens in the other. Whitespace is one explicit set in both languages, the Unicode 16 `White_Space` property, including U+0085 NEXT LINE. U+FEFF is not in that set. Leading and trailing whitespace on a passphrase that also contains a non-whitespace character is preserved. Composed and decomposed `é` derive the same key. Empty and whitespace-only passphrases, including a string of only U+0085, are `recovery-params`.

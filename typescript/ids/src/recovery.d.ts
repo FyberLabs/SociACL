@@ -42,3 +42,8 @@ export function signRecoveryCommit(handle:ImportedKeyring,view:BrowserRecoveryCo
 /** Sign only the exact prepared next-key transition after native present wallet
  * proof/history checks. input has no nextSig or attest. No publication occurs. */
 export function signPendingWalletRotation(pending:PendingKeyringRotation,input:unknown,currentState:KeyringState):Readonly<Record<string,unknown>>;
+
+/** Open a recovery-code envelope against authenticated current identity/history. */
+export function openRecoveryKeyringByCode(code:string,envelope:BrowserRecoveryEnvelope,expected:KeyringIdentity,currentState:KeyringState,signal?:AbortSignal):Promise<ImportedKeyring>;
+/** Draw a 256-bit recovery code and seal a copy. Share only the envelope. */
+export function sealRecoveryKeyringWithCode(handle:ImportedKeyring,currentState:KeyringState,signal?:AbortSignal):Promise<{code:string;envelope:BrowserRecoveryEnvelope}>;
