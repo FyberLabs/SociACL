@@ -148,35 +148,51 @@ reason. A caller that strips the owner rows presents what looks like genesis
 to a witnessed resolver. Select the owner-chain resolver and supply trusted
 floors when verifying an owner-chain account.
 
-## Device-key records (proposed owner-epoch contract)
+## Device-key records and live authorization
 
 The stable principal remains unchanged. An approved device is a signing key,
 not an account or an owner-rotation successor. The `owner-device-approve` and
 `owner-device-revoke` rows sign the same length-prefixed wire format: the
 `sociacl-owner-device-v1` domain, row kind, principal, verified owner-rotation
 head ID, device sequence, predecessor device record ID, target device key,
-signing key and issuance time. The ID is SHA-256 of those bytes; sign the bytes
-with the existing low-S P-256 helper and include the compact base64url
-signature. No secret, enrollment credential or browser identifier belongs in
-the row.
+signing key and issuance time. The ID is SHA-256 of those bytes. The current
+owner or an active device can authorize a row; revocation ends authority at
+its position in the active epoch. A revoked key cannot be approved again in
+that epoch. Pending keys confer no authority.
 
-An owner device resolver consumes the complete device rows at the verified
-owner head. Pending keys are not in that authority history and cannot sign
-approvals. The owner-chain current key or an active device can approve or
-revoke; a revoked device is no longer authorized at its revocation position.
-In the current epoch a revoked key is not reusable. Store the returned device
-floor alongside the existing trusted owner floor, scope both to the principal,
-and update the state using a serialized append or compare-and-set. Use the
-verified head for live requests and sessions; a historical position alone is
-not an acceptance receipt.
+### Trusted current device-head checkpoint
 
-This proposal scopes authorization to an owner-rotation epoch. A legacy
-rotation does not commit to a device-history checkpoint, so the verifier does
-not treat an older epoch's device approvals as live after a rotation; the new
-owner must approve a device under the new head. This avoids assuming that a
-row signed by a retired owner and carrying an earlier timestamp was actually
-admitted then. Carry-over, if wanted, needs a separately authenticated
-checkpoint; this patch does not define one. Legacy rotation bytes, keys,
+Both resolvers require the latest accepted `owner-device-checkpoint`. It uses
+the distinct length-prefixed `sociacl-owner-device-checkpoint-v1` domain
+followed by the principal, verified owner-rotation head ID, decimal device
+sequence and exact device head ID. The sequence and ID are zero for an empty
+device history. Only the current **owner signing key**, not a device key, can
+sign the checkpoint. Both record types use the existing low-S P-256 helpers
+and compact base64url signatures. No secret, enrollment credential or browser
+identifier belongs in these rows.
+
+Checkpoint signature verification proves integrity and authority, **not
+freshness**. Callers must obtain the latest accepted checkpoint separately
+from an authoritative current-state read in the same principal's existing
+owner-history storage. Do not take the checkpoint from an untrusted device
+request or the response that supplies its untrusted history. Do not fall back
+to a cached checkpoint or a rollback floor when the authoritative read is
+unavailable. The authorizing service must coordinate the admitted records and
+checkpoint with a serialized commit or compare-and-set and bind authorization
+to that state. Do not publish a partial update as a current head.
+
+Use `resolveOwnerDevices` with `trustedCheckpoint` in TypeScript or
+`resolve_owner_devices` with `trusted_checkpoint` in Rust. Both independently
+validate every record and insist that the checkpoint covers the full exact
+head. Use `isApproved` or `is_approved` for live device authority.
+`isApprovedAt` or `is_approved_at` is a historical query, not an acceptance
+receipt. Persist the verified device floor alongside the existing owner floor,
+scoped to the principal, to reject rollback in that epoch. The floor does not
+replace the trusted checkpoint.
+
+Owner rotation starts a new device epoch. The rotated owner signs a new
+checkpoint and devices must be reapproved under that head. Earlier approvals
+never grant authority under the new head. Existing rotation bytes, keyrings,
 recoveries and callers that do not use device rows remain unchanged.
 
 The TypeScript APIs are available at `sociacl-ids/owner-chain` and the Rust

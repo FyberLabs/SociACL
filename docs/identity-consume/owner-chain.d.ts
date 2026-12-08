@@ -16,7 +16,9 @@ export { ownerAcceptanceReceiptBytes, verifyOwnerSignOffAt } from './owner-histo
 
 export {
   OWNER_DEVICE_DOMAIN, ownerDeviceRecordBytes, ownerDeviceRecordId,
-  parseOwnerDeviceRecord, resolveOwnerDevices,
+  parseOwnerDeviceRecord, resolveOwnerDevices, OWNER_DEVICE_CHECKPOINT_DOMAIN,
+  ownerDeviceCheckpointBytes, parseOwnerDeviceCheckpoint,
 } from './owner-device.js';
 export type { DeviceKeyKind, UnsignedOwnerDeviceRecord, OwnerDeviceRecord,
-  OwnerDeviceFloor, OwnerDeviceContext, ResolvedOwnerDevices } from './owner-device.js';
+  OwnerDeviceFloor, OwnerDeviceContext, ResolvedOwnerDevices,
+  UnsignedOwnerDeviceCheckpoint, OwnerDeviceCheckpoint } from './owner-device.js';

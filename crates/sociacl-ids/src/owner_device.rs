@@ -9,6 +9,7 @@ use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
 
 pub const OWNER_DEVICE_DOMAIN: &str = "sociacl-owner-device-v1";
+pub const OWNER_DEVICE_CHECKPOINT_DOMAIN: &str = "sociacl-owner-device-checkpoint-v1";
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "kebab-case")]
@@ -47,6 +48,28 @@ impl<'de> Deserialize<'de> for OwnerDeviceRecord {
     }
 }
 
+/// An owner-signed head, authenticated for integrity, not for freshness.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize)]
+#[serde(
+    tag = "kind",
+    rename = "owner-device-checkpoint",
+    rename_all = "camelCase"
+)]
+pub struct OwnerDeviceCheckpoint {
+    pub v: u8,
+    pub principal: PrincipalId,
+    pub owner_head: String,
+    pub seq: u64,
+    pub id: String,
+    pub sig: String,
+}
+
+impl<'de> Deserialize<'de> for OwnerDeviceCheckpoint {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        parse_owner_device_checkpoint(&Value::deserialize(d)?).map_err(serde::de::Error::custom)
+    }
+}
+
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct OwnerDeviceFloor {
@@ -58,15 +81,24 @@ pub struct OwnerDeviceFloor {
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct ResolvedOwnerDevices {
-    pub head: OwnerDeviceFloor,
+    head: OwnerDeviceFloor,
     pub current_owner: PrincipalId,
     // Inclusive approval, exclusive revocation.
     devices: BTreeMap<PrincipalId, (u64, Option<u64>)>,
 }
 
 impl ResolvedOwnerDevices {
+    pub fn head(&self) -> &OwnerDeviceFloor {
+        &self.head
+    }
+
+    /// Query live authority at the independently sourced, verified checkpoint.
+    pub fn is_approved(&self, device: &PrincipalId) -> bool {
+        self.is_approved_at(device, self.head.seq)
+    }
+
     /// Query device authority just after this verified position, including revocation at that position.
-    /// For live requests use the verified head. A historic position does not prove acceptance.
+    /// A historic position does not prove acceptance. For live requests use `is_approved`.
     pub fn is_approved_at(&self, device: &PrincipalId, seq: u64) -> bool {
         seq <= self.head.seq
             && self
@@ -152,17 +184,85 @@ pub fn parse_owner_device_record(raw: &Value) -> Result<OwnerDeviceRecord, Reaso
     })
 }
 
-/// Resolve the complete active-epoch device chain using existing owner history.
-/// Persist the returned device floor with the owner state and never trust a caller-supplied history floor.
+/// Canonical bytes for the current owner key to sign after authoritative head admission.
+pub fn owner_device_checkpoint_bytes(checkpoint: &OwnerDeviceCheckpoint) -> Vec<u8> {
+    lp(&[
+        OWNER_DEVICE_CHECKPOINT_DOMAIN,
+        checkpoint.principal.as_ref(),
+        &checkpoint.owner_head,
+        &checkpoint.seq.to_string(),
+        &checkpoint.id,
+    ])
+}
+
+pub fn parse_owner_device_checkpoint(raw: &Value) -> Result<OwnerDeviceCheckpoint, Reason> {
+    if number(&raw["v"]) != Ok(1)
+        || raw["kind"].as_str() != Some("owner-device-checkpoint")
+        || !only(
+            raw,
+            &["v", "kind", "principal", "ownerHead", "seq", "id", "sig"],
+        )
+    {
+        return Err(Reason::BadRecord);
+    }
+    let get_id = |name: &str| {
+        raw[name]
+            .as_str()
+            .filter(|id| is_hex(id, 64))
+            .map(str::to_string)
+            .ok_or(Reason::BadRecord)
+    };
+    let owner_head = get_id("ownerHead")?;
+    let id = get_id("id")?;
+    let seq = number(&raw["seq"])?;
+    if (seq == 0) != (id == OWNER_CHAIN_GENESIS_PREV_ID) {
+        return Err(Reason::BadRecord);
+    }
+    let principal = parse_principal_id(raw["principal"].as_str().ok_or(Reason::NotString)?)?;
+    let sig = field(raw, "sig", 128)
+        .map_err(|_| Reason::BadSignature)?
+        .into();
+    Ok(OwnerDeviceCheckpoint {
+        v: 1,
+        principal,
+        owner_head,
+        seq,
+        id,
+        sig,
+    })
+}
+
+/// Resolve the complete active-epoch device chain, requiring an owner-signed checkpoint.
+///
+/// The caller must obtain `trusted_checkpoint` as the latest accepted head from an authoritative
+/// current-state read independent of the supplied device rows. A valid signature does not prove
+/// freshness. Fail closed without that read; never substitute an untrusted request checkpoint or
+/// a locally stored rollback floor. Persist the returned head alongside the trusted owner state.
 pub fn resolve_owner_devices(
     principal: &PrincipalId,
     rotations: &[Value],
     records: &[Value],
     context: &OwnerHistoryContext<'_>,
     floor: Option<&OwnerDeviceFloor>,
+    trusted_checkpoint: &Value,
 ) -> Result<ResolvedOwnerDevices, Reason> {
     bounded(records.len())?;
+    let checkpoint = parse_owner_device_checkpoint(trusted_checkpoint)?;
     let owner = resolve_owner_history(principal, rotations, context)?;
+    if &checkpoint.principal != principal {
+        return Err(Reason::BadRecord);
+    }
+    if checkpoint.owner_head != owner.head.head_id || checkpoint.seq != records.len() as u64 {
+        return Err(Reason::BadSequence);
+    }
+    if !verify_p256_signature(
+        &owner.current_key,
+        &checkpoint.sig,
+        &owner_device_checkpoint_bytes(&checkpoint),
+        true,
+    ) {
+        return Err(Reason::BadSignature);
+    }
     if let Some(f) = floor {
         if !is_hex(&f.owner_head, 64)
             || !is_hex(&f.id, 64)
@@ -247,7 +347,7 @@ pub fn resolve_owner_devices(
             floor_met = f.id == prev_id;
         }
     }
-    if !floor_met {
+    if !floor_met || checkpoint.id != prev_id {
         return Err(Reason::BadSequence);
     }
     let head = OwnerDeviceFloor {
@@ -271,6 +371,7 @@ mod tests {
     fn shared_owner_device_vectors() {
         let v: Value = serde_json::from_str(include_str!("../../../vectors/owner-device.json"))
             .expect("public owner-device fixture");
+        let cp = &v["checkpoints"];
         let key = |name: &str| parse_principal_id(v[name].as_str().unwrap()).unwrap();
         let principal = key("principal");
         let a = key("a");
@@ -281,76 +382,146 @@ mod tests {
             now: 200,
             ..Default::default()
         };
-        let resolve = |rows: &[Value]| resolve_owner_devices(&principal, &[], rows, &ctx, None);
+        let resolve = |rows: &[Value], checkpoint: &Value| {
+            resolve_owner_devices(&principal, &[], rows, &ctx, None, checkpoint)
+        };
         let ids: Vec<_> = records
             .iter()
             .map(|row| owner_device_record_id(&parse_owner_device_record(row).unwrap()))
             .collect();
         assert_eq!(serde_json::to_value(ids).unwrap(), v["ids"]);
+        let checkpoint = parse_owner_device_checkpoint(&cp["current"]).unwrap();
+        assert_eq!(serde_json::to_value(&checkpoint).unwrap(), cp["current"]);
+        let bytes: String = owner_device_checkpoint_bytes(&checkpoint)
+            .iter()
+            .map(|b| format!("{b:02x}"))
+            .collect();
+        assert_eq!(bytes, v["checkpointBytes"].as_str().unwrap());
         let reversed = records.iter().rev().cloned().collect::<Vec<_>>();
-        let state = resolve(&reversed).unwrap();
+        let state = resolve(&reversed, &cp["current"]).unwrap();
         assert_eq!(state.current_owner, principal);
         assert!(!state.is_approved_at(&a, 0));
         assert!(state.is_approved_at(&a, 1));
         assert!(state.is_approved_at(&a, 2));
         assert!(!state.is_approved_at(&a, 3));
-        assert!(!state.is_approved_at(&pending, 3));
-        assert!(state.is_approved_at(&b, 3));
         assert!(!state.is_approved_at(&b, 4));
+        assert!(!state.is_approved(&a));
+        assert!(!state.is_approved(&pending));
+        assert!(state.is_approved(&b));
+
+        assert_eq!(resolve(records, &Value::Null), Err(Reason::BadRecord));
         assert_eq!(
-            resolve(&[v["refusals"]["unapproved"].clone()]),
+            resolve(records, &cp["wrongSigner"]),
             Err(Reason::BadSignature)
         );
         assert_eq!(
-            resolve(&[v["refusals"]["wrongPrincipal"].clone()]),
+            resolve(records, &cp["wrongPrincipal"]),
+            Err(Reason::BadRecord)
+        );
+        assert_eq!(resolve(records, &cp["wrongId"]), Err(Reason::BadSequence));
+        assert_eq!(resolve(&[], &cp["current"]), Err(Reason::BadSequence));
+        assert!(!resolve(&[], &cp["empty"]).unwrap().is_approved(&a));
+        let mut malformed = cp["empty"].clone();
+        malformed["id"] = Value::String("1".repeat(64));
+        assert_eq!(
+            parse_owner_device_checkpoint(&malformed),
+            Err(Reason::BadRecord)
+        );
+
+        assert_eq!(
+            resolve(&[v["refusals"]["unapproved"].clone()], &cp["unapproved"]),
+            Err(Reason::BadSignature)
+        );
+        assert_eq!(
+            resolve(
+                &[v["refusals"]["wrongPrincipal"].clone()],
+                &cp["wrongPrincipalRow"]
+            ),
             Err(Reason::BadRecord)
         );
         let mut later = records.clone();
         later.push(v["refusals"]["revoked"].clone());
-        assert_eq!(resolve(&later), Err(Reason::BadSignature));
+        assert_eq!(resolve(&later, &cp["revoked"]), Err(Reason::BadSignature));
         assert_eq!(
-            resolve(&[records[0].clone(), v["refusals"]["fork"].clone()]),
+            resolve(
+                &[records[0].clone(), v["refusals"]["fork"].clone()],
+                &cp["fork"]
+            ),
             Err(Reason::RotationFork)
         );
         assert_eq!(
-            resolve(&[records[0].clone(), records[2].clone()]),
+            resolve(&[records[0].clone(), records[2].clone()], &cp["gap"]),
             Err(Reason::BadSequence)
         );
-        let mut extra = records[0].clone();
-        extra["extra"] = Value::Bool(true);
-        assert_eq!(resolve(&[extra]), Err(Reason::BadRecord));
+        let mut extra = records.clone();
+        extra[0]["extra"] = Value::Bool(true);
+        assert_eq!(resolve(&extra, &cp["current"]), Err(Reason::BadRecord));
         assert_eq!(
             resolve_owner_devices(
                 &principal,
                 &[],
                 records,
                 &OwnerHistoryContext { now: 102, ..ctx },
-                None
+                None,
+                &cp["current"]
             ),
             Err(Reason::FutureRecord)
         );
         assert_eq!(
-            resolve_owner_devices(&principal, &[], &records[..2], &ctx, Some(&state.head)),
+            resolve_owner_devices(&principal, &[], &[], &ctx, Some(state.head()), &cp["empty"]),
             Err(Reason::BadSequence)
         );
-        assert!(resolve_owner_devices(&principal, &[], records, &ctx, Some(&state.head)).is_ok());
+        assert!(resolve_owner_devices(
+            &principal,
+            &[],
+            records,
+            &ctx,
+            Some(state.head()),
+            &cp["current"]
+        )
+        .is_ok());
         let rotation = [v["rotation"].clone()];
         assert_eq!(
-            resolve_owner_devices(&principal, &rotation, records, &ctx, Some(&state.head)),
+            resolve_owner_devices(
+                &principal,
+                &rotation,
+                &[],
+                &ctx,
+                Some(state.head()),
+                &cp["empty"]
+            ),
             Err(Reason::BadSequence)
         );
+        let empty = resolve_owner_devices(
+            &principal,
+            &rotation,
+            &[],
+            &ctx,
+            Some(state.head()),
+            &cp["rotatedEmpty"],
+        )
+        .unwrap();
+        assert!(!empty.is_approved(&b));
         let advanced = resolve_owner_devices(
             &principal,
             &rotation,
             &[v["rotated"].clone()],
             &ctx,
-            Some(&state.head),
+            Some(state.head()),
+            &cp["rotated"],
         )
         .unwrap();
-        assert!(advanced.is_approved_at(&b, 1));
-        assert!(!advanced.is_approved_at(&a, 1));
+        assert!(advanced.is_approved(&b));
+        assert!(!advanced.is_approved(&a));
         assert_eq!(
-            resolve_owner_devices(&principal, &[], records, &ctx, Some(&advanced.head)),
+            resolve_owner_devices(
+                &principal,
+                &[],
+                records,
+                &ctx,
+                Some(advanced.head()),
+                &cp["current"]
+            ),
             Err(Reason::BadSequence)
         );
     }

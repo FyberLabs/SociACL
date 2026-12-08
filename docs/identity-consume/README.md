@@ -16,7 +16,7 @@ Do not treat successful TypeScript compilation as verification of a record.
 | Forum need/offer transitions outside Check | `acceptForumNeedTransition`, `acceptForumOfferTransition` in `../s3rch-check.d.ts` | `vectors/mesh/forum-transitions.json`, `vectors/mesh/forums.json` |
 | Scoped agent credentials and revocation | `parseAgentDelegation`, `verifyAgentDelegation`, `parseAgentRevocation` | `vectors/agent-delegation/v1.json` |
 | Owner-chain rotation and sign-off (no site witness) | `resolveOwnerChain`, `verifyOwnerSignOff` | `typescript/ids/test/owner-chain.js` |
-| Proposed owner-epoch device approval and revocation | `parseOwnerDeviceRecord`, `resolveOwnerDevices` | `vectors/owner-device.json` |
+| Owner-epoch device approval, revocation and checkpoint | `parseOwnerDeviceRecord`, `parseOwnerDeviceCheckpoint`, `resolveOwnerDevices` | `vectors/owner-device.json` |
 | Signed object and grant authority | `verifyObjectRecord`, `verifySeeGrant`, `verifyPostGrant`, `verifySignedAt` | `vectors/mesh/v2/{see,post}.json` |
 
 The principal is always the stable SEA genesis identity. Wallet addresses and

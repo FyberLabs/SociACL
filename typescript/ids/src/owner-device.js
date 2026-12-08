@@ -9,10 +9,13 @@ import { data, fail, hex, integer, lp, ok, text } from './util.js';
 /** @typedef {{v: 1, kind: DeviceKeyKind, principal: PrincipalId, ownerHead: string, seq: number, prevId: string, deviceKey: PrincipalId, signerKey: PrincipalId, issuedAt: number}} UnsignedOwnerDeviceRecord */
 /** @typedef {UnsignedOwnerDeviceRecord & {sig: string}} OwnerDeviceRecord */
 /** @typedef {{ownerSeq: number, ownerHead: string, seq: number, id: string}} OwnerDeviceFloor */
-/** @typedef {import('./types.js').OwnerHistoryContext & {deviceFloor?: OwnerDeviceFloor | null}} OwnerDeviceContext */
-/** @typedef {{head: OwnerDeviceFloor, currentOwner: PrincipalId, isApprovedAt: (key: unknown, seq: number) => boolean}} ResolvedOwnerDevices */
+/** @typedef {{v: 1, kind: 'owner-device-checkpoint', principal: PrincipalId, ownerHead: string, seq: number, id: string}} UnsignedOwnerDeviceCheckpoint */
+/** @typedef {UnsignedOwnerDeviceCheckpoint & {sig: string}} OwnerDeviceCheckpoint */
+/** @typedef {import('./types.js').OwnerHistoryContext & {trustedCheckpoint: unknown, deviceFloor?: OwnerDeviceFloor | null}} OwnerDeviceContext */
+/** @typedef {{head: OwnerDeviceFloor, currentOwner: PrincipalId, isApproved: (key: unknown) => boolean, isApprovedAt: (key: unknown, seq: number) => boolean}} ResolvedOwnerDevices */
 
 export const OWNER_DEVICE_DOMAIN = 'sociacl-owner-device-v1';
+export const OWNER_DEVICE_CHECKPOINT_DOMAIN = 'sociacl-owner-device-checkpoint-v1';
 const recordFields = ['v','kind','principal','ownerHead','seq','prevId','deviceKey','signerKey','issuedAt','sig'];
 /** @param {unknown} value */
 const isId = value => typeof value === 'string' && /^[0-9a-f]{64}$/.test(value);
@@ -47,6 +50,31 @@ export function parseOwnerDeviceRecord(raw) {
     issuedAt: r.issuedAt, sig: sig.value}));
 }
 
+/**
+ * Canonical bytes for the current owner key to sign after authoritative head admission.
+ * @param {UnsignedOwnerDeviceCheckpoint} checkpoint
+ */
+export function ownerDeviceCheckpointBytes(checkpoint) {
+  return lp([OWNER_DEVICE_CHECKPOINT_DOMAIN, checkpoint.principal, checkpoint.ownerHead,
+    String(checkpoint.seq), checkpoint.id]);
+}
+
+/** @param {unknown} raw @returns {Result<OwnerDeviceCheckpoint>} */
+export function parseOwnerDeviceCheckpoint(raw) {
+  const d = data(raw); if (!d.ok) return d;
+  const c = d.value;
+  if (c.v !== 1 || c.kind !== 'owner-device-checkpoint'
+    || !Object.keys(c).every(key => ['v','kind','principal','ownerHead','seq','id','sig'].includes(key))
+    || typeof c.ownerHead !== 'string' || !isId(c.ownerHead)
+    || typeof c.id !== 'string' || !isId(c.id)
+    || typeof c.seq !== 'number' || !integer(c.seq)
+    || (c.seq === 0) !== (c.id === OWNER_CHAIN_GENESIS_PREV_ID)) return fail('bad-record');
+  const principal = parsePrincipalId(c.principal); if (!principal.ok) return principal;
+  const sig = text(c.sig, 128); if (!sig.ok) return fail('bad-signature');
+  return ok(Object.freeze({v: 1, kind: c.kind, principal: principal.value, ownerHead: c.ownerHead,
+    seq: c.seq, id: c.id, sig: sig.value}));
+}
+
 /** @param {unknown} raw @returns {Result<OwnerDeviceFloor | null>} */
 function parseFloor(raw) {
   if (raw == null) return ok(null);
@@ -62,8 +90,12 @@ function parseFloor(raw) {
 }
 
 /** Resolve the complete device history in the current verified owner-rotation epoch.
- * Store the returned head with the owner's durable history; never derive a floor from untrusted input.
- * `isApprovedAt` is inclusive of the named record and does not grant historical acceptance by itself.
+ * The caller must obtain `trustedCheckpoint` as the latest accepted head from an authoritative
+ * current-state read independent of the supplied device rows. A valid signature alone is
+ * not freshness evidence. Fail closed without that read; do not use a checkpoint from an
+ * untrusted request, or substitute a locally saved floor for the current checkpoint.
+ * Persist the returned head as the device floor with the owner's durable history.
+ * `isApproved` uses the verified checkpoint; `isApprovedAt` is historical only.
  * @param {PrincipalId} principal @param {readonly unknown[]} rotations
  * @param {readonly unknown[]} records @param {OwnerDeviceContext} ctx
  * @returns {Result<ResolvedOwnerDevices>}
@@ -71,9 +103,15 @@ function parseFloor(raw) {
 export function resolveOwnerDevices(principal, rotations, records, ctx) {
   if (!ctx || !Array.isArray(records)) return fail('bad-record');
   if (records.length > MAX_OWNER_CHAIN_INPUT) return fail('too-long');
+  const parsedCheckpoint = parseOwnerDeviceCheckpoint(ctx.trustedCheckpoint);
+  if (!parsedCheckpoint.ok) return parsedCheckpoint;
+  const checkpoint = parsedCheckpoint.value;
   const owner = resolveOwnerHistory(principal, rotations, ctx); if (!owner.ok) return owner;
   const floor = parseFloor(ctx.deviceFloor); if (!floor.ok) return floor;
   const {head, currentKey, rotations: history} = owner.value;
+  if (checkpoint.principal !== principal) return fail('bad-record');
+  if (checkpoint.ownerHead !== head.headId || checkpoint.seq !== records.length) return fail('bad-sequence');
+  if (!ownerKeyVerify(currentKey, checkpoint.sig, ownerDeviceCheckpointBytes(checkpoint))) return fail('bad-signature');
   const f = floor.value;
   if (f) {
     const rotation = f.ownerSeq ? history[f.ownerSeq - 1] : null;
@@ -113,15 +151,18 @@ export function resolveOwnerDevices(principal, rotations, records, ctx) {
     priorTime = row.issuedAt;
     if (f && f.ownerSeq === head.headSeq && f.seq === row.seq) floorMet = f.id === prevId;
   }
-  if (!floorMet) return fail('bad-sequence');
+  if (!floorMet || checkpoint.id !== prevId) return fail('bad-sequence');
+  /** @param {unknown} key @param {number} seq */
+  const isApprovedAt = (key, seq) => {
+    if (typeof key !== 'string' || !integer(seq) || seq > rows.length) return false;
+    const device = devices.get(/** @type {PrincipalId} */ (key));
+    return !!device && device.start <= seq && (device.end === undefined || seq < device.end);
+  };
   return ok(Object.freeze({
     head: Object.freeze({ownerSeq: head.headSeq, ownerHead: head.headId, seq: rows.length, id: prevId}),
     currentOwner: currentKey,
-    /** @param {unknown} key @param {number} seq */
-    isApprovedAt(key, seq) {
-      if (typeof key !== 'string' || !integer(seq) || seq > rows.length) return false;
-      const device = devices.get(/** @type {PrincipalId} */ (key));
-      return !!device && device.start <= seq && (device.end === undefined || seq < device.end);
-    },
+    /** @param {unknown} key */
+    isApproved: key => isApprovedAt(key, checkpoint.seq),
+    isApprovedAt,
   }));
 }
