@@ -1,7 +1,7 @@
 //! Authentication of exact-byte Panopticon exports, not installation of trust.
-use crate::{parse_principal_id, records::unique_json, Jwks, Reason};
+use crate::{network_history::p384_key, parse_principal_id, records::unique_json, Jwks, Reason};
 use base64ct::{Base64UrlUnpadded, Encoding};
-use p256::ecdsa::{signature::Verifier, Signature, VerifyingKey};
+use p384::ecdsa::{signature::Verifier, Signature};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::collections::BTreeSet;
@@ -55,7 +55,7 @@ pub fn verify_witness_policy_envelope(
     if envelope.len() > MAX_WITNESS_ENVELOPE_BYTES || audience.is_empty() || now > MAX_INTEGER {
         return Err(bad);
     }
-    let pinned = parse_principal_id(root).map_err(|_| bad)?;
+    let key = p384_key(root).map_err(|_| bad)?;
     let outer = unique_json(envelope).map_err(|_| bad)?;
     if !exact(&outer, &["type", "payload", "signature"])
         || outer["type"] != "sociacl-witness-policy-envelope-v1"
@@ -64,15 +64,13 @@ pub fn verify_witness_policy_envelope(
     }
     let payload = decode(&outer["payload"])?;
     let raw_sig = decode(&outer["signature"])?;
-    if payload.len() > MAX_WITNESS_POLICY_BYTES || raw_sig.len() != 64 {
+    if payload.len() > MAX_WITNESS_POLICY_BYTES || raw_sig.len() != 96 {
         return Err(bad);
     }
     let signature = Signature::from_slice(&raw_sig).map_err(|_| bad)?;
     if signature.normalize_s() != signature {
         return Err(bad);
     }
-    let key =
-        VerifyingKey::from_sec1_bytes(&crate::ids::principal_bytes(&pinned)).map_err(|_| bad)?;
     let mut message = DOMAIN.to_vec();
     message.extend_from_slice(&payload);
     key.verify(&message, &signature).map_err(|_| bad)?;
@@ -103,11 +101,15 @@ pub fn verify_witness_policy_envelope(
     {
         return Err(bad);
     }
-    validate_keys(doc["jwks"]["keys"].as_array().ok_or(bad)?, &pinned)?;
+    validate_keys(
+        doc["jwks"]["keys"].as_array().ok_or(bad)?,
+        root,
+        &BTreeSet::new(),
+    )?;
     serde_json::from_value(doc).map_err(|_| bad)
 }
 
-fn validate_keys(keys: &[Value], pinned: &crate::PrincipalId) -> Result<(), Reason> {
+fn validate_keys(keys: &[Value], pinned: &str, retired: &BTreeSet<&str>) -> Result<(), Reason> {
     let bad = Reason::BadAttestation;
     let mut kids = BTreeSet::new();
     let mut points = BTreeSet::new();
@@ -127,8 +129,6 @@ fn validate_keys(keys: &[Value], pinned: &crate::PrincipalId) -> Result<(), Reas
                 "notAfter",
             ],
         ) || k["kty"] != "EC"
-            || k["crv"] != "P-256"
-            || k["alg"] != "ES256"
             || k["use"] != "sig"
             || k["key_ops"] != serde_json::json!(["verify"])
             || integer(&k["notBefore"])? >= integer(&k["notAfter"])?
@@ -139,13 +139,20 @@ fn validate_keys(keys: &[Value], pinned: &crate::PrincipalId) -> Result<(), Reas
         if kid.is_empty() || kid.chars().count() > 128 || !kids.insert(kid) {
             return Err(bad);
         }
-        let point = parse_principal_id(&format!(
+        let point = format!(
             "{}.{}",
             k["x"].as_str().ok_or(bad)?,
             k["y"].as_str().ok_or(bad)?
-        ))
-        .map_err(|_| bad)?;
-        if &point == pinned || !points.insert(point) {
+        );
+        if retired.contains(kid) && k["crv"] == "P-256" && k["alg"] == "ES256" {
+            parse_principal_id(&point).map_err(|_| bad)?;
+        } else {
+            if k["crv"] != "P-384" || k["alg"] != "ES384" {
+                return Err(bad);
+            }
+            p384_key(&point).map_err(|_| bad)?;
+        }
+        if point == pinned || !points.insert(point) {
             return Err(bad);
         }
     }
@@ -208,7 +215,6 @@ pub fn advance_witness_policy(
     if policy.revision < minimum_revision {
         return Err(bad);
     }
-    let pinned = parse_principal_id(root).map_err(|_| bad)?;
     let mut history = std::collections::BTreeMap::new();
     if let Some(source) = previous_json {
         if source.len() > MAX_WITNESS_STATE_BYTES {
@@ -235,10 +241,19 @@ pub fn advance_witness_policy(
                 return Err(bad);
             }
         }
-        validate_keys(raw["jwks"]["keys"].as_array().ok_or(bad)?, &pinned)?;
+        validate_keys(
+            raw["jwks"]["keys"].as_array().ok_or(bad)?,
+            root,
+            &BTreeSet::new(),
+        )?;
         validate_keys(
             &entries.iter().map(|e| e["jwk"].clone()).collect::<Vec<_>>(),
-            &pinned,
+            root,
+            &entries
+                .iter()
+                .filter(|e| e["removed"] == true)
+                .filter_map(|e| e["jwk"]["kid"].as_str())
+                .collect(),
         )?;
         let previous: WitnessPolicyState = serde_json::from_value(raw).map_err(|_| bad)?;
         let active = Jwks {

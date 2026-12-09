@@ -18,8 +18,6 @@
 use aes_gcm::aead::{Aead, KeyInit};
 use aes_gcm::{Aes256Gcm, Nonce};
 
-
-
 use crate::account::{AccountSeaSecret, EnrolledSeaPub};
 use crate::canonical::{self, ItemAuthFields};
 use crate::epoch::{
@@ -242,12 +240,9 @@ pub fn prepare_protocol_migration(
 ) -> Result<PreparedMigration, EncDiscError> {
     let owner = sociacl_ids::parse_principal_id(owner_secret.account())
         .map_err(|_| EncDiscError::MigrationRejected)?;
-    let object_id = sociacl_ids::parse_object_id(object)
-        .map_err(|_| EncDiscError::MigrationRejected)?;
-    if grants
-        .iter()
-        .any(|grant| grant.owner != owner.as_ref())
-    {
+    let object_id =
+        sociacl_ids::parse_object_id(object).map_err(|_| EncDiscError::MigrationRejected)?;
+    if grants.iter().any(|grant| grant.owner != owner.as_ref()) {
         return Err(EncDiscError::MigrationRejected);
     }
     safe_int(from_version)?;
@@ -790,8 +785,8 @@ fn expected_soul(
     object: &sociacl_ids::ObjectId,
     accessor: &str,
 ) -> Result<String, EncDiscError> {
-    let accessor = sociacl_ids::parse_principal_id(accessor)
-        .map_err(|_| EncDiscError::MigrationRejected)?;
+    let accessor =
+        sociacl_ids::parse_principal_id(accessor).map_err(|_| EncDiscError::MigrationRejected)?;
     Ok(sociacl_ids::grant_soul(owner, object, &accessor).to_string())
 }
 
@@ -911,7 +906,10 @@ fn verify_item(
 ) -> Result<(), EncDiscError> {
     let dek_hex = prepared
         .author
-        .open(prepared.migration.object.as_ref(), &prepared_revision(prepared)?)
+        .open(
+            prepared.migration.object.as_ref(),
+            &prepared_revision(prepared)?,
+        )
         .map_err(|_| EncDiscError::MigrationRejected)?;
     let dek_bytes =
         hexutil::decode_hex_array::<32>(&dek_hex).map_err(|_| EncDiscError::MigrationRejected)?;
@@ -946,7 +944,10 @@ fn open_rows(
 ) -> Result<Vec<SignedGrantPayload>, EncDiscError> {
     let dek_hex = prepared
         .author
-        .open(prepared.migration.object.as_ref(), &prepared_revision(prepared)?)
+        .open(
+            prepared.migration.object.as_ref(),
+            &prepared_revision(prepared)?,
+        )
         .map_err(|_| EncDiscError::MigrationRejected)?;
     let dek_bytes =
         hexutil::decode_hex_array::<32>(&dek_hex).map_err(|_| EncDiscError::MigrationRejected)?;

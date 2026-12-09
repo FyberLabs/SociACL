@@ -22,13 +22,12 @@ const at = 1700000000, now = at + 60;
 const date = n => new Date(n * 1000).toISOString().replace('.000Z', 'Z');
 const bytes = r => val(ids.signingBytes(r));
 const keySig = (r, n = 1) => b64(p256.sign(bytes(r), secret(n), { lowS: false }));
-const jwkPrincipal = principal(5);
-const jwks = { keys: [{ kty: 'EC', crv: 'P-256', kid: 'fixture-1', x: jwkPrincipal.slice(0, 43), y: jwkPrincipal.slice(44), alg: 'ES256', use: 'sig', key_ops: ['verify'], notBefore: 1699999000, notAfter: 1700010000 }] };
+import { witnessJwks as jwks, signWitness } from './witness-fixture.mjs';
 const jwsRaw = (header, claims) => {
   const body = b64(utf8.encode(header)) + '.' + b64(utf8.encode(claims));
-  return body + '.' + b64(p256.sign(utf8.encode(body), secret(5), { lowS: false }));
+  return body + '.' + signWitness(body);
 };
-const jws = c => jwsRaw(JSON.stringify({ alg: 'ES256', kid: 'fixture-1', typ: 'JWT' }), JSON.stringify(c));
+const jws = c => jwsRaw(JSON.stringify({ alg: 'ES384', kid: 'fixture-1', typ: 'JWT' }), JSON.stringify(c));
 const signMessage = message => {
   const raw = utf8.encode(message);
   const digest = keccak_256(new Uint8Array([...utf8.encode('\x19Ethereum Signed Message:\n' + raw.length), ...raw]));
@@ -199,7 +198,8 @@ bad('bad-date',{...w,siwe:signMessage(w.siwe.message.replace(date(at),'2023-02-3
 bad('untrusted-issuer',oidc,'untrusted-issuer','oidc-link',{pinnedIss:[]});
 bad('expired-jws',{...oidc,attest:jws({...oc,exp:at+1})},'expired','oidc-link');
 bad('wrong-tenant',{...oidc,attest:jws({...oc,tenant:'11234567-89ab-cdef-0123-456789abcdef'})},'bad-attestation','oidc-link');
-bad('duplicate-jws-member',{...oidc,attest:jwsRaw('{"alg":"none","alg":"ES256","kid":"fixture-1"}',JSON.stringify(oc))},'bad-attestation','oidc-link');
+bad('duplicate-jws-member',{...oidc,attest:jwsRaw('{"alg":"none","alg":"ES384","kid":"fixture-1"}',JSON.stringify(oc))},'bad-attestation','oidc-link');
+bad('es256-witness-refused',{...oidc,attest:jwsRaw('{"alg":"ES256","kid":"fixture-1"}',JSON.stringify(oc))},'bad-attestation','oidc-link');
 bad('untrusted-alg',{...oidc,attest:jwsRaw('{"alg":"HS256","kid":"fixture-1"}',JSON.stringify(oc))},'bad-attestation','oidc-link');
 bad('duplicate-kid',oidc,'bad-attestation','oidc-link',{jwks:{keys:[...jwks.keys,...jwks.keys]}});
 // F4: a valid signature does not authorize issuance outside trusted key bounds.

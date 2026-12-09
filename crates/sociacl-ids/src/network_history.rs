@@ -49,7 +49,7 @@ fn string<'a>(row: &'a Value, name: &str) -> Result<&'a str, Reason> {
     row[name].as_str().ok_or(Reason::BadRecord)
 }
 
-fn p384_key(value: &str) -> Result<VerifyingKey, Reason> {
+pub(crate) fn p384_key(value: &str) -> Result<VerifyingKey, Reason> {
     let (x, y) = value.split_once('.').ok_or(Reason::BadKey)?;
     let mut point = [0u8; 97];
     point[0] = 4;

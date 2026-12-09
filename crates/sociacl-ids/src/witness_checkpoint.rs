@@ -1,10 +1,10 @@
 //! Authentication only: adapters own one-use challenges, durable continuity and leases.
 use crate::{
-    advance_witness_policy, parse_principal_id, records::unique_json, Reason, WitnessPolicyState,
-    MAX_WITNESS_STATE_BYTES,
+    advance_witness_policy, network_history::p384_key, records::unique_json, Reason,
+    WitnessPolicyState, MAX_WITNESS_STATE_BYTES,
 };
 use base64ct::{Base64UrlUnpadded, Encoding};
-use p256::ecdsa::{signature::Verifier, Signature, VerifyingKey};
+use p384::ecdsa::{signature::Verifier, Signature};
 use serde::Serialize;
 use serde_json::Value;
 
@@ -81,8 +81,8 @@ pub fn verify_witness_checkpoint(
     {
         return Err(bad);
     }
-    let management = parse_principal_id(expected.management_root).map_err(|_| bad)?;
-    parse_principal_id(expected.root).map_err(|_| bad)?;
+    let management = p384_key(expected.management_root).map_err(|_| bad)?;
+    p384_key(expected.root).map_err(|_| bad)?;
     let outer = unique_json(envelope).map_err(|_| bad)?;
     if !exact(&outer, &["type", "payload", "signature"])
         || outer["type"] != "sociacl-witness-checkpoint-envelope-v1"
@@ -91,15 +91,14 @@ pub fn verify_witness_checkpoint(
     }
     let payload = decode(&outer["payload"])?;
     let signature = decode(&outer["signature"])?;
-    if payload.len() > MAX_WITNESS_CHECKPOINT_BYTES || signature.len() != 64 {
+    if payload.len() > MAX_WITNESS_CHECKPOINT_BYTES || signature.len() != 96 {
         return Err(bad);
     }
     let signature = Signature::from_slice(&signature).map_err(|_| bad)?;
     if signature.normalize_s() != signature {
         return Err(bad);
     }
-    let key = VerifyingKey::from_sec1_bytes(&crate::ids::principal_bytes(&management))
-        .map_err(|_| bad)?;
+    let key = management;
     let mut message = DOMAIN.to_vec();
     message.extend_from_slice(&payload);
     key.verify(&message, &signature).map_err(|_| bad)?;
@@ -198,7 +197,7 @@ pub fn advance_witness_checkpoint(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use p256::ecdsa::{signature::Signer, SigningKey};
+    use p384::ecdsa::{signature::Signer, SigningKey};
 
     #[test]
     fn checkpoint_transport_byte_boundaries() {
@@ -228,8 +227,8 @@ mod tests {
         let mut outer: Value = serde_json::from_str(wire).unwrap();
         let mut payload = decode(&outer["payload"]).unwrap();
         // Public fixture scalar 18, not production key material.
-        let mut scalar = [0u8; 32];
-        scalar[31] = 18;
+        let mut scalar = [0u8; 48];
+        scalar[47] = 18;
         let signing = SigningKey::from_slice(&scalar).unwrap();
         for length in [
             MAX_WITNESS_CHECKPOINT_BYTES,

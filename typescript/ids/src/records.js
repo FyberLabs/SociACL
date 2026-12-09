@@ -1,6 +1,7 @@
 import { compareStrings } from './compare-strings.js';
 import { webUri } from './uri.js';
-import { p256 } from '@noble/curves/nist.js';
+import { witnessPoint } from "./witness-key.js";
+import { p256, p384 } from '@noble/curves/nist.js';
 import { secp256k1 } from '@noble/curves/secp256k1.js';
 import { sha256 } from '@noble/hashes/sha2.js';
 import { keccak_256 } from '@noble/hashes/sha3.js';
@@ -259,13 +260,14 @@ function attestVerify(jws, jwks, now, skew = 0) {
     const parts = jws.split('.'); if (parts.length !== 3) return fail('bad-attestation');
     const decode = (/** @type {string} */ s) => uniqueJson(new TextDecoder('utf-8', { fatal: true }).decode(unb64(s)));
     const h = data(decode(parts[0])), c = data(decode(parts[1]));
-    if (!h.ok || !c.ok || h.value.alg !== 'ES256' || typeof h.value.kid !== 'string' || !h.value.kid || !only(h.value, ['alg', 'kid', 'typ']) || (h.value.typ !== undefined && h.value.typ !== 'JWT')) return fail('bad-attestation');
+    if (!h.ok || !c.ok || h.value.alg !== 'ES384' || typeof h.value.kid !== 'string' || !h.value.kid || !only(h.value, ['alg', 'kid', 'typ']) || (h.value.typ !== undefined && h.value.typ !== 'JWT')) return fail('bad-attestation');
     const keys = jwks.keys.filter(k => k.kid === h.value.kid);
     if (keys.length !== 1) return fail('bad-attestation');
     const k = keys[0];
-    if (k.kty !== 'EC' || k.crv !== 'P-256' || (k.alg !== undefined && k.alg !== 'ES256') || (k.use !== undefined && k.use !== 'sig') || (k.key_ops !== undefined && (!k.key_ops.includes('verify') || k.key_ops.some(op => op !== 'verify')))) return fail('bad-attestation');
-    const key = parsePrincipalId(k.x + '.' + k.y);
-    if (!key.ok || !keyVerify(key.value, parts[2], utf8.encode(parts[0] + '.' + parts[1]))) return fail('bad-attestation');
+    if (k.kty !== 'EC' || k.crv !== 'P-384' || (k.alg !== undefined && k.alg !== 'ES384') || (k.use !== undefined && k.use !== 'sig') || (k.key_ops !== undefined && (!k.key_ops.includes('verify') || k.key_ops.some(op => op !== 'verify')))) return fail('bad-attestation');
+    const key = witnessPoint(k.x + '.' + k.y);
+    if (parts[2].length !== 128 || !p384.verify(unb64(parts[2]), utf8.encode(parts[0] + '.' + parts[1]), key,
+      {prehash:true, lowS:true, format:'compact'})) return fail('bad-attestation');
     if (!integer(c.value.iat) || !integer(c.value.exp) || !integer(now) || /** @type {number} */ (c.value.exp) <= /** @type {number} */ (c.value.iat)) return fail('bad-attestation');
     if (/** @type {number} */ (c.value.exp) - /** @type {number} */ (c.value.iat) > 900) return fail('bad-attestation');
     // Trusted key metadata bounds issuance, including historical verification.

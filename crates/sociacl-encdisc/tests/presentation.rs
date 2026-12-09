@@ -1369,150 +1369,590 @@ fn owner_path_uses_owner_when_the_accessor_is_the_owner() {
 
 #[test]
 fn vault_consumer_requires_signed_current_version_check_and_durable_commit() {
-    use sociacl_encdisc::{seal_local_vault_item, read_authorized_local_vault, SignedVaultVersion, VaultVersion, VaultReadExpectation, EncDiscError};
-    use sociacl_ids::{parse_principal_id, history_state, PrincipalId, Jwks, SiwePolicy, ResolutionContext};
-    let w=world(); let owner=parse_principal_id(w.alice.account()).unwrap();
-    let password="violet radar platypus 47 granite orchestra";
-    let envelope=seal_local_vault_item(&owner,None,b"private name",b"secret",password).unwrap();
-    let digest=sha256_hex(envelope.bytes());
-    let version=VaultVersion { item_id:envelope.item_id(),version_id:envelope.version_id(),owner:owner.to_string(),parents:vec![],
-        epoch:2,revision_id:w.revision.clone(),ciphertext_digest:digest.clone(),sensitive:true,issued_at:0 };
-    let signature=w.alice.sign_vault_version(&version).unwrap();
-    let mut signed=SignedVaultVersion {version,signature};
-    let expected=VaultReadExpectation {object:"item-1".into(),owner:owner.to_string(),item_id:envelope.item_id(),version_id:envelope.version_id(),
-        ciphertext_digest:digest.clone(),epoch:2,revision_id:w.revision.clone()};
-    let mut payload=grant_of(&w,GrantStated::Live,1);payload.item_ciphertext_digest=digest;
-    let built=build(&w,&payload,false);let binding=bound(&w,&built,20);
-    let authorization=input(&w,built,20,Some(binding),None,Some(status_for(&w,1,GrantStated::Live,2,&w.revision,20)));
-    let jwks=Jwks{keys:vec![]};let links=Default::default();let issuers=Default::default();
-    let policy=SiwePolicy {allowed_domains:vec![],allowed_uris:vec![],allowed_chain_ids:vec![],clock_skew_seconds:0};
-    let history=|p:&PrincipalId,at,until|Ok(history_state(p,&[],at,until));
-    let mut identity=ResolutionContext{jwks:&jwks,links:&links,revocations:&[],now:0,policy:&policy,pinned_iss:&issuers,history:&history,genesis_epub_bindings:&[]};
-    let mut committed=None;
-    let opened=read_authorized_local_vault(&w,&envelope,&signed,&expected,&[],&identity,authorization.clone(),password,||20,|decision|{committed=Some(decision.clone());Ok(())}).unwrap();
-    assert_eq!(opened.content(),b"secret");assert_eq!(committed.as_ref().unwrap().challenges.spent,vec!["nonce-1"]);
-    let mut replay=authorization.clone();replay.challenges=committed.as_ref().unwrap().challenges.clone();
-    assert!(read_authorized_local_vault(&w,&envelope,&signed,&expected,&[],&identity,replay,password,||20,|_|Ok(())).is_err());
-    assert!(read_authorized_local_vault(&w,&envelope,&signed,&expected,&[],&identity,authorization.clone(),password,||20,|_|Err(EncDiscError::VaultStorage)).is_err());
-    let mut clock=[20,20,100000].into_iter();let mut commits=0;
-    assert!(read_authorized_local_vault(&w,&envelope,&signed,&expected,&[],&identity,authorization.clone(),password,||clock.next().unwrap(),|_|{commits+=1;Ok(())}).is_err());
-    assert_eq!(commits,1); // Persisted nonce, but no plaintext after lease expiry.
-    // Audit and verifier state must be committed together. The core supplies the
-    // authenticated candidate; this fixture exercises the consumer commit boundary.
-    use sociacl_encdisc::{VaultVersionHistory,VaultAuditHistory,VaultAudit,SignedVaultAudit,vault_version_signing_bytes,vault_audit_signing_bytes};
-    let versions=VaultVersionHistory::initialize(&signed,&expected,&sha256_hex(&vault_version_signing_bytes(&signed.version).unwrap()),&[],&identity).unwrap();
-    let genesis=VaultAudit{event_id:"aa".repeat(32),item_id:expected.item_id.clone(),version_id:expected.version_id.clone(),
-        actor:w.alice.account().into(),device_id:"bb".repeat(32),operation:"put".into(),outcome:"allowed".into(),issued_at:0,previous_digest:"00".repeat(32)};
-    let anchor=sha256_hex(&vault_audit_signing_bytes(&genesis).unwrap());
-    let first=SignedVaultAudit{signature:w.alice.sign_vault_audit(&genesis).unwrap(),event:genesis};
-    let audit=VaultAuditHistory::initialize(&first,&versions,w.alice.account(),&anchor,&[],&identity).unwrap();
-    let event=VaultAudit{event_id:"cc".repeat(32),actor:w.bob.account().into(),operation:"read".into(),previous_digest:audit.head().into(),..first.event.clone()};
-    let sign_audit=|event:VaultAudit|SignedVaultAudit{signature:w.bob.sign_vault_audit(&event).unwrap(),event};
-    let read=sign_audit(event.clone());let mut persisted_audit=None;
-    let opened=read_authorized_local_vault(&w,&envelope,&signed,&expected,&[],&identity,authorization.clone(),password,||20,|decision|{
-        let candidate=audit.record_read(&read,&versions,&authorization.accessor,&event.device_id,decision,0,&[],&identity)?;
-        committed=Some(decision.clone());persisted_audit=Some(candidate);Ok(())
-    }).unwrap();
-    assert_eq!(opened.content(),b"secret");
-    let saved=persisted_audit.unwrap();assert_ne!(saved.head(),audit.head());
-    assert_eq!(saved.event(&event.event_id).unwrap().outcome,"allowed");
-    assert_eq!(saved.advance(&read,&versions,w.bob.account(),&[],&identity).unwrap().head(),saved.head());
-    assert!(saved.record_read(&read,&versions,w.bob.account(),&event.device_id,committed.as_ref().unwrap(),0,&[],&identity).is_err());
-    let mut bad=event.clone();bad.outcome="denied".into();
-    assert!(audit.record_read(&sign_audit(bad),&versions,w.bob.account(),&event.device_id,committed.as_ref().unwrap(),0,&[],&identity).is_err());
-    assert!(audit.record_read(&read,&versions,w.alice.account(),&event.device_id,committed.as_ref().unwrap(),0,&[],&identity).is_err());
-    let mut fork=event.clone();fork.event_id="dd".repeat(32);
-    assert!(saved.advance(&sign_audit(fork),&versions,w.bob.account(),&[],&identity).is_err());
-    let mut unknown=event.clone();unknown.version_id="ee".repeat(32);
-    assert!(audit.advance(&sign_audit(unknown),&versions,w.bob.account(),&[],&identity).is_err());
-    let mut forged=read.clone();forged.signature="A".repeat(86);
-    assert!(audit.advance(&forged,&versions,w.bob.account(),&[],&identity).is_err());
-    let mut reused=event.clone();reused.outcome="failed".into();
-    assert!(saved.advance(&sign_audit(reused),&versions,w.bob.account(),&[],&identity).is_err());
+    use sociacl_encdisc::{
+        read_authorized_local_vault, seal_local_vault_item, EncDiscError, SignedVaultVersion,
+        VaultReadExpectation, VaultVersion,
+    };
+    use sociacl_ids::{
+        history_state, parse_principal_id, Jwks, PrincipalId, ResolutionContext, SiwePolicy,
+    };
+    let w = world();
+    let owner = parse_principal_id(w.alice.account()).unwrap();
+    let password = "violet radar platypus 47 granite orchestra";
+    let envelope =
+        seal_local_vault_item(&owner, None, b"private name", b"secret", password).unwrap();
+    let digest = sha256_hex(envelope.bytes());
+    let version = VaultVersion {
+        item_id: envelope.item_id(),
+        version_id: envelope.version_id(),
+        owner: owner.to_string(),
+        parents: vec![],
+        epoch: 2,
+        revision_id: w.revision.clone(),
+        ciphertext_digest: digest.clone(),
+        sensitive: true,
+        issued_at: 0,
+    };
+    let signature = w.alice.sign_vault_version(&version).unwrap();
+    let mut signed = SignedVaultVersion { version, signature };
+    let expected = VaultReadExpectation {
+        object: "item-1".into(),
+        owner: owner.to_string(),
+        item_id: envelope.item_id(),
+        version_id: envelope.version_id(),
+        ciphertext_digest: digest.clone(),
+        epoch: 2,
+        revision_id: w.revision.clone(),
+    };
+    let mut payload = grant_of(&w, GrantStated::Live, 1);
+    payload.item_ciphertext_digest = digest;
+    let built = build(&w, &payload, false);
+    let binding = bound(&w, &built, 20);
+    let authorization = input(
+        &w,
+        built,
+        20,
+        Some(binding),
+        None,
+        Some(status_for(&w, 1, GrantStated::Live, 2, &w.revision, 20)),
+    );
+    let jwks = Jwks { keys: vec![] };
+    let links = Default::default();
+    let issuers = Default::default();
+    let policy = SiwePolicy {
+        allowed_domains: vec![],
+        allowed_uris: vec![],
+        allowed_chain_ids: vec![],
+        clock_skew_seconds: 0,
+    };
+    let history = |p: &PrincipalId, at, until| Ok(history_state(p, &[], at, until));
+    let mut identity = ResolutionContext {
+        jwks: &jwks,
+        links: &links,
+        revocations: &[],
+        now: 0,
+        policy: &policy,
+        pinned_iss: &issuers,
+        history: &history,
+        genesis_epub_bindings: &[],
+    };
+    let mut committed = None;
+    let opened = read_authorized_local_vault(
+        &w,
+        &envelope,
+        &signed,
+        &expected,
+        &[],
+        &identity,
+        authorization.clone(),
+        password,
+        || 20,
+        |decision| {
+            committed = Some(decision.clone());
+            Ok(())
+        },
+    )
+    .unwrap();
+    assert_eq!(opened.content(), b"secret");
+    assert_eq!(
+        committed.as_ref().unwrap().challenges.spent,
+        vec!["nonce-1"]
+    );
+    let mut replay = authorization.clone();
+    replay.challenges = committed.as_ref().unwrap().challenges.clone();
+    assert!(read_authorized_local_vault(
+        &w,
+        &envelope,
+        &signed,
+        &expected,
+        &[],
+        &identity,
+        replay,
+        password,
+        || 20,
+        |_| Ok(())
+    )
+    .is_err());
+    assert!(read_authorized_local_vault(
+        &w,
+        &envelope,
+        &signed,
+        &expected,
+        &[],
+        &identity,
+        authorization.clone(),
+        password,
+        || 20,
+        |_| Err(EncDiscError::VaultStorage)
+    )
+    .is_err());
+    let mut clock = [20, 20, 100000].into_iter();
+    let mut commits = 0;
+    assert!(read_authorized_local_vault(
+        &w,
+        &envelope,
+        &signed,
+        &expected,
+        &[],
+        &identity,
+        authorization.clone(),
+        password,
+        || clock.next().unwrap(),
+        |_| {
+            commits += 1;
+            Ok(())
+        }
+    )
+    .is_err());
+    assert_eq!(commits, 1); // Persisted nonce, but no plaintext after lease expiry.
+                            // Audit and verifier state must be committed together. The core supplies the
+                            // authenticated candidate; this fixture exercises the consumer commit boundary.
+    use sociacl_encdisc::{
+        vault_audit_signing_bytes, vault_version_signing_bytes, SignedVaultAudit, VaultAudit,
+        VaultAuditHistory, VaultVersionHistory,
+    };
+    let versions = VaultVersionHistory::initialize(
+        &signed,
+        &expected,
+        &sha256_hex(&vault_version_signing_bytes(&signed.version).unwrap()),
+        &[],
+        &identity,
+    )
+    .unwrap();
+    let genesis = VaultAudit {
+        event_id: "aa".repeat(32),
+        item_id: expected.item_id.clone(),
+        version_id: expected.version_id.clone(),
+        actor: w.alice.account().into(),
+        device_id: "bb".repeat(32),
+        operation: "put".into(),
+        outcome: "allowed".into(),
+        issued_at: 0,
+        previous_digest: "00".repeat(32),
+    };
+    let anchor = sha256_hex(&vault_audit_signing_bytes(&genesis).unwrap());
+    let first = SignedVaultAudit {
+        signature: w.alice.sign_vault_audit(&genesis).unwrap(),
+        event: genesis,
+    };
+    let audit = VaultAuditHistory::initialize(
+        &first,
+        &versions,
+        w.alice.account(),
+        &anchor,
+        &[],
+        &identity,
+    )
+    .unwrap();
+    let event = VaultAudit {
+        event_id: "cc".repeat(32),
+        actor: w.bob.account().into(),
+        operation: "read".into(),
+        previous_digest: audit.head().into(),
+        ..first.event.clone()
+    };
+    let sign_audit = |event: VaultAudit| SignedVaultAudit {
+        signature: w.bob.sign_vault_audit(&event).unwrap(),
+        event,
+    };
+    let read = sign_audit(event.clone());
+    let mut persisted_audit = None;
+    let opened = read_authorized_local_vault(
+        &w,
+        &envelope,
+        &signed,
+        &expected,
+        &[],
+        &identity,
+        authorization.clone(),
+        password,
+        || 20,
+        |decision| {
+            let candidate = audit.record_read(
+                &read,
+                &versions,
+                &authorization.accessor,
+                &event.device_id,
+                decision,
+                0,
+                &[],
+                &identity,
+            )?;
+            committed = Some(decision.clone());
+            persisted_audit = Some(candidate);
+            Ok(())
+        },
+    )
+    .unwrap();
+    assert_eq!(opened.content(), b"secret");
+    let saved = persisted_audit.unwrap();
+    assert_ne!(saved.head(), audit.head());
+    assert_eq!(saved.event(&event.event_id).unwrap().outcome, "allowed");
+    assert_eq!(
+        saved
+            .advance(&read, &versions, w.bob.account(), &[], &identity)
+            .unwrap()
+            .head(),
+        saved.head()
+    );
+    assert!(saved
+        .record_read(
+            &read,
+            &versions,
+            w.bob.account(),
+            &event.device_id,
+            committed.as_ref().unwrap(),
+            0,
+            &[],
+            &identity
+        )
+        .is_err());
+    let mut bad = event.clone();
+    bad.outcome = "denied".into();
+    assert!(audit
+        .record_read(
+            &sign_audit(bad),
+            &versions,
+            w.bob.account(),
+            &event.device_id,
+            committed.as_ref().unwrap(),
+            0,
+            &[],
+            &identity
+        )
+        .is_err());
+    assert!(audit
+        .record_read(
+            &read,
+            &versions,
+            w.alice.account(),
+            &event.device_id,
+            committed.as_ref().unwrap(),
+            0,
+            &[],
+            &identity
+        )
+        .is_err());
+    let mut fork = event.clone();
+    fork.event_id = "dd".repeat(32);
+    assert!(saved
+        .advance(
+            &sign_audit(fork),
+            &versions,
+            w.bob.account(),
+            &[],
+            &identity
+        )
+        .is_err());
+    let mut unknown = event.clone();
+    unknown.version_id = "ee".repeat(32);
+    assert!(audit
+        .advance(
+            &sign_audit(unknown),
+            &versions,
+            w.bob.account(),
+            &[],
+            &identity
+        )
+        .is_err());
+    let mut forged = read.clone();
+    forged.signature = "A".repeat(86);
+    assert!(audit
+        .advance(&forged, &versions, w.bob.account(), &[], &identity)
+        .is_err());
+    let mut reused = event.clone();
+    reused.outcome = "failed".into();
+    assert!(saved
+        .advance(
+            &sign_audit(reused),
+            &versions,
+            w.bob.account(),
+            &[],
+            &identity
+        )
+        .is_err());
     // One ciphertext now carries version and audit continuity together.
-    use sociacl_encdisc::{VaultJournal,seal_vault_journal,open_vault_journal};
-    let journal=VaultJournal::new(versions.clone(),saved.clone()).unwrap();
-    let (checkpoint,head)=seal_vault_journal(&journal,None,password).unwrap();
-    let restored=open_vault_journal(&checkpoint,&head,password).unwrap();
-    assert_eq!(restored.audit().head(),saved.head());
-    assert_eq!(restored.audit().event(&event.event_id).unwrap().actor,w.bob.account());
-    assert_eq!(restored.versions().read_expectation().unwrap().object,expected.object);
-    assert!(restored.audit().record_read(&read,restored.versions(),w.bob.account(),&event.device_id,committed.as_ref().unwrap(),0,&[],&identity).is_err());
-    let old=VaultJournal::new(versions.clone(),audit.clone()).unwrap();
-    let (old_checkpoint,old_head)=seal_vault_journal(&old,Some(&head.checkpoint.ledger_item_id),password).unwrap();
-    assert!(open_vault_journal(&old_checkpoint,&head,password).is_err());
-    assert!(open_vault_journal(&checkpoint,&old_head,password).is_err());
-    let mut mismatched=head.clone();mismatched.audit_head=audit.head().into();
-    assert!(open_vault_journal(&checkpoint,&mismatched,password).is_err());
-    let different=VaultReadExpectation{object:"another-object".into(),owner:expected.owner.clone(),item_id:expected.item_id.clone(),
-        version_id:expected.version_id.clone(),ciphertext_digest:expected.ciphertext_digest.clone(),epoch:expected.epoch,revision_id:expected.revision_id.clone()};
-    let other_versions=VaultVersionHistory::initialize(&signed,&different,&sha256_hex(&vault_version_signing_bytes(&signed.version).unwrap()),&[],&identity).unwrap();
-    assert!(VaultJournal::new(other_versions.clone(),saved.clone()).is_err());
-    assert!(saved.advance(&read,&other_versions,w.bob.account(),&[],&identity).is_err());
-    signed.version.sensitive=false;
-    assert!(read_authorized_local_vault(&w,&envelope,&signed,&expected,&[],&identity,authorization.clone(),password,||20,|_|panic!("forged version committed")).is_err());
-    signed.version.sensitive=true;
-    let mut absent=authorization.clone();absent.status=None;
-    assert!(read_authorized_local_vault(&w,&envelope,&signed,&expected,&[],&identity,absent,password,||20,|_|panic!("missing epoch committed")).is_err());
-    let mut wrong=authorization.clone();wrong.presentation.grant.object="other-item".into();
-    assert!(read_authorized_local_vault(&w,&envelope,&signed,&expected,&[],&identity,wrong,password,||20,|_|panic!("wrong item committed")).is_err());
-    let missing=|_:&PrincipalId,_,_|Err(sociacl_ids::Reason::MissingHistory);identity.history=&missing;
-    assert!(read_authorized_local_vault(&w,&envelope,&signed,&expected,&[],&identity,authorization,password,||20,|_|panic!("missing history committed")).is_err());
+    use sociacl_encdisc::{open_vault_journal, seal_vault_journal, VaultJournal};
+    let journal = VaultJournal::new(versions.clone(), saved.clone()).unwrap();
+    let (checkpoint, head) = seal_vault_journal(&journal, None, password).unwrap();
+    let restored = open_vault_journal(&checkpoint, &head, password).unwrap();
+    assert_eq!(restored.audit().head(), saved.head());
+    assert_eq!(
+        restored.audit().event(&event.event_id).unwrap().actor,
+        w.bob.account()
+    );
+    assert_eq!(
+        restored.versions().read_expectation().unwrap().object,
+        expected.object
+    );
+    assert!(restored
+        .audit()
+        .record_read(
+            &read,
+            restored.versions(),
+            w.bob.account(),
+            &event.device_id,
+            committed.as_ref().unwrap(),
+            0,
+            &[],
+            &identity
+        )
+        .is_err());
+    let old = VaultJournal::new(versions.clone(), audit.clone()).unwrap();
+    let (old_checkpoint, old_head) =
+        seal_vault_journal(&old, Some(&head.checkpoint.ledger_item_id), password).unwrap();
+    assert!(open_vault_journal(&old_checkpoint, &head, password).is_err());
+    assert!(open_vault_journal(&checkpoint, &old_head, password).is_err());
+    let mut mismatched = head.clone();
+    mismatched.audit_head = audit.head().into();
+    assert!(open_vault_journal(&checkpoint, &mismatched, password).is_err());
+    let different = VaultReadExpectation {
+        object: "another-object".into(),
+        owner: expected.owner.clone(),
+        item_id: expected.item_id.clone(),
+        version_id: expected.version_id.clone(),
+        ciphertext_digest: expected.ciphertext_digest.clone(),
+        epoch: expected.epoch,
+        revision_id: expected.revision_id.clone(),
+    };
+    let other_versions = VaultVersionHistory::initialize(
+        &signed,
+        &different,
+        &sha256_hex(&vault_version_signing_bytes(&signed.version).unwrap()),
+        &[],
+        &identity,
+    )
+    .unwrap();
+    assert!(VaultJournal::new(other_versions.clone(), saved.clone()).is_err());
+    assert!(saved
+        .advance(&read, &other_versions, w.bob.account(), &[], &identity)
+        .is_err());
+    signed.version.sensitive = false;
+    assert!(read_authorized_local_vault(
+        &w,
+        &envelope,
+        &signed,
+        &expected,
+        &[],
+        &identity,
+        authorization.clone(),
+        password,
+        || 20,
+        |_| panic!("forged version committed")
+    )
+    .is_err());
+    signed.version.sensitive = true;
+    let mut absent = authorization.clone();
+    absent.status = None;
+    assert!(read_authorized_local_vault(
+        &w,
+        &envelope,
+        &signed,
+        &expected,
+        &[],
+        &identity,
+        absent,
+        password,
+        || 20,
+        |_| panic!("missing epoch committed")
+    )
+    .is_err());
+    let mut wrong = authorization.clone();
+    wrong.presentation.grant.object = "other-item".into();
+    assert!(read_authorized_local_vault(
+        &w,
+        &envelope,
+        &signed,
+        &expected,
+        &[],
+        &identity,
+        wrong,
+        password,
+        || 20,
+        |_| panic!("wrong item committed")
+    )
+    .is_err());
+    let missing = |_: &PrincipalId, _, _| Err(sociacl_ids::Reason::MissingHistory);
+    identity.history = &missing;
+    assert!(read_authorized_local_vault(
+        &w,
+        &envelope,
+        &signed,
+        &expected,
+        &[],
+        &identity,
+        authorization,
+        password,
+        || 20,
+        |_| panic!("missing history committed")
+    )
+    .is_err());
 }
 
 #[test]
 fn vault_history_preserves_forks_and_requires_explicit_signed_resolution() {
-    use sociacl_encdisc::{VaultVersion, SignedVaultVersion, VaultReadExpectation, VaultVersionHistory, vault_version_signing_bytes};
-    use sociacl_ids::{history_state, PrincipalId, Jwks, SiwePolicy, ResolutionContext};
-    let w=world();
-    let jwks=Jwks{keys:vec![]};let links=Default::default();let issuers=Default::default();
-    let policy=SiwePolicy{allowed_domains:vec![],allowed_uris:vec![],allowed_chain_ids:vec![],clock_skew_seconds:0};
-    let history=|p:&PrincipalId,at,until|Ok(history_state(p,&[],at,until));
-    let ctx=ResolutionContext{jwks:&jwks,links:&links,revocations:&[],now:100,policy:&policy,pinned_iss:&issuers,history:&history,genesis_epub_bindings:&[]};
-    let root=VaultVersion{item_id:"11".repeat(32),version_id:"22".repeat(32),owner:w.alice.account().into(),parents:vec![],
-        epoch:1,revision_id:"aa".repeat(32),ciphertext_digest:"33".repeat(32),sensitive:true,issued_at:1};
-    let sign=|v:VaultVersion|SignedVaultVersion{signature:w.alice.sign_vault_version(&v).unwrap(),version:v};
-    let expected=VaultReadExpectation{object:"item-1".into(),owner:root.owner.clone(),item_id:root.item_id.clone(),version_id:root.version_id.clone(),
-        ciphertext_digest:root.ciphertext_digest.clone(),epoch:1,revision_id:root.revision_id.clone()};
-    let digest=sha256_hex(&vault_version_signing_bytes(&root).unwrap());
-    let initial=VaultVersionHistory::initialize(&sign(root.clone()),&expected,&digest,&[],&ctx).unwrap();
-    assert!(VaultVersionHistory::initialize(&sign(root.clone()),&expected,&"00".repeat(32),&[],&ctx).is_err());
-    let child=|id:&str,parents:Vec<String>|VaultVersion{version_id:id.repeat(32),parents,issued_at:2,ciphertext_digest:id.repeat(32),..root.clone()};
-    let a=child("44",vec![root.version_id.clone()]);let b=child("55",vec![root.version_id.clone()]);
-    let one=initial.advance(&sign(a.clone()),1,&root.revision_id,&[],&ctx).unwrap();
-    let fork=one.advance(&sign(b.clone()),1,&root.revision_id,&[],&ctx).unwrap();
-    assert_eq!(fork.heads().count(),2);assert!(fork.read_expectation().is_err());
-    assert_eq!(initial.heads().collect::<Vec<_>>(),vec![root.version_id.as_str()]);
-    let joined=child("66",vec![a.version_id.clone(),b.version_id.clone()]);
-    let resolved=fork.advance(&sign(joined.clone()),1,&root.revision_id,&[],&ctx).unwrap();
-    assert_eq!(resolved.read_expectation().unwrap().version_id,joined.version_id);
-    assert_eq!(resolved.read_expectation().unwrap().object,"item-1");
+    use sociacl_encdisc::{
+        vault_version_signing_bytes, SignedVaultVersion, VaultReadExpectation, VaultVersion,
+        VaultVersionHistory,
+    };
+    use sociacl_ids::{history_state, Jwks, PrincipalId, ResolutionContext, SiwePolicy};
+    let w = world();
+    let jwks = Jwks { keys: vec![] };
+    let links = Default::default();
+    let issuers = Default::default();
+    let policy = SiwePolicy {
+        allowed_domains: vec![],
+        allowed_uris: vec![],
+        allowed_chain_ids: vec![],
+        clock_skew_seconds: 0,
+    };
+    let history = |p: &PrincipalId, at, until| Ok(history_state(p, &[], at, until));
+    let ctx = ResolutionContext {
+        jwks: &jwks,
+        links: &links,
+        revocations: &[],
+        now: 100,
+        policy: &policy,
+        pinned_iss: &issuers,
+        history: &history,
+        genesis_epub_bindings: &[],
+    };
+    let root = VaultVersion {
+        item_id: "11".repeat(32),
+        version_id: "22".repeat(32),
+        owner: w.alice.account().into(),
+        parents: vec![],
+        epoch: 1,
+        revision_id: "aa".repeat(32),
+        ciphertext_digest: "33".repeat(32),
+        sensitive: true,
+        issued_at: 1,
+    };
+    let sign = |v: VaultVersion| SignedVaultVersion {
+        signature: w.alice.sign_vault_version(&v).unwrap(),
+        version: v,
+    };
+    let expected = VaultReadExpectation {
+        object: "item-1".into(),
+        owner: root.owner.clone(),
+        item_id: root.item_id.clone(),
+        version_id: root.version_id.clone(),
+        ciphertext_digest: root.ciphertext_digest.clone(),
+        epoch: 1,
+        revision_id: root.revision_id.clone(),
+    };
+    let digest = sha256_hex(&vault_version_signing_bytes(&root).unwrap());
+    let initial =
+        VaultVersionHistory::initialize(&sign(root.clone()), &expected, &digest, &[], &ctx)
+            .unwrap();
+    assert!(VaultVersionHistory::initialize(
+        &sign(root.clone()),
+        &expected,
+        &"00".repeat(32),
+        &[],
+        &ctx
+    )
+    .is_err());
+    let child = |id: &str, parents: Vec<String>| VaultVersion {
+        version_id: id.repeat(32),
+        parents,
+        issued_at: 2,
+        ciphertext_digest: id.repeat(32),
+        ..root.clone()
+    };
+    let a = child("44", vec![root.version_id.clone()]);
+    let b = child("55", vec![root.version_id.clone()]);
+    let one = initial
+        .advance(&sign(a.clone()), 1, &root.revision_id, &[], &ctx)
+        .unwrap();
+    let fork = one
+        .advance(&sign(b.clone()), 1, &root.revision_id, &[], &ctx)
+        .unwrap();
+    assert_eq!(fork.heads().count(), 2);
+    assert!(fork.read_expectation().is_err());
+    assert_eq!(
+        initial.heads().collect::<Vec<_>>(),
+        vec![root.version_id.as_str()]
+    );
+    let joined = child("66", vec![a.version_id.clone(), b.version_id.clone()]);
+    let resolved = fork
+        .advance(&sign(joined.clone()), 1, &root.revision_id, &[], &ctx)
+        .unwrap();
+    assert_eq!(
+        resolved.read_expectation().unwrap().version_id,
+        joined.version_id
+    );
+    assert_eq!(resolved.read_expectation().unwrap().object, "item-1");
     assert!(resolved.version(&root.version_id).is_some());
-    assert_eq!(resolved.advance(&sign(a.clone()),1,&root.revision_id,&[],&ctx).unwrap().heads().count(),1);
-    let mut equivocation=a.clone();equivocation.ciphertext_digest="99".repeat(32);
-    assert!(resolved.advance(&sign(equivocation),1,&root.revision_id,&[],&ctx).is_err());
-    assert!(resolved.advance(&sign(child("77",vec![])),1,&root.revision_id,&[],&ctx).is_err());
-    assert!(resolved.advance(&sign(child("77",vec!["88".repeat(32)])),1,&root.revision_id,&[],&ctx).is_err());
-    let mut forged=sign(child("77",vec![joined.version_id.clone()]));forged.signature="A".repeat(86);
-    assert!(resolved.advance(&forged,1,&root.revision_id,&[],&ctx).is_err());
-    let mut rotated=child("77",vec![joined.version_id.clone()]);rotated.epoch=2;rotated.revision_id="bb".repeat(32);
-    rotated.ciphertext_digest=joined.ciphertext_digest.clone();
-    assert!(resolved.advance(&sign(rotated.clone()),2,&rotated.revision_id,&[],&ctx).is_err());
-    rotated.ciphertext_digest="88".repeat(32);
-    let newer=resolved.advance(&sign(rotated.clone()),2,&rotated.revision_id,&[],&ctx).unwrap();
-    assert!(newer.advance(&sign(child("99",vec![joined.version_id.clone()])),1,&root.revision_id,&[],&ctx).is_err());
-    let password="violet radar platypus 47 granite orchestra";
-    let (sealed,head)=sociacl_encdisc::seal_vault_history(&fork,None,password).unwrap();
-    let restored=sociacl_encdisc::open_vault_history(&sealed,&head,password).unwrap();
-    assert_eq!(restored.heads().collect::<Vec<_>>(),fork.heads().collect::<Vec<_>>());
+    assert_eq!(
+        resolved
+            .advance(&sign(a.clone()), 1, &root.revision_id, &[], &ctx)
+            .unwrap()
+            .heads()
+            .count(),
+        1
+    );
+    let mut equivocation = a.clone();
+    equivocation.ciphertext_digest = "99".repeat(32);
+    assert!(resolved
+        .advance(&sign(equivocation), 1, &root.revision_id, &[], &ctx)
+        .is_err());
+    assert!(resolved
+        .advance(&sign(child("77", vec![])), 1, &root.revision_id, &[], &ctx)
+        .is_err());
+    assert!(resolved
+        .advance(
+            &sign(child("77", vec!["88".repeat(32)])),
+            1,
+            &root.revision_id,
+            &[],
+            &ctx
+        )
+        .is_err());
+    let mut forged = sign(child("77", vec![joined.version_id.clone()]));
+    forged.signature = "A".repeat(86);
+    assert!(resolved
+        .advance(&forged, 1, &root.revision_id, &[], &ctx)
+        .is_err());
+    let mut rotated = child("77", vec![joined.version_id.clone()]);
+    rotated.epoch = 2;
+    rotated.revision_id = "bb".repeat(32);
+    rotated.ciphertext_digest = joined.ciphertext_digest.clone();
+    assert!(resolved
+        .advance(&sign(rotated.clone()), 2, &rotated.revision_id, &[], &ctx)
+        .is_err());
+    rotated.ciphertext_digest = "88".repeat(32);
+    let newer = resolved
+        .advance(&sign(rotated.clone()), 2, &rotated.revision_id, &[], &ctx)
+        .unwrap();
+    assert!(newer
+        .advance(
+            &sign(child("99", vec![joined.version_id.clone()])),
+            1,
+            &root.revision_id,
+            &[],
+            &ctx
+        )
+        .is_err());
+    let password = "violet radar platypus 47 granite orchestra";
+    let (sealed, head) = sociacl_encdisc::seal_vault_history(&fork, None, password).unwrap();
+    let restored = sociacl_encdisc::open_vault_history(&sealed, &head, password).unwrap();
+    assert_eq!(
+        restored.heads().collect::<Vec<_>>(),
+        fork.heads().collect::<Vec<_>>()
+    );
     assert!(restored.read_expectation().is_err());
     assert!(restored.version(&root.version_id).is_some());
-    let (updated,new_head)=sociacl_encdisc::seal_vault_history(&newer,Some(&head.ledger_item_id),password).unwrap();
-    assert!(sociacl_encdisc::open_vault_history(&sealed,&new_head,password).is_err());
-    assert!(sociacl_encdisc::open_vault_history(&updated,&head,password).is_err());
-    let mut wrong=head.clone();wrong.object="wrong-object".into();
-    assert!(sociacl_encdisc::open_vault_history(&sealed,&wrong,password).is_err());
-    let restored=sociacl_encdisc::open_vault_history(&updated,&new_head,password).unwrap();
-    assert_eq!(restored.read_expectation().unwrap().version_id,rotated.version_id);
-
+    let (updated, new_head) =
+        sociacl_encdisc::seal_vault_history(&newer, Some(&head.ledger_item_id), password).unwrap();
+    assert!(sociacl_encdisc::open_vault_history(&sealed, &new_head, password).is_err());
+    assert!(sociacl_encdisc::open_vault_history(&updated, &head, password).is_err());
+    let mut wrong = head.clone();
+    wrong.object = "wrong-object".into();
+    assert!(sociacl_encdisc::open_vault_history(&sealed, &wrong, password).is_err());
+    let restored = sociacl_encdisc::open_vault_history(&updated, &new_head, password).unwrap();
+    assert_eq!(
+        restored.read_expectation().unwrap().version_id,
+        rotated.version_id
+    );
 }

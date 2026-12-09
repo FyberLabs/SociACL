@@ -274,10 +274,7 @@ pub fn advance_owner_chain_floor(
     let history = account.rotations;
     if history.is_empty() {
         if let Some(ref s) = prior {
-            if s.head_seq > 0
-                || s.head_id != OWNER_CHAIN_GENESIS_PREV_ID
-                || s.min_seq > 0
-            {
+            if s.head_seq > 0 || s.head_id != OWNER_CHAIN_GENESIS_PREV_ID || s.min_seq > 0 {
                 return Err(Reason::BadSequence);
             }
         }

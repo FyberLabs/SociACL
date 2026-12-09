@@ -15,7 +15,6 @@ use aes_gcm::aead::{Aead, KeyInit, Payload};
 use aes_gcm::{Aes256Gcm, Nonce};
 use argon2::{Algorithm, Argon2, Params, Version};
 
-
 use sociacl_ids::{parse_principal_id, PrincipalId};
 use zeroize::{Zeroize, Zeroizing};
 
@@ -35,7 +34,10 @@ const RECOVERY_PASSPHRASE: u8 = 1;
 const RECOVERY_CODE: u8 = 2;
 
 fn recovery_code_valid(code: &str) -> bool {
-    code.len() == 64 && code.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+    code.len() == 64
+        && code
+            .bytes()
+            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
 }
 pub(crate) const DOMAIN_KEYRING_PLAIN_V1: &str = "sociacl-keyring-plain-v1";
 pub(crate) const DOMAIN_KEYRING_PLAIN: &str = "sociacl-keyring-plain-v2";
@@ -224,8 +226,7 @@ impl<C: crate::store_write::PublishedChain> MemoryRecoveryStore<C> {
         {
             self.head_floor.raise(key, current.rotation_seq);
         }
-        self.generation
-            .insert(key.to_string(), next_generation);
+        self.generation.insert(key.to_string(), next_generation);
     }
 }
 
@@ -575,7 +576,14 @@ pub fn seal_recovery_copy_with_code(
     let salt = crate::random_array::<{ ARGON2ID_LIMITS.salt_length.floor as usize }>();
     let nonce = crate::random_array::<RECOVERY_NONCE_LEN>();
     let envelope = seal_recovery_material(
-        keyring, code.as_bytes(), &salt, &nonce, keyring.current_priv(), store, None, RECOVERY_CODE,
+        keyring,
+        code.as_bytes(),
+        &salt,
+        &nonce,
+        keyring.current_priv(),
+        store,
+        None,
+        RECOVERY_CODE,
     )?;
     Ok((code, envelope))
 }
@@ -613,7 +621,16 @@ pub(crate) fn seal_recovery_copy_with(
     store: &mut impl RecoveryCopyStore,
     handle: Option<&str>,
 ) -> Result<RecoveryEnvelope, EncDiscError> {
-    seal_recovery_material(keyring, passphrase, salt, nonce, signer_priv, store, handle, RECOVERY_PASSPHRASE)
+    seal_recovery_material(
+        keyring,
+        passphrase,
+        salt,
+        nonce,
+        signer_priv,
+        store,
+        handle,
+        RECOVERY_PASSPHRASE,
+    )
 }
 
 fn seal_recovery_material(
@@ -711,7 +728,15 @@ pub fn open_recovery_copy(
     rotations: &[serde_json::Value],
     context: &sociacl_ids::ResolutionContext<'_>,
 ) -> Result<AccountKeyring, EncDiscError> {
-    open_recovery_material(passphrase, envelope, expected, expected_rotation_seq, rotations, context, RECOVERY_PASSPHRASE)
+    open_recovery_material(
+        passphrase,
+        envelope,
+        expected,
+        expected_rotation_seq,
+        rotations,
+        context,
+        RECOVERY_PASSPHRASE,
+    )
 }
 
 /// Open only the recovery-code wire variant and verify the expected history.
@@ -726,7 +751,15 @@ pub fn open_recovery_copy_by_code(
     if !recovery_code_valid(code) {
         return Err(EncDiscError::RecoveryRejected);
     }
-    open_recovery_material(code.as_bytes(), envelope, expected, expected_rotation_seq, rotations, context, RECOVERY_CODE)
+    open_recovery_material(
+        code.as_bytes(),
+        envelope,
+        expected,
+        expected_rotation_seq,
+        rotations,
+        context,
+        RECOVERY_CODE,
+    )
 }
 
 fn open_recovery_material(
@@ -1187,7 +1220,8 @@ struct Header {
 }
 
 fn parse_header(bytes: &[u8]) -> Result<Header, EncDiscError> {
-    if bytes.len() < RECOVERY_HEADER_LEN || !matches!(bytes[0], RECOVERY_PASSPHRASE | RECOVERY_CODE) {
+    if bytes.len() < RECOVERY_HEADER_LEN || !matches!(bytes[0], RECOVERY_PASSPHRASE | RECOVERY_CODE)
+    {
         return Err(EncDiscError::RecoveryRejected);
     }
     let version = read_u32(bytes, 1);
@@ -1275,7 +1309,8 @@ fn params_allowed(
 }
 
 fn header_rotation_seq(bytes: &[u8]) -> Result<u64, EncDiscError> {
-    if bytes.len() < RECOVERY_HEADER_LEN || !matches!(bytes[0], RECOVERY_PASSPHRASE | RECOVERY_CODE) {
+    if bytes.len() < RECOVERY_HEADER_LEN || !matches!(bytes[0], RECOVERY_PASSPHRASE | RECOVERY_CODE)
+    {
         return Err(EncDiscError::StoreRejected);
     }
     Ok(read_u64(bytes, 25))
@@ -1292,7 +1327,17 @@ fn write_header(
     salt: &[u8],
     rotation_seq: u64,
 ) {
-    write_recovery_header(out, RECOVERY_PASSPHRASE, version, memory_kib, iterations, parallelism, hash_length, salt, rotation_seq);
+    write_recovery_header(
+        out,
+        RECOVERY_PASSPHRASE,
+        version,
+        memory_kib,
+        iterations,
+        parallelism,
+        hash_length,
+        salt,
+        rotation_seq,
+    );
 }
 
 fn write_recovery_header(
@@ -1344,7 +1389,11 @@ fn recovery_aad(
     }
     let salt_hex = encode_hex(salt);
     canonical::length_prefixed(&[
-        if unlock == RECOVERY_CODE { DOMAIN_RECOVERY_CODE } else { DOMAIN_RECOVERY },
+        if unlock == RECOVERY_CODE {
+            DOMAIN_RECOVERY_CODE
+        } else {
+            DOMAIN_RECOVERY
+        },
         parsed.as_ref(),
         canonical::canonical_decimal(rotation_seq)?.as_str(),
         signing.as_ref(),
@@ -1691,14 +1740,27 @@ mod tests {
         use sha2::{Digest, Sha256};
         let vector: serde_json::Value = serde_json::from_str(include_str!(
             "../../../vectors/encrypted-discovery/recovery-code-wire.json"
-        )).unwrap();
+        ))
+        .unwrap();
         let field = |name: &str| vector.get(name).unwrap().as_str().unwrap();
         let salt: Vec<u8> = (0..16).collect();
         let mut header = Vec::new();
         write_recovery_header(&mut header, RECOVERY_CODE, 19, 65536, 3, 4, 32, &salt, 0);
         assert_eq!(encode_hex(&header), field("headerHex"));
-        let aad = recovery_aad(field("principal"), 0, field("signingPub"), field("epub"),
-            65536, 3, 4, 32, 19, &salt, RECOVERY_CODE).unwrap();
+        let aad = recovery_aad(
+            field("principal"),
+            0,
+            field("signingPub"),
+            field("epub"),
+            65536,
+            3,
+            4,
+            32,
+            19,
+            &salt,
+            RECOVERY_CODE,
+        )
+        .unwrap();
         assert_eq!(encode_hex(&Sha256::digest(aad)), field("aadSha256"));
     }
 
@@ -1711,19 +1773,34 @@ mod tests {
         let (code, copy) = seal_recovery_copy_with_code(&keyring, &mut store).unwrap();
         assert!(recovery_code_valid(&code));
         assert_eq!(copy.bytes[0], RECOVERY_CODE);
-        assert!(!copy.bytes.windows(code.len()).any(|window| window == code.as_bytes()));
-        assert_eq!(store.get_copy(keyring.principal(), 0).unwrap(), Some(copy.clone()));
+        assert!(!copy
+            .bytes
+            .windows(code.len())
+            .any(|window| window == code.as_bytes()));
+        assert_eq!(
+            store.get_copy(keyring.principal(), 0).unwrap(),
+            Some(copy.clone())
+        );
         let open = |text: &str, envelope: &RecoveryEnvelope, expected: &PrincipalId| {
             open_recovery_copy_by_code(text, envelope, expected, 0, &[], &ctx)
         };
         let opened = open(&code, &copy, keyring.principal()).unwrap();
         assert_eq!(opened.current_priv(), keyring.current_priv());
         let wrong = if code.starts_with('0') { "1" } else { "0" }.to_owned() + &code[1..];
-        assert!(matches!(open(&wrong, &copy, keyring.principal()), Err(EncDiscError::RecoveryRejected)));
-        assert!(matches!(open(&code, &copy, keyring.current_epub()), Err(EncDiscError::RecoveryRejected)));
+        assert!(matches!(
+            open(&wrong, &copy, keyring.principal()),
+            Err(EncDiscError::RecoveryRejected)
+        ));
+        assert!(matches!(
+            open(&code, &copy, keyring.current_epub()),
+            Err(EncDiscError::RecoveryRejected)
+        ));
         let mut tampered = copy.clone();
         *tampered.bytes.last_mut().unwrap() ^= 1;
-        assert!(matches!(open(&code, &tampered, keyring.principal()), Err(EncDiscError::RecoveryRejected)));
+        assert!(matches!(
+            open(&code, &tampered, keyring.principal()),
+            Err(EncDiscError::RecoveryRejected)
+        ));
         assert!(matches!(
             open_recovery_copy(code.as_bytes(), &copy, keyring.principal(), 0, &[], &ctx),
             Err(EncDiscError::RecoveryRejected),
@@ -1731,7 +1808,14 @@ mod tests {
         tampered = copy;
         tampered.bytes[0] = RECOVERY_PASSPHRASE;
         assert!(matches!(
-            open_recovery_copy(code.as_bytes(), &tampered, keyring.principal(), 0, &[], &ctx),
+            open_recovery_copy(
+                code.as_bytes(),
+                &tampered,
+                keyring.principal(),
+                0,
+                &[],
+                &ctx
+            ),
             Err(EncDiscError::RecoveryRejected),
         ));
     }
@@ -1746,14 +1830,14 @@ mod tests {
         let keyring = genesis_keyring();
         let mut store = MemoryRecoveryStore::new(watch(&[], &context), crate::HeadFloor::new());
         let sealed = seal_recovery_copy(&keyring, &passphrase, &mut store, None).unwrap();
-        let restored = open_recovery_copy(
-            &passphrase, &sealed, keyring.principal(), 0, &[], &context,
-        ).unwrap();
+        let restored =
+            open_recovery_copy(&passphrase, &sealed, keyring.principal(), 0, &[], &context)
+                .unwrap();
         assert_eq!(restored.current_priv(), keyring.current_priv());
         let stripped = encode_passphrase(&text.replace('\u{fe0f}', "")).unwrap();
-        assert!(open_recovery_copy(
-            &stripped, &sealed, keyring.principal(), 0, &[], &context,
-        ).is_err());
+        assert!(
+            open_recovery_copy(&stripped, &sealed, keyring.principal(), 0, &[], &context,).is_err()
+        );
     }
 
     #[test]
@@ -2071,7 +2155,6 @@ mod tests {
         );
     }
 
-
     #[test]
     fn signed_recovery_retries_reconcile_conflicts_and_lost_responses() {
         let fixture: Value = serde_json::from_str(include_str!(
@@ -2118,9 +2201,7 @@ mod tests {
                 .put_copy(&winner, &sign(&winner, &old_predecessor, old_generation))
                 .unwrap();
             assert_eq!(
-                store
-                    .put_copy(&desired, &queued_signature)
-                    .unwrap_err(),
+                store.put_copy(&desired, &queued_signature).unwrap_err(),
                 EncDiscError::StoreRejected
             );
             assert_eq!(
@@ -3212,7 +3293,8 @@ mod tests {
             waiting.bytes
         );
 
-        let mut early = MemoryRecoveryStore::new(watch(&chain[..1], &base), crate::HeadFloor::new());
+        let mut early =
+            MemoryRecoveryStore::new(watch(&chain[..1], &base), crate::HeadFloor::new());
         put_as(&mut early, &kept, k1_priv.as_str()).unwrap();
         put_as(&mut early, &waiting, k1_priv.as_str()).unwrap();
         let early_account = early.published_account(&principal).unwrap();
@@ -3632,12 +3714,23 @@ mod tests {
     fn shared_codec_history_bounds_reject_counts_before_payload() {
         let fixture: Value = serde_json::from_str(include_str!(
             "../../../vectors/encrypted-discovery/keyring-history-import.json"
-        )).unwrap();
+        ))
+        .unwrap();
         for row in fixture["codecCases"].as_array().unwrap() {
             let lanes = row["laneCount"].as_u64().unwrap();
             let contacts = row["contactCount"].as_u64().unwrap();
             let mut bytes = Vec::new();
-            for field in [DOMAIN_KEYRING_PLAIN, "principal", "genesisEpub", "pub", "priv", "epub", "epriv", "0", "lane"] {
+            for field in [
+                DOMAIN_KEYRING_PLAIN,
+                "principal",
+                "genesisEpub",
+                "pub",
+                "priv",
+                "epub",
+                "epriv",
+                "0",
+                "lane",
+            ] {
                 write_field(&mut bytes, field);
             }
             write_field(&mut bytes, &lanes.to_string());
@@ -3652,12 +3745,17 @@ mod tests {
                         write_field(&mut bytes, &format!("{i:064x}"));
                     }
                     write_field(&mut bytes, "0");
-                    write_field(&mut bytes, &row["rotationSeq"].as_u64().unwrap().to_string());
+                    write_field(
+                        &mut bytes,
+                        &row["rotationSeq"].as_u64().unwrap().to_string(),
+                    );
                 }
             }
             let result = decode_keyring(&bytes);
             if let Some(expected) = row["error"].as_str() {
-                let Err(error) = result else { panic!("{} accepted", row["name"]); };
+                let Err(error) = result else {
+                    panic!("{} accepted", row["name"]);
+                };
                 assert_eq!(token(&error), expected, "{}", row["name"]);
             } else {
                 // Structural decoding; import separately authenticates keys and history.
@@ -3668,7 +3766,6 @@ mod tests {
             }
         }
     }
-
 
     #[test]
     fn shared_versioned_plaintext_caps_precede_key_material_validation() {
@@ -3716,5 +3813,4 @@ mod tests {
             }
         }
     }
-
 }

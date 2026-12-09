@@ -5,12 +5,13 @@ use p256::elliptic_curve::sec1::ToSec1Point;
 use serde_json::Value;
 use sociacl_gun::{
     accept_hint, accept_hint_bytes, accept_need_transition, accept_offer_transition,
-    forum_artifact_soul, forum_agent_soul, forum_alarm_soul, forum_chat_tag, forum_chat_tag_present, forum_chat_tags,
-    forum_emergency_alarm, forum_need_soul, forum_offer_soul, forum_role_soul, forum_roles_match,
-    forum_subtask_soul, forum_template_soul, forum_update_soul, from_gun_node,
-    is_separate_chat_soul, split_tags, to_gun_node, FeedItem, FeedSource, ForumAgentState,
-    ForumAgentStatus, ForumAlarm, ForumNeed, ForumNeedSeverity, ForumOffer, ForumRoleMembership,
-    ForumRoleMode, ForumTemplate, GunError, GunFeedNode, HandoffHint, HopFactor, MeshSeeGraph,
+    forum_agent_soul, forum_alarm_soul, forum_artifact_soul, forum_chat_tag,
+    forum_chat_tag_present, forum_chat_tags, forum_emergency_alarm, forum_need_soul,
+    forum_offer_soul, forum_role_soul, forum_roles_match, forum_subtask_soul, forum_template_soul,
+    forum_update_soul, from_gun_node, is_separate_chat_soul, split_tags, to_gun_node, FeedItem,
+    FeedSource, ForumAgentState, ForumAgentStatus, ForumAlarm, ForumNeed, ForumNeedSeverity,
+    ForumOffer, ForumRoleMembership, ForumRoleMode, ForumTemplate, GunError, GunFeedNode,
+    HandoffHint, HopFactor, MeshSeeGraph,
 };
 use sociacl_ids::{
     history_state, mint_object_id_with, object_principal, object_record_bytes, parse_object_id,
@@ -807,8 +808,14 @@ fn forum_souls_use_the_sea_pubkey() {
     assert_eq!(artifact.join(), souls["artifact"].as_str().unwrap());
     assert_eq!(artifact.segments()[4], agent.as_ref());
     assert!(forum_artifact_soul(&need, &agent, &spec).is_err());
-    assert!(forum_artifact_soul(&forum, &agent,
-        &"ext_0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef".parse().unwrap()).is_err());
+    assert!(forum_artifact_soul(
+        &forum,
+        &agent,
+        &"ext_0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+            .parse()
+            .unwrap()
+    )
+    .is_err());
     let update = forum_update_soul(&forum, &agent, &need).unwrap();
     assert_eq!(update.join(), souls["update"].as_str().unwrap());
     assert!(forum_subtask_soul(
@@ -2066,38 +2073,89 @@ fn group_offer_requires_live_destination_binding_at_post_and_accept() {
     let helper = world.subject.clone(); // scalar 2: the shared group's member
     let owner = world.owner.clone();
     let offer = world.offer(&helper, 0x71, "group offer", "");
-    let file: Value = serde_json::from_str(include_str!("../../../vectors/mesh/v2/group.json")).unwrap();
+    let file: Value =
+        serde_json::from_str(include_str!("../../../vectors/mesh/v2/group.json")).unwrap();
     let steps = &file["accept"][0]["steps"];
     for index in [1, 2] {
         world.with_ctx(|graph, ctx| {
-            graph.admit_membership(&steps[index]["row"], &|_| Some(Vec::new()), ctx).unwrap();
+            graph
+                .admit_membership(&steps[index]["row"], &|_| Some(Vec::new()), ctx)
+                .unwrap();
         });
     }
-    assert!(accept_offer_transition(&mut world.graph, &world.open, None, &offer, &helper, 10).is_err());
+    assert!(
+        accept_offer_transition(&mut world.graph, &world.open, None, &offer, &helper, 10).is_err()
+    );
     let mut edge = steps[3]["row"].clone();
     edge["object"] = world.need_id.as_ref().into();
     for (stated, ham) in [(1, 1), (0, 2)] {
         edge["stated"] = stated.into();
         edge["hamState"] = ham.into();
         let bytes = sociacl_ids::length_prefixed(&[
-            "sociacl-object-set-v2", owner.as_ref(), world.need_id.as_ref(),
-            "same-group", edge["set"].as_str().unwrap(), &stated.to_string(),
-            &ham.to_string(), &world.issued_at.to_string(), "0",
-        ]).unwrap();
-        edge["sig"] = sign_with_keyring(&world.owner_scalar, &bytes, &owner).unwrap().into();
+            "sociacl-object-set-v2",
+            owner.as_ref(),
+            world.need_id.as_ref(),
+            "same-group",
+            edge["set"].as_str().unwrap(),
+            &stated.to_string(),
+            &ham.to_string(),
+            &world.issued_at.to_string(),
+            "0",
+        ])
+        .unwrap();
+        edge["sig"] = sign_with_keyring(&world.owner_scalar, &bytes, &owner)
+            .unwrap()
+            .into();
         world.with_ctx(|graph, ctx| {
-            graph.admit_object_set(&edge, &|_| Some(Vec::new()), ctx).unwrap();
+            graph
+                .admit_object_set(&edge, &|_| Some(Vec::new()), ctx)
+                .unwrap();
         });
         if stated == 1 {
-            assert!(!world.graph.check_see(&world.need_id, &helper, 10, None, None).allowed);
-            assert!(accept_offer_transition(&mut world.graph, &world.open, None, &offer, &helper, 10).is_ok());
-            assert!(accept_need_transition(&world.graph, &world.open,
-                &accepting(&world.open, &offer, 2), Some(&offer), &owner, 10).is_ok());
+            assert!(
+                !world
+                    .graph
+                    .check_see(&world.need_id, &helper, 10, None, None)
+                    .allowed
+            );
+            assert!(accept_offer_transition(
+                &mut world.graph,
+                &world.open,
+                None,
+                &offer,
+                &helper,
+                10
+            )
+            .is_ok());
+            assert!(accept_need_transition(
+                &world.graph,
+                &world.open,
+                &accepting(&world.open, &offer, 2),
+                Some(&offer),
+                &owner,
+                10
+            )
+            .is_ok());
         } else {
-            assert!(accept_need_transition(&world.graph, &world.open,
-                &accepting(&world.open, &offer, 2), Some(&offer), &owner, 10).is_err());
+            assert!(accept_need_transition(
+                &world.graph,
+                &world.open,
+                &accepting(&world.open, &offer, 2),
+                Some(&offer),
+                &owner,
+                10
+            )
+            .is_err());
             let another = world.offer(&helper, 0x72, "after withdrawal", "");
-            assert!(accept_offer_transition(&mut world.graph, &world.open, None, &another, &helper, 10).is_err());
+            assert!(accept_offer_transition(
+                &mut world.graph,
+                &world.open,
+                None,
+                &another,
+                &helper,
+                10
+            )
+            .is_err());
         }
         assert!(world.graph.admitted_owner(&offer.id).is_none());
     }
@@ -2213,9 +2271,8 @@ fn business_souls_and_destination_acl_vectors() {
 
 #[test]
 fn shared_consume_transition_vectors() {
-    let cases: Value = serde_json::from_str(include_str!(
-        "../../../vectors/mesh/forum-transitions.json"
-    )).unwrap();
+    let cases: Value =
+        serde_json::from_str(include_str!("../../../vectors/mesh/forum-transitions.json")).unwrap();
     for case in cases["cases"].as_array().unwrap() {
         let mut world = World::open();
         world.open.severity = ForumNeedSeverity::Need;
@@ -2226,7 +2283,9 @@ fn shared_consume_transition_vectors() {
         for (field, value) in case["patch"].as_object().unwrap() {
             match field.as_str() {
                 "body" => next.body = value.as_str().unwrap().into(),
-                "severity" => next.severity = ForumNeedSeverity::parse(value.as_str().unwrap()).unwrap(),
+                "severity" => {
+                    next.severity = ForumNeedSeverity::parse(value.as_str().unwrap()).unwrap()
+                }
                 "hamState" => next.ham_state = value.as_u64().unwrap(),
                 "stated" => next.stated = value.as_u64().unwrap() as u8,
                 "acceptedOffer" => {
@@ -2236,9 +2295,23 @@ fn shared_consume_transition_vectors() {
                 other => panic!("unhandled transition vector field: {other}"),
             }
         }
-        let before = world.graph.admitted_owner(&world.need_id).unwrap().0.clone();
-        let result = accept_need_transition(&world.graph, &world.open, &next, None, &world.owner, 10);
-        assert_eq!(result.is_ok(), case["ok"].as_bool().unwrap(), "{}", case["name"]);
-        assert_eq!(world.graph.admitted_owner(&world.need_id).unwrap().0, &before);
+        let before = world
+            .graph
+            .admitted_owner(&world.need_id)
+            .unwrap()
+            .0
+            .clone();
+        let result =
+            accept_need_transition(&world.graph, &world.open, &next, None, &world.owner, 10);
+        assert_eq!(
+            result.is_ok(),
+            case["ok"].as_bool().unwrap(),
+            "{}",
+            case["name"]
+        );
+        assert_eq!(
+            world.graph.admitted_owner(&world.need_id).unwrap().0,
+            &before
+        );
     }
 }

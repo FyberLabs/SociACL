@@ -83,7 +83,10 @@ fn run_owner_chain(f: &Family, c: &Case, v: &Value) -> Result<Value, Reason> {
     let rotations = data["rotations"].as_array().unwrap();
     let verified = match data["operation"].as_str().unwrap() {
         "resolve" => {
-            let account = resolution(resolve_owner_chain(&genesis, v.as_array().unwrap(), &ctx), c)?;
+            let account = resolution(
+                resolve_owner_chain(&genesis, v.as_array().unwrap(), &ctx),
+                c,
+            )?;
             return Ok(serde_json::json!({
                 "currentKey": account.current_key,
                 "ids": account.rotations.iter().map(owner_rotate_id).collect::<Vec<_>>(),
@@ -117,15 +120,24 @@ fn run_owner_chain(f: &Family, c: &Case, v: &Value) -> Result<Value, Reason> {
         )?,
         "object" => {
             let r = verify_owner_object_record(v, rotations, &ctx)?;
-            SignedAt { key: r.key, mode: r.mode }
+            SignedAt {
+                key: r.key,
+                mode: r.mode,
+            }
         }
         "see" => {
             let r = verify_owner_see_grant(v, rotations, &ctx)?;
-            SignedAt { key: r.key, mode: r.mode }
+            SignedAt {
+                key: r.key,
+                mode: r.mode,
+            }
         }
         "post" => {
             let r = verify_owner_post_grant(v, rotations, &ctx)?;
-            SignedAt { key: r.key, mode: r.mode }
+            SignedAt {
+                key: r.key,
+                mode: r.mode,
+            }
         }
         "advance-floor" => {
             let stored = data.get("stored");
@@ -162,16 +174,28 @@ fn run(f: &Family, c: &Case, v: &Value) -> Result<Value, Reason> {
     if f.family == "witness-checkpoint" {
         let ctx = context(f, c);
         let expected = WitnessCheckpointExpectations {
-            management_root: ctx["managementRoot"].as_str().unwrap(), root: ctx["root"].as_str().unwrap(),
-            root_epoch: ctx["rootEpoch"].as_u64().unwrap(), audience: ctx["audience"].as_str().unwrap(),
-            client: ctx["client"].as_str().unwrap(), challenge: ctx["challenge"].as_str().unwrap(),
-            minimum_revision: ctx["minimumRevision"].as_u64().unwrap(), now: ctx["now"].as_u64().unwrap(),
+            management_root: ctx["managementRoot"].as_str().unwrap(),
+            root: ctx["root"].as_str().unwrap(),
+            root_epoch: ctx["rootEpoch"].as_u64().unwrap(),
+            audience: ctx["audience"].as_str().unwrap(),
+            client: ctx["client"].as_str().unwrap(),
+            challenge: ctx["challenge"].as_str().unwrap(),
+            minimum_revision: ctx["minimumRevision"].as_u64().unwrap(),
+            now: ctx["now"].as_u64().unwrap(),
         };
         let result = if c.extra.get("operation").and_then(Value::as_str) == Some("advance") {
-            advance_witness_checkpoint(v["checkpoint"].as_str().unwrap(), v["policy"].as_str().unwrap(),
-                v["previous"].as_str().unwrap(), &expected)?
+            advance_witness_checkpoint(
+                v["checkpoint"].as_str().unwrap(),
+                v["policy"].as_str().unwrap(),
+                v["previous"].as_str().unwrap(),
+                &expected,
+            )?
         } else {
-            verify_witness_checkpoint(v["checkpoint"].as_str().unwrap(), v["policy"].as_str().unwrap(), &expected)?
+            verify_witness_checkpoint(
+                v["checkpoint"].as_str().unwrap(),
+                v["policy"].as_str().unwrap(),
+                &expected,
+            )?
         };
         return Ok(serde_json::to_value(result).unwrap());
     }
@@ -180,9 +204,16 @@ fn run(f: &Family, c: &Case, v: &Value) -> Result<Value, Reason> {
         let mut previous = v["previous"].as_str().map(str::to_owned);
         let mut result = Value::Null;
         for step in v["steps"].as_array().unwrap() {
-            let next = advance_witness_policy(step["envelope"].as_str().unwrap(), previous.as_deref(),
-                ctx["root"].as_str().unwrap(), ctx["audience"].as_str().unwrap(), ctx["minimumRevision"].as_u64().unwrap(),
-                step["now"].as_u64().unwrap_or_else(|| ctx["now"].as_u64().unwrap()))?;
+            let next = advance_witness_policy(
+                step["envelope"].as_str().unwrap(),
+                previous.as_deref(),
+                ctx["root"].as_str().unwrap(),
+                ctx["audience"].as_str().unwrap(),
+                ctx["minimumRevision"].as_u64().unwrap(),
+                step["now"]
+                    .as_u64()
+                    .unwrap_or_else(|| ctx["now"].as_u64().unwrap()),
+            )?;
             previous = Some(serde_json::to_string(&next).unwrap());
             result = serde_json::to_value(next).unwrap();
         }
@@ -749,7 +780,10 @@ fn source_file(name: &str) -> bool {
     if name.starts_with("test_") || name.ends_with("_tests.rs") {
         return false;
     }
-    name.ends_with(".js") || name.ends_with(".ts") || name.ends_with(".mjs") || name.ends_with(".rs")
+    name.ends_with(".js")
+        || name.ends_with(".ts")
+        || name.ends_with(".mjs")
+        || name.ends_with(".rs")
 }
 
 fn walk_sources(dir: &Path, hits: &mut Vec<String>, seen: &mut usize) {
@@ -776,12 +810,7 @@ fn walk_sources(dir: &Path, hits: &mut Vec<String>, seen: &mut usize) {
 #[test]
 fn non_test_sources_do_not_build_unbound_kind_hex() {
     assert!(unbound_kind_hex(&format!("chat_{}", "1".repeat(32))).is_some());
-    assert!(unbound_kind_hex(&format!(
-        "chat_p_{}_{}",
-        "ab".repeat(64),
-        "1".repeat(32)
-    ))
-    .is_none());
+    assert!(unbound_kind_hex(&format!("chat_p_{}_{}", "ab".repeat(64), "1".repeat(32))).is_none());
     assert!(unbound_kind_hex(&format!("claim_{}", "ab".repeat(32))).is_none());
     assert!(unbound_kind_hex(&format!("ext_{}", "cd".repeat(32))).is_none());
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");

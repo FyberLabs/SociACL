@@ -938,6 +938,8 @@ impl Plane {
 
 fn random_content_key() -> [u8; 32] {
     let mut key = [0u8; 32];
-    SysRng.try_fill_bytes(&mut key).expect("system entropy unavailable");
+    SysRng
+        .try_fill_bytes(&mut key)
+        .expect("system entropy unavailable");
     key
 }

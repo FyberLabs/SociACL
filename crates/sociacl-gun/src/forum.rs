@@ -31,7 +31,12 @@ pub fn check_forum_see(
     now: u64,
 ) -> MeshCheckResult {
     if now > 9_007_199_254_740_991 {
-        return MeshCheckResult { allowed: false, reason: "unknown".into(), hint: None, hop: None };
+        return MeshCheckResult {
+            allowed: false,
+            reason: "unknown".into(),
+            hint: None,
+            hop: None,
+        };
     }
     let direct = graph.check_see(object, accessor, now, None, None);
     if direct.allowed {
@@ -58,10 +63,13 @@ pub fn check_forum_child_write(
     now: u64,
 ) -> MeshCheckResult {
     let deny = |reason: &str| MeshCheckResult {
-        allowed: false, reason: reason.into(), hint: None, hop: None,
+        allowed: false,
+        reason: reason.into(),
+        hint: None,
+        hop: None,
     };
-    if require_kind(forum, "forum").is_err()
-        || object_principal(child).ok().as_ref() != Some(agent) {
+    if require_kind(forum, "forum").is_err() || object_principal(child).ok().as_ref() != Some(agent)
+    {
         return deny("bad-record");
     }
     if now > 9_007_199_254_740_991 {
@@ -761,8 +769,13 @@ pub fn forum_artifact_soul(
     require_kind(forum, "forum")?;
     object_principal(artifact).map_err(|_| GunError::ForumSoul)?;
     Ok(soul([
-        S3RCH_ROOT, S3RCH_FORUMS, forum.as_ref(), "agents", agent.as_ref(),
-        "artifacts", artifact.as_ref(),
+        S3RCH_ROOT,
+        S3RCH_FORUMS,
+        forum.as_ref(),
+        "agents",
+        agent.as_ref(),
+        "artifacts",
+        artifact.as_ref(),
     ]))
 }
 

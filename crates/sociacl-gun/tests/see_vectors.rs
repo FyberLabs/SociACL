@@ -399,8 +399,11 @@ fn run_case(file: &Value, case: &Value) -> MeshSeeGraph {
             }
             "check-drawer-write" => {
                 let got = sociacl_gun::check_forum_child_write(
-                    graph, &object_of(&step["forum"]), &principal_of(&step["agent"]),
-                    &object_of(&step["object"]), &principal_of(&step["accessor"]),
+                    graph,
+                    &object_of(&step["forum"]),
+                    &principal_of(&step["agent"]),
+                    &object_of(&step["object"]),
+                    &principal_of(&step["accessor"]),
                     step["now"].as_u64().unwrap(),
                 );
                 assert_eq!(got.allowed, step["allowed"] == true, "{name}");
@@ -493,7 +496,9 @@ fn run_case(file: &Value, case: &Value) -> MeshSeeGraph {
             }
             "check-forum" => {
                 let got = sociacl_gun::check_forum_see(
-                    graph, &object_of(&step["object"]), &principal_of(&step["accessor"]),
+                    graph,
+                    &object_of(&step["object"]),
+                    &principal_of(&step["accessor"]),
                     step["now"].as_u64().unwrap(),
                 );
                 assert_eq!(got.allowed, step["allowed"] == true, "{name}");

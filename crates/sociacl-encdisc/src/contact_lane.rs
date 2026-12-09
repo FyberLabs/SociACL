@@ -488,7 +488,10 @@ fn lane_secret_bytes(hex_text: &str) -> Result<zeroize::Zeroizing<Vec<u8>>, EncD
 }
 
 /// RFC 5869 HKDF-SHA256 with the specified default zero salt.
-pub(crate) fn hkdf_sha256(ikm: &[u8], info: &[u8]) -> Result<zeroize::Zeroizing<[u8; 32]>, EncDiscError> {
+pub(crate) fn hkdf_sha256(
+    ikm: &[u8],
+    info: &[u8],
+) -> Result<zeroize::Zeroizing<[u8; 32]>, EncDiscError> {
     let mut output = zeroize::Zeroizing::new([0u8; 32]);
     Hkdf::<Sha256>::new(None, ikm)
         .expand(info, output.as_mut())
@@ -740,10 +743,10 @@ mod tests {
             "iat": issued_at,
             "exp": issued_at + 600,
         });
-        let header = b64url(br#"{"alg":"ES256","kid":"fixture-1","typ":"JWT"}"#);
+        let header = b64url(br#"{"alg":"ES384","kid":"fixture-1","typ":"JWT"}"#);
         let payload = b64url(serde_json::to_string(&claims).unwrap().as_bytes());
         let body = format!("{header}.{payload}");
-        let sig = sign_scalar(body.as_bytes(), 5);
+        let sig = crate::sign_fixture_witness(body.as_bytes());
         serde_json::json!({
             "v": 1,
             "kind": "genesis-epub",
@@ -791,10 +794,10 @@ mod tests {
             "linkId": link,
             "retainedLinks": [link],
         });
-        let header = b64url(br#"{"alg":"ES256","kid":"fixture-1","typ":"JWT"}"#);
+        let header = b64url(br#"{"alg":"ES384","kid":"fixture-1","typ":"JWT"}"#);
         let payload = b64url(serde_json::to_string(&claims).unwrap().as_bytes());
         let body = format!("{header}.{payload}");
-        let sig = sign_scalar(body.as_bytes(), 5);
+        let sig = crate::sign_fixture_witness(body.as_bytes());
         let mut signed = unsigned;
         signed["nextSig"] = Value::String(next_sig);
         signed["attest"] = Value::String(format!("{body}.{sig}"));

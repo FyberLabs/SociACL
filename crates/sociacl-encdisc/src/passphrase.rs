@@ -49,7 +49,11 @@ pub fn check_recovery_passphrase(
             continue;
         }
         if crate::unicode16::passphrase_hidden(cp) {
-            return Err(weak(0, "passphrase contains a hidden character", Vec::new()));
+            return Err(weak(
+                0,
+                "passphrase contains a hidden character",
+                Vec::new(),
+            ));
         }
         scoring_text.push(ch);
         visible += 1;

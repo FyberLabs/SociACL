@@ -11,7 +11,7 @@ import assert from "node:assert/strict";
 import { createHash, hkdfSync } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { p256 } from "@noble/curves/nist.js";
+import { p256, p384 } from "@noble/curves/nist.js";
 import { bytesToHex, decodeLengthPrefixed, hexToBytes, seaPoint } from "../contract/account-key-seal.ts";
 import { importGenesis } from "../contract/account-key.ts";
 import { AccountKeyring, rotateKeyring } from "../contract/account-keyring.ts";
@@ -192,12 +192,12 @@ function signGenesisEpub(principal: string, epub: string, issuedAt: number, sign
   const keySig = Buffer.from(p256.sign(messageBytes.value, scalar, { lowS: false })).toString("base64url");
   scalar.fill(0);
   const claims = { typ: "sociacl-genesis-epub-attest-v1", principal, epub, iat: issuedAt, exp: issuedAt + 600 };
-  const header = Buffer.from(JSON.stringify({ alg: "ES256", kid: "fixture-1", typ: "JWT" })).toString("base64url");
+  const header = Buffer.from(JSON.stringify({ alg: "ES384", kid: "fixture-1", typ: "JWT" })).toString("base64url");
   const payload = Buffer.from(JSON.stringify(claims)).toString("base64url");
   const body = `${header}.${payload}`;
-  const witness = new Uint8Array(32);
-  witness[31] = 5;
-  const sig = Buffer.from(p256.sign(new TextEncoder().encode(body), witness, { lowS: false })).toString("base64url");
+  const witness = new Uint8Array(48);
+  witness[47] = 5;
+  const sig = Buffer.from(p384.sign(new TextEncoder().encode(body), witness, { lowS: true })).toString("base64url");
   witness.fill(0);
   return { v: 1, kind: "genesis-epub", principal, epub, issuedAt, keySig, attest: `${body}.${sig}` };
 }
@@ -243,12 +243,12 @@ function signOidcRotation(input: {
     linkId: input.link,
     retainedLinks,
   };
-  const header = Buffer.from(JSON.stringify({ alg: "ES256", kid: "fixture-1", typ: "JWT" })).toString("base64url");
+  const header = Buffer.from(JSON.stringify({ alg: "ES384", kid: "fixture-1", typ: "JWT" })).toString("base64url");
   const payload = Buffer.from(JSON.stringify(claims)).toString("base64url");
   const body = `${header}.${payload}`;
-  const witness = new Uint8Array(32);
-  witness[31] = 5;
-  const sig = Buffer.from(p256.sign(new TextEncoder().encode(body), witness, { lowS: false })).toString("base64url");
+  const witness = new Uint8Array(48);
+  witness[47] = 5;
+  const sig = Buffer.from(p384.sign(new TextEncoder().encode(body), witness, { lowS: true })).toString("base64url");
   witness.fill(0);
   return { ...unsigned, nextSig, attest: `${body}.${sig}` };
 }

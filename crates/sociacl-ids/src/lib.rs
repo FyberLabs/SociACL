@@ -1,23 +1,23 @@
 //! Canonical identity boundaries. Stored input is never normalized or repaired.
-mod ids;
 mod first_contact;
+mod ids;
 mod independent_witness;
-mod owner_chain;
 mod network_history;
+mod owner_chain;
 mod owner_device;
 mod records;
 mod uri;
-mod witness_policy;
 mod witness_checkpoint;
-pub use ids::*;
+mod witness_policy;
 pub use first_contact::*;
+pub use ids::*;
 pub use independent_witness::*;
-pub use owner_chain::*;
 pub use network_history::*;
+pub use owner_chain::*;
 pub use owner_device::*;
 pub use records::*;
-pub use witness_policy::*;
 pub use witness_checkpoint::*;
+pub use witness_policy::*;
 
 use serde::{Deserialize, Serialize};
 use std::{fmt, str::FromStr};

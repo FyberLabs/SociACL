@@ -1,19 +1,19 @@
 // Deterministic public test scalars only, never production keys or bootstrap state.
 import { writeFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
-import { p256 } from '@noble/curves/nist.js';
+import { p384 } from '@noble/curves/nist.js';
 import { advanceWitnessPolicy } from '../src/index.js';
-const secret = n => Buffer.from(BigInt(n).toString(16).padStart(64, '0'), 'hex');
+const secret = n => Buffer.from(BigInt(n).toString(16).padStart(96, '0'), 'hex');
 const b64 = b => Buffer.from(b).toString('base64url');
-const principal = n => {const p=p256.getPublicKey(secret(n),false);return b64(p.slice(1,33))+'.'+b64(p.slice(33));};
+const principal = n => {const p=p384.getPublicKey(secret(n),false);return b64(p.slice(1,49))+'.'+b64(p.slice(49));};
 const root=principal(17), audience='panopticon-test', now=1700000000;
-const key=(n,kid='key-'+n)=>{const p=principal(n);return {kid,kty:'EC',crv:'P-256',alg:'ES256',use:'sig',key_ops:['verify'],x:p.slice(0,43),y:p.slice(44),notBefore:now-1000,notAfter:now+1000};};
+const key=(n,kid='key-'+n)=>{const p=principal(n);return {kid,kty:'EC',crv:'P-384',alg:'ES384',use:'sig',key_ops:['verify'],x:p.slice(0,64),y:p.slice(65),notBefore:now-1000,notAfter:now+1000};};
 const a=key(19), b=key(20), narrowed={...a,notBefore:a.notBefore+10,notAfter:a.notAfter-10};
 const sort=keys=>[...keys].sort((a,b)=>Buffer.compare(Buffer.from(a.kid),Buffer.from(b.kid)));
 const state=(revision,active,removed=[])=>({type:'sociacl-witness-policy-state-v1',root,audience,revision,jwks:{keys:sort(active)},
  history:sort([...active,...removed]).map(jwk=>({jwk,removed:!active.some(k=>k.kid===jwk.kid)}))});
 const envelope=(revision,keys=[a],at=now,signer=17)=>{const payload=Buffer.from(JSON.stringify({type:'sociacl-witness-policy-v1',audience,revision,issuedAt:at-1,expiresAt:at+60,jwks:{keys}}));
- const sig=p256.sign(Buffer.concat([Buffer.from('sociacl-witness-policy-v1\n'),payload]),secret(signer),{lowS:true});
+ const sig=p384.sign(Buffer.concat([Buffer.from('sociacl-witness-policy-v1\n'),payload]),secret(signer),{lowS:true});
  return JSON.stringify({type:'sociacl-witness-policy-envelope-v1',payload:b64(payload),signature:b64(sig)});};
 const step=(revision,keys=[a],at=now)=>({envelope:envelope(revision,keys,at),now:at});
 const accept=[],reject=[];

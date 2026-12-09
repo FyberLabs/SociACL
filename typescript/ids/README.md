@@ -119,7 +119,7 @@ There is no RPC or EIP-1271 contract-wallet verification. An unsupported proof
 shape returns `unsupported-wallet`; a nonmatching recovered address returns
 `bad-signature`.
 
-Panopticon proofs are compact ES256 JWS with a unique `kid` in the **caller-pinned**
+Panopticon proofs are compact ES384 JWS with a unique `kid` in the **caller-pinned**
 JWKS. JWS duplicate JSON members, foreign algorithms, remote-key headers,
 unbound claims, wrong key use and expired proofs are rejected. The OIDC issuer
 must be an exact member of `pinnedIss`; tenant, subject, principal, timestamp
