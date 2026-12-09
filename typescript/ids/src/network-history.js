@@ -1,7 +1,5 @@
 import { p384 } from '@noble/curves/nist.js';
 import { sha256 } from '@noble/hashes/sha2.js';
-import { parsePrincipalId } from './ids.js';
-import { ownerKeyVerify } from './owner-chain-core.js';
 import { data, fail, hex, integer, lp, ok, unb64 } from './util.js';
 
 /** @import { Reason, Result } from './types.js' */
@@ -40,12 +38,6 @@ function number(raw) {
   return raw;
 }
 /** @param {unknown} raw */
-function key(raw) {
-  const parsed = parsePrincipalId(raw);
-  if (!parsed.ok) throw new Invalid('bad-key');
-  return parsed.value;
-}
-/** @param {unknown} raw */
 function p384Point(raw) {
   const value = string(raw);
   const parts = value.split('.');
@@ -57,19 +49,13 @@ function p384Point(raw) {
   } catch { throw new Invalid('bad-key'); }
 }
 /** @param {unknown} raw */
-function founderKey(raw) {
+function networkKey(raw) {
   p384Point(raw);
   return string(raw);
 }
-/** @param {unknown} raw */
-function networkKey(raw) {
-  const value = string(raw);
-  return value.length === 129 ? founderKey(value) : key(value);
-}
-/** @param {string} kind @param {unknown} value */
-function algorithm(kind, value) {
-  if ((value === 'ES384' && ['network-genesis', 'network-recovery', 'network-rotate'].includes(kind)) ||
-      (value === 'ES256' && (kind === 'network-rotate' || kind === 'network-cancel'))) return value;
+/** @param {unknown} value */
+function algorithm(value) {
+  if (value === 'ES384') return value;
   throw new Invalid('bad-record');
 }
 /** @param {unknown} raw */
@@ -83,7 +69,7 @@ function policy(raw) {
   exact(r, ['v', 'kind', 'parameter', 'fallback']);
   const p = {v:number(r.v), kind:string(r.kind), parameter:string(r.parameter), fallback:string(r.fallback)};
   if (!p.v || !p.kind || !p.fallback) throw new Invalid('bad-record');
-  if (p.v === 1 && p.kind === BREAK_GLASS) founderKey(p.parameter);
+  if (p.v === 1 && p.kind === BREAK_GLASS) networkKey(p.parameter);
   if (p.v === 1 && p.kind === FREEZE && p.parameter !== '') throw new Invalid('bad-record');
   return p;
 }
@@ -106,7 +92,7 @@ function signingBytes(row, signed) {
     || /[^A-Za-z0-9._:/-]/.test(principal)) throw new Invalid('bad-record');
   const kind = string(row.kind);
   const fields = ['v', 'kind', 'principal', 'alg'];
-  const bytes = [DOMAIN, kind, principal, algorithm(kind, row.alg)];
+  const bytes = [DOMAIN, kind, principal, algorithm(row.alg)];
   if (signed) fields.push('sig');
   if (kind !== 'network-genesis') {
     fields.push('seq', 'prevId');
@@ -131,7 +117,7 @@ function signingBytes(row, signed) {
     case 'network-cancel':
       fields.push('pendingId', 'signer', 'subject');
       if (!string(row.subject)) throw new Invalid('bad-record');
-      bytes.push(id(row.pendingId), key(row.signer), string(row.subject));
+      bytes.push(id(row.pendingId), networkKey(row.signer), string(row.subject));
       break;
     default: throw new Invalid('bad-record');
   }
@@ -149,7 +135,6 @@ function verify(alg, signer, sig, bytes) {
   try {
     if (alg === 'ES384' && sig.length === 128 &&
         p384.verify(unb64(sig), bytes, p384Point(signer), {prehash:true, lowS:true, format:'compact'})) return;
-    if (alg === 'ES256' && ownerKeyVerify(key(signer), sig, bytes)) return;
   } catch { /* malformed signature or mismatched curve */ }
   throw new Invalid('bad-signature');
 }
@@ -175,7 +160,7 @@ function apply(state, r, bytes, entry, at) {
     }
     case 'network-recovery': {
       if (!canRecover(state.policy) || state.proposal) throw new Invalid('bad-record');
-      verify(r.alg, founderKey(state.policy.parameter), r.sig, bytes);
+      verify(r.alg, networkKey(state.policy.parameter), r.sig, bytes);
       const endsAt = number(at + WAIT);
       state.notice = {status:'pending', pendingId:hex(sha256(bytes)), recordedAt:at, endsAt};
       state.proposal = {nextKey:networkKey(r.nextKey), nextPolicy:r.nextPolicy === null ? null : policy(r.nextPolicy)};
@@ -184,7 +169,7 @@ function apply(state, r, bytes, entry, at) {
     case 'network-cancel': {
       if (state.notice?.status !== 'pending' || r.pendingId !== state.notice.pendingId
         || entry.adminSigner !== r.signer) throw new Invalid('bad-attestation');
-      verify(r.alg, key(r.signer), r.sig, bytes);
+      verify(r.alg, networkKey(r.signer), r.sig, bytes);
       state.notice.status = 'cancelled';
       state.proposal = null;
       break;
@@ -202,7 +187,7 @@ export function resolveNetworkHistory(genesis, entries, ctx) {
     const g = record(genesis);
     const bytes = signingBytes(g, true);
     if (g.kind !== 'network-genesis' || g.principal !== ctx.principal || !Array.isArray(entries)) throw new Invalid('bad-record');
-    verify(g.alg, founderKey(ctx.founderKey), g.sig, bytes);
+    verify(g.alg, networkKey(ctx.founderKey), g.sig, bytes);
     /** @type {State} */
     const state = {rootKey:networkKey(g.rootKey), policy:policy(g.policy), proposal:null, notice:null};
     let headId = hex(sha256(bytes));
