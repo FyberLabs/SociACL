@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { generateKeyPairSync, verify } from 'node:crypto';
 import test from 'node:test';
-import { isForumSigningKey, isForumSignature, readForumSignature, signForumRecord } from '../src/forum-signatures.js';
+import { forumPrincipalFromKey, forumPrincipalKey, isForumSigningKey, isForumSignature, readForumSignature, signForumRecord } from '../src/forum-signatures.js';
 import { lp } from '../src/util.js';
 
 function signer(curve) {
@@ -14,6 +14,7 @@ test('P-384 forum records bind the signer, domain and exact JSON text', () => {
   const record = {message:'hello.世界',round:1};
   const envelope = signForumRecord(record,pair);
   assert.equal(isForumSigningKey(pair.pub),true);
+  assert.equal(forumPrincipalFromKey(forumPrincipalKey(pair.pub)),pair.pub);
   assert.ok(isForumSignature(envelope));
   const payload = JSON.stringify(record);
   const raw = Buffer.from(envelope.split('.')[4],'base64url');

@@ -1,6 +1,6 @@
 import { p384 } from '@noble/curves/nist.js';
 import { uniqueJson } from './json.js';
-import { b64, lp, unb64 } from './util.js';
+import { b64, hex, lp, unb64, unhex } from './util.js';
 
 const DOMAIN = 'sociacl-forum-signature-v1/ES384';
 const PREFIX = 'SociACL.forum.v1.ES384.';
@@ -18,6 +18,19 @@ function point(id) {
 /** @param {unknown} id */
 export function isForumSigningKey(id) {
   try { point(id); return true; } catch { return false; }
+}
+
+/** @param {unknown} id @returns {string|null} */
+export function forumPrincipalKey(id) {
+  try { return 'p_' + hex(point(id).subarray(1)); } catch { return null; }
+}
+
+/** @param {unknown} key @returns {string|null} */
+export function forumPrincipalFromKey(key) {
+  if (typeof key !== 'string' || !/^p_[0-9a-f]{192}$/.test(key)) return null;
+  const bytes = unhex(key.slice(2));
+  const id = b64(bytes.subarray(0,48)) + '.' + b64(bytes.subarray(48));
+  return isForumSigningKey(id) ? id : null;
 }
 
 /** Cheap envelope recognition for routing. Authenticate with readForumSignature.
