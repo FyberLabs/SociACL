@@ -3,7 +3,7 @@
  * trusted clock. Before using returned JWKS, an adapter must atomically enforce
  * durable revision/key-history rules and trusted bootstrap freshness.
  * @param {unknown} envelope JSON text, including duplicate-member validation.
- * @param {string} root Pinned administrative P-256 public key in x.y encoding.
+ * @param {string} root Pinned administrative P-384 public key in x.y encoding.
  * @param {string} audience Pinned deployment audience.
  * @param {number} now Trusted current Unix seconds, without skew.
  * @returns {import('./types.js').Result<import('./types.js').WitnessPolicy>}
