@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { IDBFactory, IDBObjectStore, IDBDatabase } from 'fake-indexeddb';
-import { p256 } from '@noble/curves/nist.js';
+import { p384 } from '@noble/curves/nist.js';
 import { openWitnessPolicyStore } from '../src/indexeddb.js';
 import { openWitnessCheckpointStore } from '../src/checkpoint-store.js';
 
@@ -12,8 +12,8 @@ const initial = lifecycle.accept.find(c => c.name === 'bootstrap-at-floor').inpu
 const canonical = f.accept[0].canonical;
 function sign(doc, scalar, kind) {
   const payload = Buffer.from(JSON.stringify(doc));
-  const signature = p256.sign(Buffer.concat([Buffer.from(`sociacl-witness-${kind}-v1\n`),payload]),
-    Buffer.from(scalar.toString(16).padStart(64,'0'),'hex'), {lowS:true});
+  const signature = p384.sign(Buffer.concat([Buffer.from(`sociacl-witness-${kind}-v1\n`),payload]),
+    Buffer.from(scalar.toString(16).padStart(96,'0'),'hex'), {lowS:true});
   return JSON.stringify({type:`sociacl-witness-${kind}-envelope-v1`,payload:payload.toString('base64url'),signature:Buffer.from(signature).toString('base64url')});
 }
 function response(request, changes = {}) {

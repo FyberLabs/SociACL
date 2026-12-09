@@ -7,13 +7,13 @@ import { createServer } from 'node:http';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 import { chromium } from 'playwright';
-import { p256 } from '@noble/curves/nist.js';
+import { p384 } from '@noble/curves/nist.js';
 const f = JSON.parse(await readFile(new URL('../../../vectors/ids/witness-checkpoint.json', import.meta.url)));
 const lifecycle = JSON.parse(await readFile(new URL('../../../vectors/ids/witness-lifecycle.json', import.meta.url)));
 const initial = lifecycle.accept.find(c=>c.name==='bootstrap-at-floor').input.steps[0].envelope;
 function sign(doc,scalar,kind) {
-  const payload=Buffer.from(JSON.stringify(doc)),signature=p256.sign(Buffer.concat([Buffer.from(`sociacl-witness-${kind}-v1\n`),payload]),
-    Buffer.from(scalar.toString(16).padStart(64,'0'),'hex'),{lowS:true});
+  const payload=Buffer.from(JSON.stringify(doc)),signature=p384.sign(Buffer.concat([Buffer.from(`sociacl-witness-${kind}-v1\n`),payload]),
+    Buffer.from(scalar.toString(16).padStart(96,'0'),'hex'),{lowS:true});
   return JSON.stringify({type:`sociacl-witness-${kind}-envelope-v1`,payload:payload.toString('base64url'),signature:Buffer.from(signature).toString('base64url')});
 }
 function response(request,state=f.accept[0].canonical.state) {

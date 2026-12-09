@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { p256 } from '@noble/curves/nist.js';
+import { p384 } from '@noble/curves/nist.js';
 import { verifyWitnessCheckpoint, MAX_WITNESS_CHECKPOINT_BYTES, MAX_WITNESS_CHECKPOINT_ENVELOPE_BYTES } from '../src/index.js';
 const f = JSON.parse(readFileSync(new URL('../../../vectors/ids/witness-checkpoint.json', import.meta.url)));
 const { checkpoint, policy } = f.accept[0].input;
@@ -36,10 +36,10 @@ test('pure verification does not consume a challenge or extend the signed expiry
 test('checkpoint payload byte bound is inclusive, measured before parsing whitespace', () => {
   const base = JSON.parse(checkpoint);
   const raw = Buffer.from(base.payload, 'base64url');
-  const signer = Buffer.from('12'.padStart(64, '0'), 'hex'); // public fixture scalar 18
+  const signer = Buffer.from('12'.padStart(96, '0'), 'hex'); // public fixture scalar 18
   const padded = size => {
     const bytes = Buffer.concat([raw, Buffer.alloc(size - raw.length, 32)]);
-    const signature = p256.sign(Buffer.concat([Buffer.from('sociacl-witness-checkpoint-v1\n'), bytes]), signer, {lowS:true});
+    const signature = p384.sign(Buffer.concat([Buffer.from('sociacl-witness-checkpoint-v1\n'), bytes]), signer, {lowS:true});
     return JSON.stringify({...base, payload:bytes.toString('base64url'), signature:Buffer.from(signature).toString('base64url')});
   };
   assert.ok(verify(padded(MAX_WITNESS_CHECKPOINT_BYTES)).ok);
