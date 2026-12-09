@@ -1,7 +1,7 @@
-import { p256 } from '@noble/curves/nist.js';
-import { parsePrincipalId } from './ids.js';
+import { p384 } from '@noble/curves/nist.js';
+import { witnessPoint } from './witness-key.js';
 import { uniqueJson } from './json.js';
-import { ok, fail, integer, utf8, unb64 } from './util.js';
+import { ok, fail, integer, utf8 } from './util.js';
 import { advanceWitnessPolicy, MAX_WITNESS_STATE_BYTES } from './witness-policy.js';
 
 export const MAX_WITNESS_CHECKPOINT_BYTES = MAX_WITNESS_STATE_BYTES + 8192;
@@ -38,18 +38,18 @@ export function verifyWitnessCheckpoint(envelope, policyEnvelope, expected) {
     const { managementRoot, root, rootEpoch, audience, client, challenge, minimumRevision, now } = expected;
     if (typeof envelope !== 'string' || envelope.length > MAX_WITNESS_CHECKPOINT_ENVELOPE_BYTES ||
         utf8.encode(envelope).length > MAX_WITNESS_CHECKPOINT_ENVELOPE_BYTES ||
-        !parsePrincipalId(managementRoot).ok || !parsePrincipalId(root).ok || managementRoot === root ||
+        managementRoot === root ||
         !integer(rootEpoch) || rootEpoch === 0 || !integer(now) ||
         !integer(minimumRevision) || minimumRevision === 0 || !label(audience) || !label(client) ||
         typeof challenge !== 'string' || challenge.length !== 43 || decode(challenge).length !== 32) return fail('bad-attestation');
     const outer = uniqueJson(envelope);
     if (!exact(outer, ['type', 'payload', 'signature']) || outer.type !== 'sociacl-witness-checkpoint-envelope-v1') return fail('bad-attestation');
     const payload = decode(outer.payload), signature = decode(outer.signature);
-    if (payload.length > MAX_WITNESS_CHECKPOINT_BYTES || signature.length !== 64) return fail('bad-attestation');
+    if (payload.length > MAX_WITNESS_CHECKPOINT_BYTES || signature.length !== 96) return fail('bad-attestation');
     const message = new Uint8Array(domain.length + payload.length);
     message.set(domain); message.set(payload, domain.length);
-    const publicKey = new Uint8Array([4, ...unb64(managementRoot.slice(0, 43)), ...unb64(managementRoot.slice(44))]);
-    if (!p256.verify(signature, message, publicKey, { prehash: true, lowS: true, format: 'compact' })) return fail('bad-attestation');
+    const publicKey = witnessPoint(managementRoot);
+    if (!p384.verify(signature, message, publicKey, { prehash: true, lowS: true, format: 'compact' })) return fail('bad-attestation');
     const source = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(payload);
     const doc = uniqueJson(source);
     const numbers = source.replace(/"(?:\\.|[^"\\])*"/g, '').match(/-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?/g) ?? [];

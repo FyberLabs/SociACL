@@ -39,3 +39,14 @@ test('policy transition freezes retained removed-key history as well as current 
   assert.throws(() => {result.value.history.pop();}, TypeError);
   assert.equal(fixture.input.previous, saved);
 });
+
+test('policy restoration rejects a retired P-256 witness', () => {
+  const { input } = lifecycle.accept.find(c => c.name === 'retained-tombstone-after-restart');
+  const previous = JSON.parse(input.previous);
+  const retired = previous.history.find(entry => entry.removed);
+  Object.assign(retired.jwk, { crv: 'P-256', alg: 'ES256',
+    x: 'axfR8uEsQkf4vOblY6RA8ncDfYEt6zOg9KE5RdiYwpY',
+    y: 'T-NC4v4af5uO5-tKfA-eFivOM1drMV7Oy7ZAaDe_UfU' });
+  assert.deepEqual(advanceWitnessPolicy(input.steps[0].envelope, JSON.stringify(previous), root, audience, 7, now),
+    {ok:false,reason:'bad-attestation'});
+});

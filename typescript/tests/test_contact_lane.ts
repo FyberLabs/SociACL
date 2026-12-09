@@ -1,3 +1,4 @@
+import { witnessJws } from '../ids/scripts/witness-fixture.mjs';
 import { compareStrings } from '../ids/src/compare-strings.js';
 import { pollFirstContact } from '../contract/first-contact-poll.ts';
 import { signFirstContactDescriptor, verifyFirstContactDescriptor } from '../contract/first-contact-descriptor.ts';
@@ -192,14 +193,8 @@ function signGenesisEpub(principal: string, epub: string, issuedAt: number, sign
   const keySig = Buffer.from(p256.sign(messageBytes.value, scalar, { lowS: false })).toString("base64url");
   scalar.fill(0);
   const claims = { typ: "sociacl-genesis-epub-attest-v1", principal, epub, iat: issuedAt, exp: issuedAt + 600 };
-  const header = Buffer.from(JSON.stringify({ alg: "ES256", kid: "fixture-1", typ: "JWT" })).toString("base64url");
-  const payload = Buffer.from(JSON.stringify(claims)).toString("base64url");
-  const body = `${header}.${payload}`;
-  const witness = new Uint8Array(32);
-  witness[31] = 5;
-  const sig = Buffer.from(p256.sign(new TextEncoder().encode(body), witness, { lowS: false })).toString("base64url");
-  witness.fill(0);
-  return { v: 1, kind: "genesis-epub", principal, epub, issuedAt, keySig, attest: `${body}.${sig}` };
+  const attest = witnessJws(claims);
+  return { v: 1, kind: "genesis-epub", principal, epub, issuedAt, keySig, attest };
 }
 
 function signOidcRotation(input: {
@@ -243,14 +238,8 @@ function signOidcRotation(input: {
     linkId: input.link,
     retainedLinks,
   };
-  const header = Buffer.from(JSON.stringify({ alg: "ES256", kid: "fixture-1", typ: "JWT" })).toString("base64url");
-  const payload = Buffer.from(JSON.stringify(claims)).toString("base64url");
-  const body = `${header}.${payload}`;
-  const witness = new Uint8Array(32);
-  witness[31] = 5;
-  const sig = Buffer.from(p256.sign(new TextEncoder().encode(body), witness, { lowS: false })).toString("base64url");
-  witness.fill(0);
-  return { ...unsigned, nextSig, attest: `${body}.${sig}` };
+  const attest = witnessJws(claims);
+  return { ...unsigned, nextSig, attest };
 }
 
 test("shared vectors pin the HKDF info layout and the grant bytes", () => {

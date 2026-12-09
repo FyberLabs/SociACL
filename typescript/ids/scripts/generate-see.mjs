@@ -1,4 +1,5 @@
 // Author vectors/mesh/v2/see.json. Public test scalars only. Not part of CI.
+import { witnessJwks as jwks, witnessJws as jws } from './witness-fixture.mjs';
 import { writeFileSync } from 'node:fs';
 import { p256 } from '@noble/curves/nist.js';
 import { secp256k1 } from '@noble/curves/secp256k1.js';
@@ -24,12 +25,6 @@ const retiredAt = at + 10;
 const date = (n) => new Date(n * 1000).toISOString().replace('.000Z', 'Z');
 const bytesOf = (r) => val(ids.signingBytes(r));
 const keySig = (r, n = 1) => b64(p256.sign(bytesOf(r), secret(n), { lowS: false }));
-const jwkPrincipal = principal(5);
-const jwks = { keys: [{ kty: 'EC', crv: 'P-256', kid: 'fixture-1', x: jwkPrincipal.slice(0, 43), y: jwkPrincipal.slice(44), alg: 'ES256', use: 'sig', key_ops: ['verify'], notBefore: 1699999000, notAfter: 1700010000 }] };
-const jws = (claims) => {
-  const body = b64(utf8.encode(JSON.stringify({ alg: 'ES256', kid: 'fixture-1', typ: 'JWT' }))) + '.' + b64(utf8.encode(JSON.stringify(claims)));
-  return body + '.' + b64(p256.sign(utf8.encode(body), secret(5), { lowS: false }));
-};
 const signMessage = (message) => {
   const raw = utf8.encode(message);
   const digest = keccak_256(new Uint8Array([...utf8.encode('\x19Ethereum Signed Message:\n' + raw.length), ...raw]));

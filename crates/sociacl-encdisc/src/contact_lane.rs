@@ -740,10 +740,10 @@ mod tests {
             "iat": issued_at,
             "exp": issued_at + 600,
         });
-        let header = b64url(br#"{"alg":"ES256","kid":"fixture-1","typ":"JWT"}"#);
+        let header = b64url(br#"{"alg":"ES384","kid":"fixture-1","typ":"JWT"}"#);
         let payload = b64url(serde_json::to_string(&claims).unwrap().as_bytes());
         let body = format!("{header}.{payload}");
-        let sig = sign_scalar(body.as_bytes(), 5);
+        let sig = crate::sign_fixture_witness(body.as_bytes());
         serde_json::json!({
             "v": 1,
             "kind": "genesis-epub",
@@ -791,10 +791,10 @@ mod tests {
             "linkId": link,
             "retainedLinks": [link],
         });
-        let header = b64url(br#"{"alg":"ES256","kid":"fixture-1","typ":"JWT"}"#);
+        let header = b64url(br#"{"alg":"ES384","kid":"fixture-1","typ":"JWT"}"#);
         let payload = b64url(serde_json::to_string(&claims).unwrap().as_bytes());
         let body = format!("{header}.{payload}");
-        let sig = sign_scalar(body.as_bytes(), 5);
+        let sig = crate::sign_fixture_witness(body.as_bytes());
         let mut signed = unsigned;
         signed["nextSig"] = Value::String(next_sig);
         signed["attest"] = Value::String(format!("{body}.{sig}"));

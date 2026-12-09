@@ -297,3 +297,13 @@ pub use vault_native_file::NativeVaultCustody;
 mod vault_http;
 #[cfg(unix)]
 pub use vault_http::{NativeVaultHttp, VaultHttpHead};
+
+#[cfg(test)]
+fn sign_fixture_witness(message: &[u8]) -> String {
+    use base64ct::{Base64UrlUnpadded, Encoding};
+    use p384::ecdsa::{signature::Signer, Signature, SigningKey};
+    let mut scalar = [0u8; 48];
+    scalar[47] = 5;
+    let signature: Signature = SigningKey::from_slice(&scalar).unwrap().sign(message);
+    Base64UrlUnpadded::encode_string(&signature.normalize_s().to_bytes())
+}

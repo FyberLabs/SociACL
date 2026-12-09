@@ -1,7 +1,7 @@
-import { p256 } from '@noble/curves/nist.js';
-import { parsePrincipalId } from './ids.js';
+import { witnessPoint } from "./witness-key.js";
+import { p384 } from '@noble/curves/nist.js';
 import { uniqueJson } from './json.js';
-import { ok, fail, integer, utf8, unb64 } from './util.js';
+import { ok, fail, integer, utf8 } from './util.js';
 
 export const MAX_WITNESS_POLICY_BYTES = 262144;
 export const MAX_WITNESS_ENVELOPE_BYTES = 360448;
@@ -23,7 +23,7 @@ function decode(value) {
  * trusted clock. Before using returned JWKS, an adapter must atomically enforce
  * durable revision/key-history rules and trusted bootstrap freshness.
  * @param {unknown} envelope JSON text, including duplicate-member validation.
- * @param {string} root Pinned administrative P-256 public key in x.y encoding.
+ * @param {string} root Pinned administrative P-384 public key in x.y encoding.
  * @param {string} audience Pinned deployment audience.
  * @param {number} now Trusted current Unix seconds, without skew.
  * @returns {import('./types.js').Result<import('./types.js').WitnessPolicy>}
@@ -33,16 +33,14 @@ export function verifyWitnessPolicyEnvelope(envelope, root, audience, now) {
     if (typeof envelope !== 'string' || envelope.length > MAX_WITNESS_ENVELOPE_BYTES ||
         utf8.encode(envelope).length > MAX_WITNESS_ENVELOPE_BYTES ||
         typeof audience !== 'string' || !audience || !integer(now)) return fail('bad-attestation');
-    const pinned = parsePrincipalId(root);
-    if (!pinned.ok) return fail('bad-attestation');
+    const publicKey = witnessPoint(root);
     const outer = uniqueJson(envelope);
     if (!exact(outer, ['type', 'payload', 'signature']) || outer.type !== 'sociacl-witness-policy-envelope-v1') return fail('bad-attestation');
     const payload = decode(outer.payload), signature = decode(outer.signature);
-    if (!payload.length || payload.length > MAX_WITNESS_POLICY_BYTES || signature.length !== 64) return fail('bad-attestation');
+    if (!payload.length || payload.length > MAX_WITNESS_POLICY_BYTES || signature.length !== 96) return fail('bad-attestation');
     const message = new Uint8Array(domain.length + payload.length);
     message.set(domain); message.set(payload, domain.length);
-    const publicKey = new Uint8Array([4, ...unb64(root.slice(0, 43)), ...unb64(root.slice(44))]);
-    if (!p256.verify(signature, message, publicKey, { prehash: true, lowS: true, format: 'compact' })) return fail('bad-attestation');
+    if (!p384.verify(signature, message, publicKey, { prehash: true, lowS: true, format: 'compact' })) return fail('bad-attestation');
     const source = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(payload);
     const doc = uniqueJson(source);
     // Policy integer fields use JSON integer spelling, matching the publisher.
@@ -66,15 +64,17 @@ function validateKeys(keys, root) {
   const kids = new Set(), points = new Set();
   for (const key of keys) {
     if (!exact(key, ['kid', 'kty', 'crv', 'alg', 'use', 'key_ops', 'x', 'y', 'notBefore', 'notAfter']) ||
-        key.kty !== 'EC' || key.crv !== 'P-256' || key.alg !== 'ES256' || key.use !== 'sig' ||
+        key.kty !== 'EC' || key.use !== 'sig' ||
         !Array.isArray(key.key_ops) || key.key_ops.length !== 1 || key.key_ops[0] !== 'verify' ||
         typeof key.kid !== 'string' || !key.kid || Array.from(key.kid).length > 128 ||
         typeof key.x !== 'string' || typeof key.y !== 'string' ||
         !integer(key.notBefore) || !integer(key.notAfter) ||
         /** @type {number} */(key.notBefore) >= /** @type {number} */(key.notAfter)) throw Error('bad-attestation');
-    const point = parsePrincipalId(`${key.x}.${key.y}`);
-    if (!point.ok || point.value === root || kids.has(key.kid) || points.has(point.value)) throw Error('bad-attestation');
-    kids.add(key.kid); points.add(point.value);
+    const point = `${key.x}.${key.y}`;
+    if (key.crv !== 'P-384' || key.alg !== 'ES384') throw Error('bad-attestation');
+    witnessPoint(point);
+    if (point === root || kids.has(key.kid) || points.has(point)) throw Error('bad-attestation');
+    kids.add(key.kid); points.add(point);
     Object.freeze(key.key_ops); Object.freeze(key);
   }
 }

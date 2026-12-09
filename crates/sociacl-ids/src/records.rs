@@ -885,7 +885,7 @@ fn attest_verify(jws: &str, jwks: &Jwks, now: u64, skew: u64) -> Result<Value, R
     let h = decode(parts[0])?;
     let c = decode(parts[1])?;
     if !only(&h, &["alg", "kid", "typ"])
-        || h["alg"] != "ES256"
+        || h["alg"] != "ES384"
         || h["kid"].as_str().is_none_or(str::is_empty)
         || (h.get("typ").is_some() && h["typ"] != "JWT")
         || !c.is_object()
@@ -902,8 +902,8 @@ fn attest_verify(jws: &str, jwks: &Jwks, now: u64, skew: u64) -> Result<Value, R
     }
     let k = keys[0];
     if k.kty != "EC"
-        || k.crv != "P-256"
-        || k.alg.as_ref().is_some_and(|s| s != "ES256")
+        || k.crv != "P-384"
+        || k.alg.as_ref().is_some_and(|s| s != "ES384")
         || k.r#use.as_ref().is_some_and(|s| s != "sig")
         || k.key_ops.as_ref().is_some_and(|ops| {
             !ops.iter().any(|s| s == "verify") || ops.iter().any(|s| s != "verify")
@@ -911,13 +911,12 @@ fn attest_verify(jws: &str, jwks: &Jwks, now: u64, skew: u64) -> Result<Value, R
     {
         return Err(Reason::BadAttestation);
     }
-    let key =
-        parse_principal_id(&format!("{}.{}", k.x, k.y)).map_err(|_| Reason::BadAttestation)?;
-    if !key_verify(
-        &key,
-        parts[2],
-        format!("{}.{}", parts[0], parts[1]).as_bytes(),
-    ) {
+    let key = crate::network_history::p384_key(&format!("{}.{}", k.x, k.y))
+        .map_err(|_| Reason::BadAttestation)?;
+    let signature = p384::ecdsa::Signature::from_slice(&unb64(parts[2]).map_err(|_| Reason::BadAttestation)?)
+        .map_err(|_| Reason::BadAttestation)?;
+    let signed = format!("{}.{}", parts[0], parts[1]);
+    if signature.normalize_s() != signature || key.verify(signed.as_bytes(), &signature).is_err() {
         return Err(Reason::BadAttestation);
     }
     let iat = number(&c["iat"]).map_err(|_| Reason::BadAttestation)?;

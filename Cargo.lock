@@ -1104,6 +1104,7 @@ dependencies = [
  "hmac",
  "libc",
  "p256",
+ "p384",
  "rand",
  "serde",
  "serde_json",

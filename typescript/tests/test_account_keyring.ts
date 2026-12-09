@@ -1,3 +1,4 @@
+import { witnessJws } from '../ids/scripts/witness-fixture.mjs';
 import {prepareKeyringRotationFields} from '../contract/keyring-rotation.ts';
 import assert from "node:assert/strict";
 import { createCipheriv, createHash } from "node:crypto";
@@ -992,14 +993,8 @@ function signOidcRotation(input: {
     linkId: input.link,
     retainedLinks,
   };
-  const header = Buffer.from(JSON.stringify({ alg: "ES256", kid: "fixture-1", typ: "JWT" })).toString("base64url");
-  const payload = Buffer.from(JSON.stringify(claims)).toString("base64url");
-  const body = `${header}.${payload}`;
-  const witness = new Uint8Array(32);
-  witness[31] = 5;
-  const sig = Buffer.from(p256.sign(new TextEncoder().encode(body), witness, { lowS: false })).toString("base64url");
-  witness.fill(0);
-  return { ...unsigned, nextSig, attest: `${body}.${sig}` };
+  const attest = witnessJws(claims);
+  return { ...unsigned, nextSig, attest };
 }
 
 test("a lane id cannot be reused across later rotations", () => {

@@ -1,6 +1,6 @@
 //! Signed genesis and recovery journal for a stable network principal.
-use crate::records::{number, record_id_of, verify_p256_signature, MAX_SAFE};
-use crate::{is_hex, length_prefixed, parse_principal_id, Reason};
+use crate::records::{number, record_id_of, MAX_SAFE};
+use crate::{is_hex, length_prefixed, Reason};
 use base64ct::{Base64UrlUnpadded, Encoding};
 use p384::ecdsa::{signature::Verifier, Signature, VerifyingKey};
 use serde::{Deserialize, Serialize};
@@ -49,7 +49,7 @@ fn string<'a>(row: &'a Value, name: &str) -> Result<&'a str, Reason> {
     row[name].as_str().ok_or(Reason::BadRecord)
 }
 
-fn p384_key(value: &str) -> Result<VerifyingKey, Reason> {
+pub(crate) fn p384_key(value: &str) -> Result<VerifyingKey, Reason> {
     let (x, y) = value.split_once('.').ok_or(Reason::BadKey)?;
     let mut point = [0u8; 97];
     point[0] = 4;
@@ -64,18 +64,16 @@ fn p384_key(value: &str) -> Result<VerifyingKey, Reason> {
 
 fn network_key<'a>(row: &'a Value, name: &str) -> Result<&'a str, Reason> {
     let key = string(row, name)?;
-    if key.len() == 129 {
-        p384_key(key)?;
-    } else {
-        parse_principal_id(key).map_err(|_| Reason::BadKey)?;
-    }
+    p384_key(key)?;
     Ok(key)
 }
 
 fn algorithm<'a>(row: &'a Value, kind: &str) -> Result<&'a str, Reason> {
     match (string(row, "alg")?, kind) {
-        (alg @ "ES384", "network-genesis" | "network-recovery" | "network-rotate")
-        | (alg @ "ES256", "network-rotate" | "network-cancel") => Ok(alg),
+        (
+            alg @ "ES384",
+            "network-genesis" | "network-recovery" | "network-rotate" | "network-cancel",
+        ) => Ok(alg),
         _ => Err(Reason::BadRecord),
     }
 }
@@ -144,9 +142,7 @@ fn signing_bytes(row: &Value, signed: bool) -> Result<Vec<u8>, Reason> {
             }
             parts.extend([
                 id(row, "pendingId")?.to_string(),
-                parse_principal_id(string(row, "signer")?)
-                    .map_err(|_| Reason::BadKey)?
-                    .to_string(),
+                network_key(row, "signer")?.to_string(),
                 subject.into(),
             ]);
         }
@@ -214,22 +210,14 @@ struct Journal {
 
 fn verify(key: &str, row: &Value, field: &str, bytes: &[u8]) -> Result<(), Reason> {
     let sig = string(row, field)?;
-    let verified = match string(row, "alg")? {
-        "ES256" => {
-            parse_principal_id(key).is_ok_and(|key| verify_p256_signature(&key, sig, bytes, true))
-        }
-        "ES384" => {
-            let public = p384_key(key).map_err(|_| Reason::BadSignature)?;
-            if sig.len() != 128 {
-                return Err(Reason::BadSignature);
-            }
-            let mut raw = [0; 96];
-            Base64UrlUnpadded::decode(sig, &mut raw).map_err(|_| Reason::BadSignature)?;
-            let signature = Signature::from_slice(&raw).map_err(|_| Reason::BadSignature)?;
-            signature.normalize_s() == signature && public.verify(bytes, &signature).is_ok()
-        }
-        _ => false,
-    };
+    let public = p384_key(key).map_err(|_| Reason::BadSignature)?;
+    if sig.len() != 128 {
+        return Err(Reason::BadSignature);
+    }
+    let mut raw = [0; 96];
+    Base64UrlUnpadded::decode(sig, &mut raw).map_err(|_| Reason::BadSignature)?;
+    let signature = Signature::from_slice(&raw).map_err(|_| Reason::BadSignature)?;
+    let verified = signature.normalize_s() == signature && public.verify(bytes, &signature).is_ok();
     if verified {
         Ok(())
     } else {

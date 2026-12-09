@@ -1,19 +1,19 @@
 // Public deterministic test scalars only. Never provision these keys or challenges.
 import { writeFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
-import { p256 } from '@noble/curves/nist.js';
+import { p384 } from '@noble/curves/nist.js';
 import { advanceWitnessCheckpoint, verifyWitnessCheckpoint } from '../src/index.js';
-const secret = n => Buffer.from(BigInt(n).toString(16).padStart(64, '0'), 'hex');
+const secret = n => Buffer.from(BigInt(n).toString(16).padStart(96, '0'), 'hex');
 const b64 = b => Buffer.from(b).toString('base64url');
-const principal = n => {const p=p256.getPublicKey(secret(n),false);return b64(p.slice(1,33))+'.'+b64(p.slice(33));};
-const key = (n,kid='key-'+n) => {const p=principal(n).split('.');return {kid,kty:'EC',crv:'P-256',alg:'ES256',use:'sig',key_ops:['verify'],x:p[0],y:p[1],notBefore:1699999000,notAfter:1700001000};};
+const principal = n => {const p=p384.getPublicKey(secret(n),false);return b64(p.slice(1,49))+'.'+b64(p.slice(49));};
+const key = (n,kid='key-'+n) => {const p=principal(n).split('.');return {kid,kty:'EC',crv:'P-384',alg:'ES384',use:'sig',key_ops:['verify'],x:p[0],y:p[1],notBefore:1699999000,notAfter:1700001000};};
 const context={managementRoot:principal(18),root:principal(17),rootEpoch:1,audience:'panopticon-test',client:'enrollment-1',challenge:b64(Buffer.alloc(32,42)),minimumRevision:8,now:1700000000};
 const a=key(19), b=key(20);
 const state={type:'sociacl-witness-policy-state-v1',root:context.root,audience:context.audience,revision:8,jwks:{keys:[b]},history:[{jwk:a,removed:true},{jwk:b,removed:false}]};
 const doc={type:'sociacl-witness-checkpoint-v1',audience:context.audience,client:context.client,challenge:context.challenge,rootEpoch:1,issuedAt:context.now-1,expiresAt:context.now+60,state};
 function sign(source, signer=18, kind='checkpoint', domain=kind) {
  const payload=Buffer.isBuffer(source)?source:Buffer.from(typeof source==='string'?source:JSON.stringify(source));
- const sig=p256.sign(Buffer.concat([Buffer.from(`sociacl-witness-${domain}-v1\n`),payload]),secret(signer),{lowS:true});
+ const sig=p384.sign(Buffer.concat([Buffer.from(`sociacl-witness-${domain}-v1\n`),payload]),secret(signer),{lowS:true});
  return JSON.stringify({type:`sociacl-witness-${kind}-envelope-v1`,payload:b64(payload),signature:b64(sig)});
 }
 const policy=(s=state,patch={})=>sign({type:'sociacl-witness-policy-v1',audience:s.audience,revision:s.revision,issuedAt:context.now-1,expiresAt:context.now+120,jwks:s.jwks,...patch},17,'policy');
@@ -79,7 +79,7 @@ alter('unsigned-history-tampering',o=>{const d=JSON.parse(Buffer.from(o.payload,
 alter('padded-payload',o=>o.payload+='=');alter('padded-signature',o=>o.signature+='=');
 alter('unknown-outer-field',o=>o.root=context.managementRoot);
 alter('wrong-envelope-type',o=>o.type='other');alter('short-signature',o=>o.signature=b64(Buffer.alloc(63)));
-alter('high-s-signature',o=>{const sig=Buffer.from(o.signature,'base64url');const order=BigInt('0xffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551');const s=BigInt('0x'+sig.subarray(32).toString('hex'));sig.set(Buffer.from((order-s).toString(16).padStart(64,'0'),'hex'),32);o.signature=b64(sig);});
+alter('high-s-signature',o=>{const sig=Buffer.from(o.signature,'base64url');const order=p384.Point.Fn.ORDER;const s=BigInt('0x'+sig.subarray(48).toString('hex'));sig.set(Buffer.from((order-s).toString(16).padStart(96,'0'),'hex'),48);o.signature=b64(sig);});
 no('duplicate-envelope-member',{checkpoint:base.checkpoint.replace('"type":','"payload":"AA","type":')});
 // Reconciliation never substitutes a signed checkpoint for saved restrictions.
 const prior = {...state,revision:7,jwks:{keys:[a]},history:[{jwk:a,removed:false}]};
