@@ -1,7 +1,7 @@
 import { p384 } from '@noble/curves/nist.js';
 import { witnessPoint } from './witness-key.js';
 import { uniqueJson } from './json.js';
-import { ok, fail, integer, utf8, unb64 } from './util.js';
+import { ok, fail, integer, utf8 } from './util.js';
 import { advanceWitnessPolicy, MAX_WITNESS_STATE_BYTES } from './witness-policy.js';
 
 export const MAX_WITNESS_CHECKPOINT_BYTES = MAX_WITNESS_STATE_BYTES + 8192;

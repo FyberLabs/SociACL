@@ -1,3 +1,4 @@
+import { witnessJws } from '../ids/scripts/witness-fixture.mjs';
 import assert from 'node:assert/strict';
 import {p256} from '@noble/curves/nist.js';
 import {b64,unb64} from '../ids/src/util.js';
@@ -165,15 +166,12 @@ test('activation requires the exact published new keys and consumes the pending 
  const nextSig=b64(p256.sign(transcript.value,unb64(f.priv),{lowS:false}));
  const claims={typ:'sociacl-rotate-attest-v3',principal:f.principal,nextKey:f.pub,nextEpub:f.epub,
   seq:f.rotationSeq,iat:issuedAt,exp:issuedAt+600,auth:'oidc-fresh-login',linkId:link,retainedLinks:[link]};
- const header=b64(new TextEncoder().encode(JSON.stringify({alg:'ES256',kid:'fixture-1',typ:'JWT'})));
- const body=`${header}.${b64(new TextEncoder().encode(JSON.stringify(claims)))}`;
- const witness=new Uint8Array(32);witness[31]=5;
- const attest=`${body}.${b64(p256.sign(new TextEncoder().encode(body),witness,{lowS:false}))}`;
+ const attest=witnessJws(claims);
  const published=()=>({...current(),rotations:[{...unsigned,nextSig,attest}]});
  const activated=activatePendingKeyring(pending,published);
  assert.deepEqual(exportKeyring(activated,published),encoded);
  assert.throws(()=>activatePendingKeyring(pending,published),/keyring-rejected/);
  assert.throws(()=>exportPendingKeyring(pending,()=>state(v)),/keyring-rejected/);
  closeKeyring(handle);assert.deepEqual(exportKeyring(activated,published),encoded);
- closeKeyring(activated);encoded.fill(0);witness.fill(0);
+ closeKeyring(activated);encoded.fill(0);
 });

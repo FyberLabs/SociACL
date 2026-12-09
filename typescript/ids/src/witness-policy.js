@@ -2,7 +2,7 @@ import { witnessPoint } from "./witness-key.js";
 import { p384 } from '@noble/curves/nist.js';
 import { parsePrincipalId } from './ids.js';
 import { uniqueJson } from './json.js';
-import { ok, fail, integer, utf8, unb64 } from './util.js';
+import { ok, fail, integer, utf8 } from './util.js';
 
 export const MAX_WITNESS_POLICY_BYTES = 262144;
 export const MAX_WITNESS_ENVELOPE_BYTES = 360448;

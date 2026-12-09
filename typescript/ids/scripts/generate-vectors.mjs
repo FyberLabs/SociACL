@@ -1,4 +1,5 @@
 // Regenerate only as a reviewed grammar/signing-domain change. Keys are public test fixtures.
+import { witnessJwks as jwks, witnessJws as jws, rawWitnessJws as jwsRaw } from './witness-fixture.mjs';
 import { compareStrings } from '../src/compare-strings.js';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { p256 } from '@noble/curves/nist.js';
@@ -22,12 +23,6 @@ const at = 1700000000, now = at + 60;
 const date = n => new Date(n * 1000).toISOString().replace('.000Z', 'Z');
 const bytes = r => val(ids.signingBytes(r));
 const keySig = (r, n = 1) => b64(p256.sign(bytes(r), secret(n), { lowS: false }));
-import { witnessJwks as jwks, signWitness } from './witness-fixture.mjs';
-const jwsRaw = (header, claims) => {
-  const body = b64(utf8.encode(header)) + '.' + b64(utf8.encode(claims));
-  return body + '.' + signWitness(body);
-};
-const jws = c => jwsRaw(JSON.stringify({ alg: 'ES384', kid: 'fixture-1', typ: 'JWT' }), JSON.stringify(c));
 const signMessage = message => {
   const raw = utf8.encode(message);
   const digest = keccak_256(new Uint8Array([...utf8.encode('\x19Ethereum Signed Message:\n' + raw.length), ...raw]));

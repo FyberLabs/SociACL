@@ -1,4 +1,5 @@
 // Author vectors/mesh/v2/group.json. Public test scalars only. Not part of CI.
+import { witnessJwks as jwks, witnessJws as jws } from './witness-fixture.mjs';
 import { writeFileSync } from 'node:fs';
 import { p256 } from '@noble/curves/nist.js';
 import { secp256k1 } from '@noble/curves/secp256k1.js';
@@ -24,11 +25,6 @@ const now = at + 60;
 const date = (n) => new Date(n * 1000).toISOString().replace('.000Z', 'Z');
 const bytesOf = (r) => val(ids.signingBytes(r));
 const keySig = (r, n = 1) => b64(p256.sign(bytesOf(r), secret(n), { lowS: false }));
-import { witnessJwks as jwks, signWitness } from './witness-fixture.mjs';
-const jws = (claims) => {
-  const body = b64(utf8.encode(JSON.stringify({ alg: 'ES384', kid: 'fixture-1', typ: 'JWT' }))) + '.' + b64(utf8.encode(JSON.stringify(claims)));
-  return body + '.' + signWitness(body);
-};
 const signMessage = (message) => {
   const raw = utf8.encode(message);
   const digest = keccak_256(new Uint8Array([...utf8.encode('\x19Ethereum Signed Message:\n' + raw.length), ...raw]));

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { IDBFactory, IDBObjectStore, IDBDatabase } from 'fake-indexeddb';
-import { p384 } from '@noble/curves/nist.js';
+import { signWitnessEnvelope as sign } from '../scripts/witness-fixture.mjs';
 import { openWitnessPolicyStore } from '../src/indexeddb.js';
 import { openWitnessCheckpointStore } from '../src/checkpoint-store.js';
 
@@ -10,12 +10,7 @@ const f = JSON.parse(readFileSync(new URL('../../../vectors/ids/witness-checkpoi
 const lifecycle = JSON.parse(readFileSync(new URL('../../../vectors/ids/witness-lifecycle.json', import.meta.url)));
 const initial = lifecycle.accept.find(c => c.name === 'bootstrap-at-floor').input.steps[0].envelope;
 const canonical = f.accept[0].canonical;
-function sign(doc, scalar, kind) {
-  const payload = Buffer.from(JSON.stringify(doc));
-  const signature = p384.sign(Buffer.concat([Buffer.from(`sociacl-witness-${kind}-v1\n`),payload]),
-    Buffer.from(scalar.toString(16).padStart(96,'0'),'hex'), {lowS:true});
-  return JSON.stringify({type:`sociacl-witness-${kind}-envelope-v1`,payload:payload.toString('base64url'),signature:Buffer.from(signature).toString('base64url')});
-}
+
 function response(request, changes = {}) {
   const doc = {...canonical, challenge:request.challenge, ...changes};
   return [sign(doc,18,'checkpoint'), sign({type:'sociacl-witness-policy-v1',audience:doc.audience,
