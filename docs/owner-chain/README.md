@@ -209,6 +209,17 @@ with `resolveNetworkHistory(genesis, entries, context)` or the Rust
 The context supplies the expected network principal, independently trusted
 founder public key, current UTC time in seconds, and optional durable head anchor.
 
+Each network record declares `alg` in its signing bytes, immediately after
+the network principal and before any sequence fields. Genesis and break-glass
+recovery require ES384, canonical unpadded P-384 `x.y` public coordinates
+(48 bytes per coordinate), and a low-S 96-byte compact ECDSA signature. This
+does not change SHA-256 record IDs. Existing P-256 SEA admin cancellation
+uses explicit ES256, not an inferred default. Ordinary rotations require
+both signatures to use the declared algorithm and validate against their
+respective keys. Ordinary network public roots may be P-256 or P-384.
+Unknown algorithms and signature/key curve mismatches are rejected; no
+post-quantum co-signature is implemented or accepted by this version.
+
 Each entry contains its signed record and the authoritative public admission
 time in `recordedAt`. For a cancel the admitting service checks the signed
 subject against the authenticated current network admin and supplies the
