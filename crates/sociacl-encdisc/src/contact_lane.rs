@@ -488,10 +488,7 @@ fn lane_secret_bytes(hex_text: &str) -> Result<zeroize::Zeroizing<Vec<u8>>, EncD
 }
 
 /// RFC 5869 HKDF-SHA256 with the specified default zero salt.
-pub(crate) fn hkdf_sha256(
-    ikm: &[u8],
-    info: &[u8],
-) -> Result<zeroize::Zeroizing<[u8; 32]>, EncDiscError> {
+pub(crate) fn hkdf_sha256(ikm: &[u8], info: &[u8]) -> Result<zeroize::Zeroizing<[u8; 32]>, EncDiscError> {
     let mut output = zeroize::Zeroizing::new([0u8; 32]);
     Hkdf::<Sha256>::new(None, ikm)
         .expand(info, output.as_mut())

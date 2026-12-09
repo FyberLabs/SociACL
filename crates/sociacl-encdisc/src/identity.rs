@@ -13,9 +13,10 @@ use aes_gcm::aead::{Aead, KeyInit, Payload};
 use aes_gcm::{Aes256Gcm, Nonce};
 use p256::elliptic_curve::Generate;
 
+
 use sociacl_ids::{
-    format_principal_key, parse_eip55, parse_object_id, parse_principal_id, principal_from_sec1,
-    user_soul, ObjectId, PrincipalId, Reason,
+    format_principal_key, parse_eip55, parse_object_id, parse_principal_id,
+    principal_from_sec1, user_soul, ObjectId, PrincipalId, Reason,
 };
 use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
 
@@ -273,8 +274,14 @@ impl GenesisAccount {
         if epub == sea_pub {
             return Err(EncDiscError::EpubMismatch);
         }
-        let secret =
-            AccountSeaSecret::import_local(&principal, lane_id, sea_pub, sea_priv, epub, epriv)?;
+        let secret = AccountSeaSecret::import_local(
+            &principal,
+            lane_id,
+            sea_pub,
+            sea_priv,
+            epub,
+            epriv,
+        )?;
         Ok(Self { principal, secret })
     }
 
@@ -1659,8 +1666,7 @@ mod tests {
         assert_eq!(opened_phone.key_bytes(), opened_laptop.key_bytes());
         assert!(!opened_phone.grants_see());
         assert!(!opened_laptop.grants_see());
-        let soul =
-            sociacl_ids::grant_soul(account.principal(), &object, account.principal()).to_string();
+        let soul = sociacl_ids::grant_soul(account.principal(), &object, account.principal()).to_string();
         assert_eq!(soul.split('/').count(), 5);
         assert!(soul.contains(&account.principal_key()));
         assert!(!soul.contains(account.principal().as_ref()));

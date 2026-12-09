@@ -87,9 +87,7 @@
 fn fill_random(bytes: &mut [u8]) {
     use rand::{rngs::SysRng, TryRng};
 
-    SysRng
-        .try_fill_bytes(bytes)
-        .expect("system entropy unavailable");
+    SysRng.try_fill_bytes(bytes).expect("system entropy unavailable");
 }
 
 fn random_array<const N: usize>() -> [u8; N] {
@@ -123,11 +121,11 @@ mod sea;
 mod see;
 mod store_write;
 mod unicode16;
-#[cfg(unix)]
-mod vault_file;
 mod vault_format;
 mod vault_local;
 mod vault_read;
+#[cfg(unix)]
+mod vault_file;
 mod wrap;
 mod writer;
 
@@ -225,9 +223,9 @@ pub use presenter::{
 };
 pub use recovery::{
     commit_recovery_copy, delete_recovery_copy, encode_passphrase, open_recovery_copy,
-    open_recovery_copy_by_code, open_recovery_copy_str, recovery_envelope_hash, rotate_and_reseal,
-    seal_recovery_copy, seal_recovery_copy_str, seal_recovery_copy_with_code, MemoryRecoveryStore,
-    RecoveryCopyStore, RecoveryEnvelope,
+    open_recovery_copy_str, recovery_envelope_hash, rotate_and_reseal, seal_recovery_copy,
+    seal_recovery_copy_str, seal_recovery_copy_with_code, open_recovery_copy_by_code,
+    MemoryRecoveryStore, RecoveryCopyStore, RecoveryEnvelope,
 };
 pub use rotation::{
     rotate_on_revoke, CancelledGrant, EpochRotation, GrantStorage, PlainGrant, PriorRevision,
@@ -259,50 +257,37 @@ pub use writer::{
     WriterAppendAuth, WriterAppendProof,
 };
 
-pub use first_contact::{
-    open_first_contact_request, seal_first_contact_request, FirstContactSealDescriptor,
-    FIRST_CONTACT_ENVELOPE_MAX_BYTES, FIRST_CONTACT_SEAL_DOMAIN,
-};
+pub use first_contact::{seal_first_contact_request, open_first_contact_request,
+    FirstContactSealDescriptor, FIRST_CONTACT_SEAL_DOMAIN, FIRST_CONTACT_ENVELOPE_MAX_BYTES};
 
-pub use vault_format::{
-    vault_audit_signing_bytes, vault_version_signing_bytes, VaultAudit, VaultVersion,
-    VAULT_AUDIT_DOMAIN, VAULT_MAX_PARENTS, VAULT_VERSION_DOMAIN,
-};
+pub use vault_format::{vault_version_signing_bytes, vault_audit_signing_bytes, VaultVersion, VaultAudit,
+    VAULT_VERSION_DOMAIN, VAULT_AUDIT_DOMAIN, VAULT_MAX_PARENTS};
 
+pub use vault_local::{seal_local_vault_item, open_local_vault_item, LocalVaultEnvelope, OpenedLocalVaultItem,
+    VAULT_ITEM_MAX_BYTES, VAULT_METADATA_MAX_BYTES, VAULT_LOCAL_MAX_BYTES};
 #[cfg(unix)]
 pub use vault_file::{LocalVaultFileStore, VaultFileHead};
-pub use vault_local::{
-    open_local_vault_item, seal_local_vault_item, LocalVaultEnvelope, OpenedLocalVaultItem,
-    VAULT_ITEM_MAX_BYTES, VAULT_LOCAL_MAX_BYTES, VAULT_METADATA_MAX_BYTES,
-};
 
 pub use vault_read::{read_authorized_local_vault, SignedVaultVersion, VaultReadExpectation};
 
 mod vault_history;
-pub use vault_history::{
-    open_vault_history, seal_vault_history, VaultHistoryHead, VaultVersionHistory,
-};
+pub use vault_history::{VaultVersionHistory, VaultHistoryHead, seal_vault_history, open_vault_history};
 
 mod vault_audit;
 pub use vault_audit::{SignedVaultAudit, VaultAuditHistory};
 
 mod vault_journal;
-pub use vault_journal::{open_vault_journal, seal_vault_journal, VaultJournal, VaultJournalHead};
+pub use vault_journal::{VaultJournal,VaultJournalHead,seal_vault_journal,open_vault_journal};
 
 mod group_epoch;
-pub use group_epoch::{
-    group_key_snapshot_bytes, group_key_snapshot_id, GroupKeyMember, GroupKeySnapshot,
-};
+pub use group_epoch::{group_key_snapshot_bytes, group_key_snapshot_id, GroupKeyMember, GroupKeySnapshot};
 
 mod vault_sync;
-pub use vault_sync::{
-    parse_vault_sync_head, validate_vault_sync_successor, vault_sync_head_floor,
-    vault_sync_head_signing_bytes, verify_vault_sync_head, VaultSyncHead, VaultSyncHeadFloor,
-    VAULT_SYNC_HEAD_DOMAIN,
-};
+pub use vault_sync::{VaultSyncHead, VaultSyncHeadFloor, VAULT_SYNC_HEAD_DOMAIN, parse_vault_sync_head,
+    vault_sync_head_signing_bytes, vault_sync_head_floor, verify_vault_sync_head, validate_vault_sync_successor};
 
 mod vault_native;
-pub use vault_native::{open_native_vault_head, seal_native_vault_head};
+pub use vault_native::{seal_native_vault_head, open_native_vault_head};
 #[cfg(unix)]
 mod vault_native_file;
 #[cfg(unix)]

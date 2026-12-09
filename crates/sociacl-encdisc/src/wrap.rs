@@ -14,6 +14,7 @@ use aes_gcm::aead::{Aead, KeyInit};
 use aes_gcm::{Aes256Gcm, Nonce};
 use p256::elliptic_curve::Generate;
 
+
 use zeroize::{Zeroize, Zeroizing};
 
 use crate::account::EnrolledSeaPub;
@@ -826,9 +827,7 @@ mod tests {
         let aes: zeroize::Zeroizing<[u8; 32]> = kdf_group(group.as_bytes()).unwrap();
         let plain = decrypt(&aes, &nonce, &blob[13..]).unwrap();
         let text = String::from_utf8_lossy(&plain);
-        assert!(plain
-            .windows(revision.len())
-            .any(|window| window == revision.as_bytes()));
+        assert!(plain.windows(revision.len()).any(|window| window == revision.as_bytes()));
         assert!(text.contains("s3rch-wrapped-key-v1"));
         assert!(!text.contains("priv"));
     }

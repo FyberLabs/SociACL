@@ -105,7 +105,8 @@ impl GunFeedNode {
     }
 
     pub fn as_node_id(&self, source: &SourceKey) -> Result<NodeId, GunError> {
-        self.object_id(source).map(|id| NodeId::new(id.as_ref()))
+        self.object_id(source)
+            .map(|id| NodeId::new(id.as_ref()))
     }
 
     pub fn permalink_leaf(&self) -> Result<UrlLeaf, GunError> {
@@ -314,3 +315,4 @@ impl OffGraphKind {
         }
     }
 }
+

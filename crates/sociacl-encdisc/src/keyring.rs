@@ -17,8 +17,8 @@ use sociacl_ids::{
 use zeroize::{Zeroize, Zeroizing};
 
 use crate::account::{self, require_lane, EnrolledSeaPub};
-use crate::error::EncDiscError;
 use crate::limits::KEYRING_HISTORY_MAX;
+use crate::error::EncDiscError;
 use crate::sea::{self, uncompressed_point};
 use crate::wrap::{self, ItemDek, NamedSet, OpenedWrap, WrappedKey};
 
@@ -630,6 +630,7 @@ pub fn epub_for_new_seal(
 pub fn mint_rotation() -> Result<RotationMint, EncDiscError> {
     use p256::elliptic_curve::Generate;
 
+
     let signing = p256::ecdsa::SigningKey::generate();
     let encryption = p256::SecretKey::generate();
     let mut lane = [0u8; 32];
@@ -873,6 +874,8 @@ fn require_history_counts(lanes: usize, contacts: usize) -> Result<(), EncDiscEr
 }
 
 fn random_disjoint(banned: &[&str]) -> Result<String, EncDiscError> {
+
+
     let mut bytes = [0u8; 32];
     for _ in 0..64 {
         crate::fill_random(&mut bytes);
@@ -913,9 +916,10 @@ fn signing_point(
     if derived != sea_pub {
         return Err(EncDiscError::PubMismatch);
     }
-    let public =
-        p256::PublicKey::from_sec1_bytes(signing.verifying_key().to_sec1_point(false).as_bytes())
-            .map_err(|_| EncDiscError::BadKey)?;
+    let public = p256::PublicKey::from_sec1_bytes(
+        signing.verifying_key().to_sec1_point(false).as_bytes(),
+    )
+    .map_err(|_| EncDiscError::BadKey)?;
     let point = uncompressed_point(&public)?;
     let principal = principal_from_sec1(&point).map_err(reject)?;
     if principal.as_ref() != sea_pub {

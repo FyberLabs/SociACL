@@ -160,17 +160,9 @@ pub struct Jwk {
     pub r#use: Option<String>,
     pub key_ops: Option<Vec<String>>,
     /// Trusted issuance bounds in Unix seconds. Missing bounds fail verification.
-    #[serde(
-        default,
-        rename = "notBefore",
-        deserialize_with = "deserialize_key_time"
-    )]
+    #[serde(default, rename = "notBefore", deserialize_with = "deserialize_key_time")]
     pub not_before: Option<u64>,
-    #[serde(
-        default,
-        rename = "notAfter",
-        deserialize_with = "deserialize_key_time"
-    )]
+    #[serde(default, rename = "notAfter", deserialize_with = "deserialize_key_time")]
     pub not_after: Option<u64>,
 }
 // Keep invalid or absent metadata unusable, while accepting integral JSON
@@ -310,11 +302,7 @@ fn record(v: &Value, unsigned: bool) -> Result<IdentityRecord, Reason> {
             field(
                 v,
                 "attest",
-                if v["kind"] == "rotate" {
-                    128 * 1024
-                } else {
-                    16384
-                },
+                if v["kind"] == "rotate" { 128 * 1024 } else { 16384 },
             )
             .map(str::to_owned)
         }
@@ -925,9 +913,8 @@ fn attest_verify(jws: &str, jwks: &Jwks, now: u64, skew: u64) -> Result<Value, R
     }
     let key = crate::network_history::p384_key(&format!("{}.{}", k.x, k.y))
         .map_err(|_| Reason::BadAttestation)?;
-    let signature =
-        p384::ecdsa::Signature::from_slice(&unb64(parts[2]).map_err(|_| Reason::BadAttestation)?)
-            .map_err(|_| Reason::BadAttestation)?;
+    let signature = p384::ecdsa::Signature::from_slice(&unb64(parts[2]).map_err(|_| Reason::BadAttestation)?)
+        .map_err(|_| Reason::BadAttestation)?;
     let signed = format!("{}.{}", parts[0], parts[1]);
     if signature.normalize_s() != signature || key.verify(signed.as_bytes(), &signature).is_err() {
         return Err(Reason::BadAttestation);
@@ -1868,11 +1855,7 @@ fn check_rotate_record(
             &w.address,
             &bytes(r),
             rot.issued_at,
-            if require_attest {
-                rot.issued_at
-            } else {
-                ctx.now
-            },
+            if require_attest { rot.issued_at } else { ctx.now },
             ctx.policy,
             None,
         )
@@ -3098,6 +3081,7 @@ pub fn parse_json_input(s: &str) -> Result<Value, Reason> {
     })
 }
 
+
 #[cfg(test)]
 mod signing_tests {
     use super::*;
@@ -3125,26 +3109,15 @@ mod rotation_capacity_tests {
     use super::*;
     #[test]
     fn rotation_attestation_capacity_is_bounded_and_kind_specific() {
-        let vectors: Value =
-            serde_json::from_str(include_str!("../../../vectors/ids/records.json")).unwrap();
-        let mut rotation = vectors["accept"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .find(|row| row["name"] == "wallet-rotate")
-            .unwrap()["input"]
-            .clone();
+        let vectors: Value = serde_json::from_str(include_str!("../../../vectors/ids/records.json")).unwrap();
+        let mut rotation = vectors["accept"].as_array().unwrap().iter()
+            .find(|row| row["name"] == "wallet-rotate").unwrap()["input"].clone();
         rotation["attest"] = Value::String("a".repeat(128 * 1024));
         assert!(record(&rotation, false).is_ok());
         rotation["attest"] = Value::String("a".repeat(128 * 1024 + 1));
         assert!(record(&rotation, false).is_err());
-        let mut wallet = vectors["accept"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .find(|row| row["name"] == "wallet")
-            .unwrap()["input"]
-            .clone();
+        let mut wallet = vectors["accept"].as_array().unwrap().iter()
+            .find(|row| row["name"] == "wallet").unwrap()["input"].clone();
         wallet["attest"] = Value::String("a".repeat(16385));
         assert!(record(&wallet, false).is_err());
     }

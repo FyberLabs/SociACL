@@ -1504,9 +1504,6 @@ mod cancel_list_tests {
     #[test]
     fn cancel_list_rejects_65() {
         let ids = hex_ids(65);
-        assert_eq!(
-            cancel_list(Some(&Value::Array(ids))),
-            Err(Reason::BadRecord)
-        );
+        assert_eq!(cancel_list(Some(&Value::Array(ids))), Err(Reason::BadRecord));
     }
 }

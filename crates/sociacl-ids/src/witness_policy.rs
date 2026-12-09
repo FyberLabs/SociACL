@@ -101,11 +101,7 @@ pub fn verify_witness_policy_envelope(
     {
         return Err(bad);
     }
-    validate_keys(
-        doc["jwks"]["keys"].as_array().ok_or(bad)?,
-        root,
-        &BTreeSet::new(),
-    )?;
+    validate_keys(doc["jwks"]["keys"].as_array().ok_or(bad)?, root, &BTreeSet::new())?;
     serde_json::from_value(doc).map_err(|_| bad)
 }
 
@@ -147,9 +143,7 @@ fn validate_keys(keys: &[Value], pinned: &str, retired: &BTreeSet<&str>) -> Resu
         if retired.contains(kid) && k["crv"] == "P-256" && k["alg"] == "ES256" {
             parse_principal_id(&point).map_err(|_| bad)?;
         } else {
-            if k["crv"] != "P-384" || k["alg"] != "ES384" {
-                return Err(bad);
-            }
+            if k["crv"] != "P-384" || k["alg"] != "ES384" { return Err(bad); }
             p384_key(&point).map_err(|_| bad)?;
         }
         if point == pinned || !points.insert(point) {
@@ -241,19 +235,12 @@ pub fn advance_witness_policy(
                 return Err(bad);
             }
         }
-        validate_keys(
-            raw["jwks"]["keys"].as_array().ok_or(bad)?,
-            root,
-            &BTreeSet::new(),
-        )?;
+        validate_keys(raw["jwks"]["keys"].as_array().ok_or(bad)?, root, &BTreeSet::new())?;
         validate_keys(
             &entries.iter().map(|e| e["jwk"].clone()).collect::<Vec<_>>(),
             root,
-            &entries
-                .iter()
-                .filter(|e| e["removed"] == true)
-                .filter_map(|e| e["jwk"]["kid"].as_str())
-                .collect(),
+            &entries.iter().filter(|e| e["removed"] == true)
+                .filter_map(|e| e["jwk"]["kid"].as_str()).collect(),
         )?;
         let previous: WitnessPolicyState = serde_json::from_value(raw).map_err(|_| bad)?;
         let active = Jwks {

@@ -1,7 +1,7 @@
 //! Authentication only: adapters own one-use challenges, durable continuity and leases.
 use crate::{
-    advance_witness_policy, network_history::p384_key, records::unique_json, Reason,
-    WitnessPolicyState, MAX_WITNESS_STATE_BYTES,
+    advance_witness_policy, network_history::p384_key, records::unique_json, Reason, WitnessPolicyState,
+    MAX_WITNESS_STATE_BYTES,
 };
 use base64ct::{Base64UrlUnpadded, Encoding};
 use p384::ecdsa::{signature::Verifier, Signature};

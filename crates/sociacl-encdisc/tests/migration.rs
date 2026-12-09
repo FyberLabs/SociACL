@@ -338,10 +338,9 @@ fn migration_vectors_match_the_shared_fixture() {
 
 #[test]
 fn accessor_order_is_utf8_bytes() {
-    let document: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../vectors/encrypted-discovery/accessor-order.json"
-    ))
-    .unwrap();
+    let document: serde_json::Value =
+        serde_json::from_str(include_str!("../../../vectors/encrypted-discovery/accessor-order.json"))
+            .unwrap();
     let mut input: Vec<String> = document["input"]
         .as_array()
         .unwrap()
@@ -966,6 +965,7 @@ fn migration_epoch<'a>(
     }
 }
 
+
 fn principal_account() -> AccountSeaSecret {
     GenesisAccount::generate().unwrap().into_secret()
 }
@@ -1003,8 +1003,10 @@ fn migration_reader(secret: &AccountSeaSecret, version: u64) -> MigrationReader 
 
 #[test]
 fn migration_grant_soul_is_ids_grant_soul() {
-    let doc: serde_json::Value =
-        serde_json::from_str(include_str!("../../../vectors/mesh/pr6.json")).unwrap();
+    let doc: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../vectors/mesh/pr6.json"
+    ))
+    .unwrap();
     let row = doc["cases"]
         .as_array()
         .unwrap()
