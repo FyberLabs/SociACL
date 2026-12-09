@@ -32,7 +32,7 @@ test('browser producers preserve drafts and caller-held keys',()=>{
 });
 test('grant fields, key mismatch and accessors reject before signing',()=>{
   for(const change of [{epoch:0},{grantRevision:0},{from:7200000},{until:-1},{until:-0},{stated:2},{stated:-0},{owner:'bad'},
-    {accessor:'bad'},{object:'room_bad'},{itemCiphertextDigest:'bad'},{extra:true},{epoch:NaN},{epoch:2**54}])
+    {accessor:'bad'},{object:'room_bad'},{itemCiphertextDigest:'bad'},{extra:true},{epoch:Number.NaN},{epoch:2**54}])
     assert.throws(()=>signPrivateMediaGrant({...claims,...change},scalar,owner));
   assert.throws(()=>signPrivateMediaGrant(claims,scalar,other));
   assert.throws(()=>signPrivateMediaGrant(claims,new Uint8Array(32),owner));

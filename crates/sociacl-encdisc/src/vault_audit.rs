@@ -110,7 +110,11 @@ impl VaultAuditHistory {
         let mut cursor="00".repeat(32);let mut time=0;
         for _ in 0..events.len(){
             let (next,at)=successors.get(&cursor).ok_or(EncDiscError::VaultRejected)?;
-            if *at<time{return Err(EncDiscError::VaultRejected);}time=*at;cursor=next.clone();
+            if *at < time {
+                return Err(EncDiscError::VaultRejected);
+            }
+            time = *at;
+            cursor = next.clone();
         }
         if cursor!=fields[4]||successors.contains_key(&cursor){return Err(EncDiscError::VaultRejected);}
         let result=Self{object:fields[1].clone(),owner:fields[2].clone(),item_id:fields[3].clone(),head:cursor,events};

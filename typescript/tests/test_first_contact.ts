@@ -1,3 +1,4 @@
+import { compareStrings } from '../ids/src/compare-strings.js';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { test } from 'node:test';
@@ -31,7 +32,7 @@ test('first contact shared canonical bytes preserve exact message and disclose n
   assert.equal(result.value.requestId, vectors.requestId);
   assert.equal(result.value.replayKey, vectors.replayKey);
   assert.equal(result.value.request.message, raw.message);
-  assert.deepEqual(Object.keys(result.value).sort(), ['replayKey', 'replayUntil', 'request', 'requestId']);
+  assert.deepEqual(Object.keys(result.value).sort(compareStrings), ['replayKey', 'replayUntil', 'request', 'requestId']);
   assert.equal('allowed' in result.value, false);
   assert.equal('laneId' in result.value, false);
 });

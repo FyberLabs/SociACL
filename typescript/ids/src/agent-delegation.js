@@ -1,3 +1,4 @@
+import { compareStrings } from './compare-strings.js';
 import { sha256 } from '@noble/hashes/sha2.js';
 import { parsePrincipalId } from './ids.js';
 import { verifySignedAt, resolveCurrentKey, resolveOwnerHistory, historyState, verifyKeySignature } from './records.js';
@@ -36,7 +37,7 @@ export function agentDelegationBytes(r) {
 export function parseAgentDelegation(input) {
   const d = data(input); if (!d.ok) return d;
   const r = d.value;
-  if (Object.keys(r).sort().join() !== 'agent,audience,expiresAt,issuedAt,nonce,principal,scopes,sig,v' || r.v !== 1) return fail('bad-record');
+  if (Object.keys(r).sort(compareStrings).join() !== 'agent,audience,expiresAt,issuedAt,nonce,principal,scopes,sig,v' || r.v !== 1) return fail('bad-record');
   const principal = parsePrincipalId(r.principal), agent = parsePrincipalId(r.agent);
   if (!principal.ok) return principal; if (!agent.ok) return agent;
   if (principal.value === agent.value) return fail('bad-record');
@@ -58,7 +59,7 @@ export function agentRevocationBytes(r) {
 export function parseAgentRevocation(input) {
   const d = data(input); if (!d.ok) return d;
   const r = d.value;
-  if (Object.keys(r).sort().join() !== 'delegationId,issuedAt,principal,sig,v' || r.v !== 1 || !integer(r.issuedAt) ||
+  if (Object.keys(r).sort(compareStrings).join() !== 'delegationId,issuedAt,principal,sig,v' || r.v !== 1 || !integer(r.issuedAt) ||
       typeof r.delegationId !== 'string' || !/^[0-9a-f]{64}$/.test(r.delegationId)) return fail('bad-record');
   const principal = parsePrincipalId(r.principal), sig = text(r.sig, 128);
   if (!principal.ok) return principal; if (!sig.ok) return sig;

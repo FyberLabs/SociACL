@@ -1,4 +1,5 @@
 /** Experimental independent timestamp receipt contract. Not rotation authorization. */
+import { compareStrings } from '../ids/src/compare-strings.js';
 import { sha256 } from '@noble/hashes/sha2.js';
 import { parsePrincipalId, verifySignedAt, verifyKeySignature } from '../ids/src/index.js';
 import type { PrincipalId, ResolutionContext, Result } from '../ids/src/index.js';
@@ -12,7 +13,7 @@ export type WitnessRequest=Readonly<{v:1;principal:PrincipalId;operation:'rotate
   policyId:string;epoch:number;issuedAt:number;expiresAt:number;sig:string}>;
 export type WitnessReceipt=Readonly<{operator:string;observedAt:number;sig:string}>;
 function record(input:unknown, fields:string):Record<string,unknown> {
-  const d=data(input);if(!d.ok || Object.keys(d.value).sort().join()!==fields)throw Error('bad-attestation');return d.value;
+  const d=data(input);if(!d.ok || Object.keys(d.value).sort(compareStrings).join()!==fields)throw Error('bad-attestation');return d.value;
 }
 function array(input:unknown, maximum:number):unknown[] {
   if(!Array.isArray(input))throw Error('bad-attestation');
@@ -95,7 +96,7 @@ export function verifyIndependentWitnesses(request:WitnessRequest,receipts:reado
     }
     if(seen.size<p.threshold)return fail('bad-attestation');
     return ok(Object.freeze({requestId:hex(sha256(witnessRequestBytes(r))),recordDigest:r.recordDigest,
-      policyId:p.id,epoch:p.epoch,operators:Object.freeze([...seen].sort()),timestampUpperBound:upper}));
+      policyId:p.id,epoch:p.epoch,operators:Object.freeze([...seen].sort(compareStrings)),timestampUpperBound:upper}));
   }catch{return fail('bad-attestation');}
 }
 

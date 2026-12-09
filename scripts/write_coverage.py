@@ -31,11 +31,11 @@ def rust_line_cover() -> tuple[str, list[tuple[str, str, str]]]:
         if len(parts) < 10:
             continue
         name = parts[0]
-        pcts = re.findall(r"(\d+\.\d+)%", line)
+        pcts = [field for field in parts if re.fullmatch(r"\d+\.\d+%", field)]
         if len(pcts) < 3:
             continue
         lines = parts[7] if len(parts) > 7 else "?"
-        rows.append((name, lines, f"{pcts[2]}%"))
+        rows.append((name, lines, pcts[2]))
     total = next((r for r in rows if r[0] == "TOTAL"), ("TOTAL", "?", "n/a"))
     return total[2], rows
 

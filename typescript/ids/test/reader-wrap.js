@@ -50,7 +50,7 @@ test('unnamed, duplicate, mismatched and malformed readers fail without partial 
     assert.deepEqual(await seal(readers), { ok: false, reason: 'bad-record' });
   }
   for (const named of [[], [reader.account, reader.account], ['wallet']]) assert.equal((await seal([reader], named)).ok, false);
-  for (const scope of [{ ...context, epoch: -0 }, { ...context, epoch: NaN }, { ...context, epoch: 2 ** 53 },
+  for (const scope of [{ ...context, epoch: -0 }, { ...context, epoch: Number.NaN }, { ...context, epoch: 2 ** 53 },
     { ...context, object: 'invalid' }, { ...context, revisionId: 'A'.repeat(64) }]) assert.equal((await seal([reader], [reader.account], scope)).ok, false);
   assert.equal((await seal([reader], [reader.account], context, new Uint8Array(31))).ok, false);
 });

@@ -1,4 +1,5 @@
 /** Private signed sync metadata. Encrypt before publishing to untrusted storage. */
+import { compareStrings } from '../ids/src/compare-strings.js';
 import { sha256 } from '@noble/hashes/sha2.js';
 import { parsePrincipalId, verifySignedAt, type PrincipalId, type ResolutionContext } from '../ids/src/index.js';
 import { data, hex, integer, lp } from '../ids/src/util.js';
@@ -9,7 +10,7 @@ export type VaultSyncHead=Readonly<{v:1;owner:PrincipalId;vaultId:string;revisio
 const digest=(v:unknown):v is string=>typeof v==='string'&&/^[0-9a-f]{64}$/.test(v);
 function parse(input:unknown):VaultSyncHead {
   const parsed=data(input);if(!parsed.ok)throw Error('Invalid vault head');const r=parsed.value;
-  if(Object.keys(r).sort().join()!=='indexDigest,issuedAt,keybagDigest,minimumProfile,owner,previousDigest,revision,sig,v,vaultId')throw Error('Invalid vault head');
+  if(Object.keys(r).sort(compareStrings).join()!=='indexDigest,issuedAt,keybagDigest,minimumProfile,owner,previousDigest,revision,sig,v,vaultId')throw Error('Invalid vault head');
   const owner=parsePrincipalId(r.owner);
   if(!owner.ok||r.v!==1||!digest(r.vaultId)||!digest(r.previousDigest)||!digest(r.keybagDigest)||!digest(r.indexDigest)||
     !integer(r.revision)||(r.revision as number)<1||!integer(r.issuedAt)||![1,2].includes(r.minimumProfile as number)||

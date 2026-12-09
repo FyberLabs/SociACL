@@ -1,4 +1,5 @@
 /** Explicit wallet-authorized next-key signing for an opaque prepared rotation. */
+import { compareStrings } from '../ids/src/compare-strings.js';
 import {data,unb64} from '../ids/src/util.js';
 import {signingBytes,signWithKeyring,checkRotationPublish,resolveWalletLinkNow,linkId,type PrincipalId} from '../ids/src/index.js';
 import {exportPendingKeyring} from './keyring-browser.ts';
@@ -10,11 +11,11 @@ export function signPendingWalletRotation(pending:PendingKeyringRotation,input:u
  let plain:Uint8Array|undefined,scalar:Uint8Array|undefined;
  try{
   const parsed=data(input);
-  if(!parsed.ok||Object.keys(parsed.value).sort().join()!=='authorizer,issuedAt,kind,nextEpub,nextKey,prevKey,principal,retainedLinks,seq,v')return rejected();
+  if(!parsed.ok||Object.keys(parsed.value).sort(compareStrings).join()!=='authorizer,issuedAt,kind,nextEpub,nextKey,prevKey,principal,retainedLinks,seq,v')return rejected();
   const r=parsed.value,a=data(r.authorizer);
-  if(!a.ok||Object.keys(a.value).sort().join()!=='kind,link,siwe'||a.value.kind!=='wallet')return rejected();
+  if(!a.ok||Object.keys(a.value).sort(compareStrings).join()!=='kind,link,siwe'||a.value.kind!=='wallet')return rejected();
   const proof=data(a.value.siwe);
-  if(!proof.ok||Object.keys(proof.value).sort().join()!=='message,signature'||
+  if(!proof.ok||Object.keys(proof.value).sort(compareStrings).join()!=='message,signature'||
    typeof proof.value.message!=='string'||typeof proof.value.signature!=='string')return rejected();
   if(!Array.isArray(r.retainedLinks)||r.retainedLinks.length>1024)return rejected();
   const retainedLinks:string[]=[];

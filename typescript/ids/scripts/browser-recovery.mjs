@@ -17,7 +17,7 @@ try{
  const result=await page.evaluate(async({ring,records,legacy})=>{
   const m=await import('/recovery.js'),g=ring.genesis,expected={principal:g.principal,pub:g.signingPub,epub:g.epub,rotationSeq:0};
   const state=()=>({rotations:[],context:{...records.context,links:new Map(records.context.links),revocations:[],pinnedIss:new Set(records.context.pinnedIss),genesisEpubBindings:[ring.genesisBinding],history:(p,at,until)=>records.context.authenticatedAccounts.includes(p)?{ok:true,value:m.historyState(p,[],at,until)}:{ok:false,reason:'missing-history'}}});
-  const bytes=new Uint8Array(legacy.envelopeHex.match(/../g).map(h=>parseInt(h,16))),e={principal:g.principal,signingPub:g.signingPub,epub:g.epub,rotationSeq:0,bytes};
+  const bytes=new Uint8Array(legacy.envelopeHex.match(/../g).map(h=>Number.parseInt(h,16))),e={principal:g.principal,signingPub:g.signingPub,epub:g.epub,rotationSeq:0,bytes};
   const pass=new TextEncoder().encode(legacy.passphraseUtf8),handle=await m.openRecoveryKeyring(pass,e,expected,state);
   const encoded=m.exportKeyring(handle,state);const size=encoded.length;encoded.fill(0);
   let weak=false;try{await m.sealRecoveryKeyring(handle,pass,state);}catch(e){weak=e.message==='recovery-weak-passphrase';}

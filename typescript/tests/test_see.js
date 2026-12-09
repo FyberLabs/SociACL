@@ -1,3 +1,4 @@
+import { compareStrings } from '../ids/src/compare-strings.js';
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { execFileSync } from "node:child_process";
@@ -40,7 +41,7 @@ test("see vectors", () => {
       }
     }
   }
-  names.sort();
+  names.sort(compareStrings);
   const report = process.env.MESH_VECTOR_REPORT;
   if (report) writeFileSync(report, names.join("\n") + "\n");
   assert.equal(new Set(names).size, names.length);

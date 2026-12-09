@@ -1,4 +1,5 @@
 /** Multi-operator collection. Provisioned transports are trusted configuration. */
+import { compareStrings } from '../ids/src/compare-strings.js';
 import { verifyKeySignature } from '../ids/src/index.js';
 import type { ResolutionContext } from '../ids/src/index.js';
 import { data, integer, hex } from '../ids/src/util.js';
@@ -30,7 +31,7 @@ export async function collectIndependentWitnesses(request:WitnessRequest,expecte
         const value=await Promise.race([Promise.resolve().then(()=>transport(r,controller.signal)),deadline]);
         const parsed=data(value);if(!parsed.ok)return undefined;
         const row=parsed.value;
-        if(Object.keys(row).sort().join()!=='observedAt,operator,sig' || row.operator!==op.id ||
+        if(Object.keys(row).sort(compareStrings).join()!=='observedAt,operator,sig' || row.operator!==op.id ||
           !integer(row.observedAt) || typeof row.sig!=='string' || row.sig.length!==86)return undefined;
         const at=row.observedAt as number;
         if(at<r.issuedAt || at>=r.expiresAt)return undefined;

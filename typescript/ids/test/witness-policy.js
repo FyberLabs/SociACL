@@ -7,7 +7,7 @@ const { root, audience, now } = f.context;
 test('policy authentication refuses coercion and invalid caller clocks', () => {
   for (const input of [null, {}, [], 1, {toString() {throw Error('must not run');}}])
     assert.deepEqual(verifyWitnessPolicyEnvelope(input, root, audience, now), {ok:false,reason:'bad-attestation'});
-  for (const clock of [NaN, Infinity, -1, -0, 1.5, '1700000000'])
+  for (const clock of [Number.NaN, Infinity, -1, -0, 1.5, '1700000000'])
     assert.deepEqual(verifyWitnessPolicyEnvelope(f.accept[0].input, root, audience, clock), {ok:false,reason:'bad-attestation'});
 });
 test('authenticated document and public registry are immutable copies', () => {
@@ -23,7 +23,7 @@ import { advanceWitnessPolicy } from '../src/index.js';
 const lifecycle = JSON.parse(readFileSync(new URL('../../../vectors/ids/witness-lifecycle.json', import.meta.url), 'utf8'));
 const initialEnvelope = lifecycle.accept.find(c => c.name === 'bootstrap-at-floor').input.steps[0].envelope;
 test('policy transition requires an explicit positive bootstrap floor and explicit null for first use', () => {
-  for (const floor of [undefined, null, '7', NaN, Infinity, -1, -0, 1.5])
+  for (const floor of [undefined, null, '7', Number.NaN, Infinity, -1, -0, 1.5])
     assert.deepEqual(advanceWitnessPolicy(initialEnvelope, null, root, audience, floor, now), {ok:false,reason:'bad-attestation'});
   for (const previous of [undefined, {}, [], {toString() {throw Error('must not run');}}])
     assert.deepEqual(advanceWitnessPolicy(initialEnvelope, previous, root, audience, 7, now), {ok:false,reason:'bad-attestation'});

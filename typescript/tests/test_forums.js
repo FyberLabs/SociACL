@@ -103,7 +103,7 @@ test('forums: SEA pubkey stays one Gun segment', () => {
 
 test('forums: invalid Check instants fail closed even for the owner', () => {
   const { graph, object, owner } = open();
-  for (const now of [NaN, Infinity, -1, 0.5, Number.MAX_SAFE_INTEGER + 1]) {
+  for (const now of [Number.NaN, Infinity, -1, 0.5, Number.MAX_SAFE_INTEGER + 1]) {
     assert.deepEqual(checkForumSee(graph, object, owner, now), { allowed: false, reason: 'unknown' });
   }
 });
@@ -176,7 +176,7 @@ test('search: current destination grants, cancellation and invalid inputs', () =
   assert.deepEqual(filterForumSearchCandidates(graph, candidates, accessor, 10), []);
   assert.equal(admitRow(graph, live, resolver).ok, true);
   assert.deepEqual(filterForumSearchCandidates(graph, candidates, accessor, 10), [object]);
-  for (const now of [NaN, Infinity, -1, 0.5]) {
+  for (const now of [Number.NaN, Infinity, -1, 0.5]) {
     assert.deepEqual(filterForumSearchCandidates(graph, candidates, accessor, now), []);
   }
   assert.deepEqual(filterForumSearchCandidates(graph, Array(1001).fill(object), accessor, 10), []);

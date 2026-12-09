@@ -1,3 +1,4 @@
+import { compareStrings } from '../ids/src/compare-strings.js';
 import {nextStoreGeneration,signStoreWrite,recoveryEnvelopeHash,REPLACED_NONE} from './store-write.ts';
 import {parsePrincipalId} from '../ids/src/index.js';
 /** Browser opening of existing recovery copies. No new key generation, storage,
@@ -32,8 +33,8 @@ async function openRecoveryMaterial(passphrase:Uint8Array,envelope:BrowserRecove
  try{
   signal?.throwIfAborted();
   const parsed=data(envelope),identity=data(expected);
-  if(!parsed.ok||!identity.ok||Object.keys(parsed.value).sort().join()!=='bytes,epub,principal,rotationSeq,signingPub'||
-   Object.keys(identity.value).sort().join()!=='epub,principal,pub,rotationSeq')return rejected();
+  if(!parsed.ok||!identity.ok||Object.keys(parsed.value).sort(compareStrings).join()!=='bytes,epub,principal,rotationSeq,signingPub'||
+   Object.keys(identity.value).sort(compareStrings).join()!=='epub,principal,pub,rotationSeq')return rejected();
   const e=parsed.value,x=identity.value;
   if(!(e.bytes instanceof Uint8Array)||e.bytes.byteLength>RECOVERY_ABSOLUTE_MAX||!(passphrase instanceof Uint8Array))return rejected();
   const bytes=new Uint8Array(e.bytes),owner={principal:x.principal,pub:x.pub,epub:x.epub,rotationSeq:x.rotationSeq} as KeyringIdentity;
@@ -131,9 +132,9 @@ function signRecoveryPut(handle:ImportedKeyring,envelope:BrowserRecoveryEnvelope
    const plain=exportPendingKeyring(pending,currentState);plain.fill(0);
   };
   const parsed=data(view);
-  if(!parsed.ok||Object.keys(parsed.value).sort().join()!=='generation,head,row')return rejected();
+  if(!parsed.ok||Object.keys(parsed.value).sort(compareStrings).join()!=='generation,head,row')return rejected();
   const v=parsed.value,h=data(v.head);
-  if(!h.ok||Object.keys(h.value).sort().join()!=='currentEpub,currentKey,sequence'||
+  if(!h.ok||Object.keys(h.value).sort(compareStrings).join()!=='currentEpub,currentKey,sequence'||
    h.value.sequence!==handle.rotationSeq||h.value.currentKey!==handle.pub||h.value.currentEpub!==handle.epub)return rejected();
   const generation=v.generation as number;nextStoreGeneration(generation);
   const snapshot=(input:BrowserRecoveryEnvelope)=>snapshotEnvelope(input,handle.principal,expected.rotationSeq);
@@ -151,7 +152,7 @@ function signRecoveryPut(handle:ImportedKeyring,envelope:BrowserRecoveryEnvelope
 
 function snapshotEnvelope(input:BrowserRecoveryEnvelope,principal:string,maxSeq:number):BrowserRecoveryEnvelope {
    const item=data(input);
-   if(!item.ok||Object.keys(item.value).sort().join()!=='bytes,epub,principal,rotationSeq,signingPub')return rejected();
+   if(!item.ok||Object.keys(item.value).sort(compareStrings).join()!=='bytes,epub,principal,rotationSeq,signingPub')return rejected();
    const e=item.value;
    if(!(e.bytes instanceof Uint8Array)||e.bytes.length>RECOVERY_ABSOLUTE_MAX||e.principal!==principal||
     !parsePrincipalId(e.signingPub).ok||!parsePrincipalId(e.epub).ok||!Number.isSafeInteger(e.rotationSeq)||
@@ -167,9 +168,9 @@ export function signRecoveryCommit(handle:ImportedKeyring,view:BrowserRecoveryCo
  currentState:KeyringState):BrowserRecoveryCommit {
  try{
   const parsed=data(view);
-  if(!parsed.ok||Object.keys(parsed.value).sort().join()!=='current,generation,head,pending')return rejected();
+  if(!parsed.ok||Object.keys(parsed.value).sort(compareStrings).join()!=='current,generation,head,pending')return rejected();
   const v=parsed.value,h=data(v.head);
-  if(!h.ok||Object.keys(h.value).sort().join()!=='currentEpub,currentKey,sequence'||
+  if(!h.ok||Object.keys(h.value).sort(compareStrings).join()!=='currentEpub,currentKey,sequence'||
    h.value.sequence!==handle.rotationSeq||h.value.currentKey!==handle.pub||h.value.currentEpub!==handle.epub)return rejected();
   const generation=v.generation as number;nextStoreGeneration(generation);
   const row=snapshotEnvelope(v.pending as BrowserRecoveryEnvelope,handle.principal,handle.rotationSeq);

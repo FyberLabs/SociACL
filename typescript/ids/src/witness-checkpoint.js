@@ -16,7 +16,7 @@ function exact(value, fields) {
 function decode(value) {
   if (typeof value !== 'string' || !/^[A-Za-z0-9_-]+$/.test(value)) throw Error('encoding');
   const binary = atob(value.replace(/-/g, '+').replace(/_/g, '/'));
-  if (btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '') !== value) throw Error('encoding');
+  if (btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replaceAll('=', '') !== value) throw Error('encoding');
   return Uint8Array.from(binary, c => c.charCodeAt(0));
 }
 /** @param {unknown} value @returns {value is string} */

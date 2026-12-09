@@ -1,3 +1,4 @@
+import { compareStrings } from './compare-strings.js';
 import { webUri } from './uri.js';
 import { p256 } from '@noble/curves/nist.js';
 import { secp256k1 } from '@noble/curves/secp256k1.js';
@@ -201,15 +202,15 @@ function presentHorizon(now, skew) {
 /** RFC3339 with an explicit offset; never accept JS date repair. @param {string} s */
 function date(s) {
   const m = /^(\d{4})-(\d{2})-(\d{2})[Tt](\d{2}):(\d{2}):(\d{2})(\.[0-9]+)?([Zz]|[+-]\d{2}:\d{2})$/.exec(s);
-  if (!m) return NaN;
+  if (!m) return Number.NaN;
   const y = +m[1], month = +m[2], day = +m[3], hour = +m[4], minute = +m[5], sec = +m[6];
   const days = [31, y % 4 === 0 && (y % 100 !== 0 || y % 400 === 0) ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
-  if (month < 1 || month > 12 || day < 1 || day > days[month - 1] || hour > 23 || minute > 59 || sec > 59) return NaN;
+  if (month < 1 || month > 12 || day < 1 || day > days[month - 1] || hour > 23 || minute > 59 || sec > 59) return Number.NaN;
   const d = new Date(0); d.setUTCFullYear(y, month - 1, day); d.setUTCHours(hour, minute, sec, 0);
   let offset = 0;
   if (!/^[Zz]$/.test(m[8])) {
     const h = +m[8].slice(1, 3), min = +m[8].slice(4);
-    if (h > 23 || min > 59) return NaN;
+    if (h > 23 || min > 59) return Number.NaN;
     offset = (h * 60 + min) * 60 * (m[8][0] === '+' ? 1 : -1);
   }
   return d.getTime() / 1000 + Number(m[7] ?? 0) - offset;
@@ -916,7 +917,7 @@ export function prepareRetainedLinksNow(candidates, ctx) {
     });
     if (!revoked) retained.push(id);
   }
-  return ok(retained.sort());
+  return ok(retained.sort(compareStrings));
 }
 /** Group untrusted link copies by signing-byte id and keep one that verifies.
  * A tampered sibling does not drop that id. An id whose copies all fail closed

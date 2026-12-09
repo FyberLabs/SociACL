@@ -1,5 +1,6 @@
 /** Browser consumer of SociACL's group-epoch item-DEK wrap. A wrap is not a
  * grant: expected scope must come from current Check and settled epoch state. */
+import { compareStrings } from './compare-strings.js';
 import {sha256} from '@noble/hashes/sha2.js';
 import {parseObjectId} from './ids.js';
 import {data,integer,lp,hex,unhex,ok,fail} from './util.js';
@@ -8,7 +9,7 @@ const byteLength=Object.getOwnPropertyDescriptor(Object.getPrototypeOf(Uint8Arra
 /** @param {unknown} input @returns {GroupItemContext} */
 function context(input) {
   const d=data(input);
-  if(!d.ok||Reflect.ownKeys(/** @type {object} */(input)).length!==4||Object.keys(d.value).sort().join()!=='epoch,group,object,revisionId')throw Error();
+  if(!d.ok||Reflect.ownKeys(/** @type {object} */(input)).length!==4||Object.keys(d.value).sort(compareStrings).join()!=='epoch,group,object,revisionId')throw Error();
   const {epoch,group,object,revisionId}=d.value;
   if(typeof epoch!=='number'||!integer(epoch)||typeof group!=='string'||!group.startsWith('set_')||!parseObjectId(group).ok||
       typeof object!=='string'||!parseObjectId(object).ok||typeof revisionId!=='string'||!/^[a-f0-9]{64}$/.test(revisionId))throw Error();
@@ -55,7 +56,7 @@ export async function openGroupEpochWrap(input,groupKey,expected) {
   try {
     group=keyCopy(groupKey);const held=context(expected),d=data(input);
     if(!d.ok||Reflect.ownKeys(/** @type {object} */(input)).length!==8||
-        Object.keys(d.value).sort().join()!=='epoch,group,object,revisionId,scope,target,targetId,wrappedKey')throw Error();
+        Object.keys(d.value).sort(compareStrings).join()!=='epoch,group,object,revisionId,scope,target,targetId,wrappedKey')throw Error();
     const w=d.value;
     if(w.scope!=='item-dek'||w.target!=='group-epoch'||w.targetId!==held.group||w.group!==held.group||w.object!==held.object||
         w.epoch!==held.epoch||w.revisionId!==held.revisionId||typeof w.wrappedKey!=='string'||w.wrappedKey.length>16384||!/^(?:[a-f0-9]{2}){29,}$/.test(w.wrappedKey))throw Error();

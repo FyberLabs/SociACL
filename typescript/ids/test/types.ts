@@ -60,12 +60,12 @@ if (advancedCheckpoint.ok) {
 
 import { wrapItemDekToReaders, openItemDekReaderWrap, type ItemReaderWrap } from '../src/index.js';
 declare const itemWrap: ItemReaderWrap;
-wrapItemDekToReaders(new Uint8Array(32), {}, [], []);
-openItemDekReaderWrap(itemWrap, '', '', {});
+void wrapItemDekToReaders(new Uint8Array(32), {}, [], []);
+void openItemDekReaderWrap(itemWrap, '', '', {});
 // @ts-expect-error Wrapped routing metadata is immutable.
 itemWrap.revisionId = 'changed';
 // @ts-expect-error The expected current authorization context is mandatory.
-openItemDekReaderWrap(itemWrap, '', '');
+void openItemDekReaderWrap(itemWrap, '', '');
 
 import { resolveOwnerHistory, signOwnerObjectRecord, signOwnerSeeGrant, signOwnerPostGrant } from '../src/owner-chain.js';
 import { historyState, verifyAgentDelegation } from '../src/index.js';

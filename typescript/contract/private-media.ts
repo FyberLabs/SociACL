@@ -1,5 +1,6 @@
 /** Client-side producers for existing private-media transcripts. These do not
  * establish enrollment, current authorization, settlement or freshness. */
+import { compareStrings } from '../ids/src/compare-strings.js';
 import { p256 } from '@noble/curves/nist.js';
 import { data, integer, hex, unb64 } from '../ids/src/util.js';
 import { parsePrincipalId, parseObjectId, objectPrincipal, signWithKeyring } from '../ids/src/index.js';
@@ -9,7 +10,7 @@ import type { AclSnapshotBody, AclSnapshotEntry, ObjectId } from '../../docs/s3r
 
 function record(input: unknown, keys: string[]) {
   const d = data(input);
-  if (!d.ok || Reflect.ownKeys(input as object).length !== keys.length || Object.keys(d.value).sort().join() !== keys.sort().join()) throw Error('Invalid private media input');
+  if (!d.ok || Reflect.ownKeys(input as object).length !== keys.length || Object.keys(d.value).sort(compareStrings).join() !== keys.sort(compareStrings).join()) throw Error('Invalid private media input');
   return d.value;
 }
 function number(value: unknown): number { if (!integer(value)) throw Error('Invalid private media number'); return value as number; }

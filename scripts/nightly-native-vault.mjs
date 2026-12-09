@@ -1,8 +1,9 @@
 // Run only through the central Infra TEST lane.
+import { compareStrings } from '../typescript/ids/src/compare-strings.js';
 import { spawnSync } from 'node:child_process';
 import { createECDH, createHash, webcrypto } from 'node:crypto';
 import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { requireInfraNightly } from './nightly-context.mjs';
@@ -44,7 +45,7 @@ const heads = fixture.heads.map(ciphertext);
 requireCondition(!heads[0].equals(heads[1]), 'Distinct prepared heads are required');
 const deniedInput = [origin, fixture.owner, fixture.vaultId, fixture.sessionKey, 'nightly_invalid=1', fixture.scalar].join('\n');
 const cli = join(process.env.CARGO_TARGET_DIR || 'target', 'debug', 'sociacl-vault');
-const built = spawnSync('cargo', ['build', '--locked', '-p', 'sociacl-encdisc', '--bin', 'sociacl-vault'], {
+const built = spawnSync(join(process.env.CARGO_HOME || join(homedir(), '.cargo'), 'bin', 'cargo'), ['build', '--locked', '-p', 'sociacl-encdisc', '--bin', 'sociacl-vault'], {
   stdio: 'ignore', timeout: 600000,
 });
 requireCondition(built.status === 0, 'Native vault CLI build failed');
@@ -109,8 +110,8 @@ async function issueSession() {
     const [header, claims] = segments.slice(0, 2).map(value => JSON.parse(Buffer.from(value, 'base64url').toString('utf8')));
     const now = Math.floor(Date.now() / 1000);
     requireCondition(header.alg === 'HS256' && /^s3rch-identity-challenge-v1(?::[0-9a-f]{64})?$/.test(header.typ) &&
-      Object.keys(header).sort().join() === 'alg,typ' &&
-      Object.keys(claims).sort().join() === 'aud,exp,iat,iss,jti,sub' &&
+      Object.keys(header).sort(compareStrings).join() === 'alg,typ' &&
+      Object.keys(claims).sort(compareStrings).join() === 'aud,exp,iat,iss,jti,sub' &&
       claims.iss === origin && claims.aud === origin && claims.sub === fixture.sessionKey && hex.test(claims.jti) &&
       Number.isSafeInteger(claims.iat) && Number.isSafeInteger(claims.exp) &&
       claims.iat <= now && claims.exp > now && claims.exp - claims.iat === 60, 'SEA challenge intent mismatch');

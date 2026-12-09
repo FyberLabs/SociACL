@@ -52,7 +52,7 @@
     {
       "name": "issuer-http",
       "input": {
-        "iss": "http://s3r.ch",
+        "iss": "http://id.fyberlabs.com/realms/test",
         "tenant": "01234567-89ab-cdef-0123-456789abcdef",
         "sub": "Case-Sensitive/Subject"
       },

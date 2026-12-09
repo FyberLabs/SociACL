@@ -66,7 +66,7 @@ export async function openFirstContactStore(options) {
       const tx = db.transaction(STORE, 'readwrite', { durability: 'strict' });
       /** @type {T} */ let output;
       let committedClock = 0;
-      /** @type {unknown} */ let failure;
+      /** @type {Error | undefined} */ let failure;
       tx.onabort = () => reject(failure ?? tx.error ?? Error('Inbox transaction aborted'));
       tx.onerror = () => {};
       tx.oncomplete = () => {
@@ -96,7 +96,7 @@ export async function openFirstContactStore(options) {
           }
           output = change(state, t);
           store.put(state, owner);
-        } catch (error) { failure = error; tx.abort(); }
+        } catch (error) { failure = error instanceof Error ? error : new Error('Inbox transaction aborted', { cause: error }); tx.abort(); }
       };
     });
   }

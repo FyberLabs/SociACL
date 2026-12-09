@@ -7,9 +7,9 @@ export const utf8 = new TextEncoder();
 /** @param {Uint8Array} bytes */
 export const hex = (bytes) => Array.from(bytes, x => x.toString(16).padStart(2, '0')).join('');
 /** @param {string} s */
-export const unhex = (s) => Uint8Array.from(s.match(/../g) ?? [], x => parseInt(x, 16));
+export const unhex = (s) => Uint8Array.from(s.match(/../g) ?? [], x => Number.parseInt(x, 16));
 /** @param {Uint8Array} bytes */
-export const b64 = (bytes) => btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+export const b64 = (bytes) => btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replaceAll('=', '');
 /** @param {string} s @returns {Uint8Array} */
 export function unb64(s) {
   if (!/^[A-Za-z0-9_-]+$/.test(s)) throw Error('base64url');

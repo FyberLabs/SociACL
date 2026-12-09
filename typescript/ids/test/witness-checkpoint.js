@@ -10,7 +10,7 @@ const verify = (cp = checkpoint, context = f.context) => verifyWitnessCheckpoint
 test('checkpoint expectations reject missing, coercible and noninteger inputs', () => {
   for (const value of [null, undefined, {}, [], 1]) assert.equal(verifyWitnessCheckpoint(checkpoint, policy, value).ok, false);
   for (const field of ['now','rootEpoch','minimumRevision']) {
-    for (const value of [undefined, NaN, Infinity, -1, -0, 1.5, '1'])
+    for (const value of [undefined, Number.NaN, Infinity, -1, -0, 1.5, '1'])
       assert.equal(verify(checkpoint, {...f.context, [field]:value}).ok, false, field);
   }
   for (const value of [null, {}, [], 1, {toString() {throw Error('do not coerce');}}])

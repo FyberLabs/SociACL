@@ -1,5 +1,6 @@
 // Packed export/type/bundle and SDK unit/contract validation. CI only.
 if(process.env.GITHUB_ACTIONS!=='true')throw Error('Keyring SDK contract requires CI');
+import { runNpm } from './npm-cli.mjs';
 import {execFileSync} from 'node:child_process';
 import {mkdtempSync,writeFileSync,rmSync,copyFileSync,readFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
@@ -13,11 +14,11 @@ const temp=mkdtempSync(join(tmpdir(),'sociacl-keyring-sdk-'));
 try{
  const packs=[];
  for(const cwd of [root,sdk]){
-  const packed=JSON.parse(execFileSync('npm',['pack','--ignore-scripts','--json','--pack-destination',temp],{cwd,encoding:'utf8'}));
+  const packed=JSON.parse(runNpm(['pack','--ignore-scripts','--json','--pack-destination',temp],{cwd,encoding:'utf8'}));
   packs.push(join(temp,packed[0].filename));
  }
  writeFileSync(join(temp,'package.json'),JSON.stringify({private:true,type:'module'}));
- execFileSync('npm',['install','--ignore-scripts','--no-audit','--no-fund',...packs],{cwd:temp,stdio:'inherit'});
+ runNpm(['install','--ignore-scripts','--no-audit','--no-fund',...packs],{cwd:temp,stdio:'inherit'});
  const types=`import {admitKeyring,exportCurrentPair,importKeyring,exportKeyring,validateKeyring,closeKeyring,openKeyringContent,type KeyringState} from 'sociacl-ids/keyring';
 import {openRecoveryKeyring,type BrowserRecoveryEnvelope} from 'sociacl-ids/recovery';
 import type {IdentityAdapter} from 'sea-device-link';

@@ -113,7 +113,7 @@ for (const kind of ['wall-expiry','mono-expiry','wall-backward','mono-backward',
     if(kind==='mono-expiry')time.mono+=60000;
     if(kind==='wall-backward')time.wall--;
     if(kind==='mono-backward')time.mono--;
-    if(kind==='bad-clock')time.mono=NaN;
+    if(kind==='bad-clock')time.mono=Number.NaN;
     await assert.rejects(store.readFresh());assert.deepEqual(await store.readInstalled(),state);
     time.wall=f.context.now;time.mono=1000;
     await assert.rejects(store.readFresh());

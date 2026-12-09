@@ -21,7 +21,7 @@ export function parsePrincipalId(x) {
 export function checksum(address) {
   const lower = address.slice(2).toLowerCase();
   const hash = hex(keccak_256(utf8.encode(lower)));
-  return '0x' + Array.from(lower, (c, i) => parseInt(hash[i], 16) >= 8 ? c.toUpperCase() : c).join('');
+  return '0x' + Array.from(lower, (c, i) => Number.parseInt(hash[i], 16) >= 8 ? c.toUpperCase() : c).join('');
 }
 /** @param {unknown} x @returns {Result<Eip55>} */
 export function parseEip55(x) {

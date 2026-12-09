@@ -1,3 +1,4 @@
+import { compareStrings } from '../src/compare-strings.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -42,7 +43,7 @@ test('authenticated POST is bound to fresh request; only committed trust survive
     assert.equal(init.cache,'no-store');assert.equal(init.referrerPolicy,'no-referrer');
     assert.equal(init.headers.Authorization,'Bearer test-enrollment-token');
     const request=JSON.parse(init.body);requests.push(request);
-    assert.deepEqual(Object.keys(request).sort(),['audience','challenge','client','operation','rootEpoch','type']);
+    assert.deepEqual(Object.keys(request).sort(compareStrings),['audience','challenge','client','operation','rootEpoch','type']);
     assert.equal(request.operation,'refresh');assert.equal(request.type,'sociacl-witness-checkpoint-request-v1');
     assert.equal(request.client,f.context.client);assert.equal(request.rootEpoch,f.context.rootEpoch);
     return response(bundle(init));

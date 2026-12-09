@@ -67,8 +67,11 @@ pub extern "C" fn sociacl_plane_new() -> *mut sociacl_plane {
     }))
 }
 
+/// # Safety
+/// A non-null handle must come from `sociacl_plane_new`, be exclusively owned, and be freed
+/// only once.
 #[no_mangle]
-pub extern "C" fn sociacl_plane_free(plane: *mut sociacl_plane) {
+pub unsafe extern "C" fn sociacl_plane_free(plane: *mut sociacl_plane) {
     if !plane.is_null() {
         unsafe {
             drop(Box::from_raw(plane));
@@ -277,8 +280,11 @@ pub extern "C" fn sociacl_set_now(plane: *mut sociacl_plane, now: u64) -> c_int 
     })
 }
 
+/// # Safety
+/// A non-null plane must be live and exclusively accessible. `now_out` must be null or aligned
+/// and writable for one `u64`.
 #[no_mangle]
-pub extern "C" fn sociacl_now(plane: *mut sociacl_plane, now_out: *mut u64) -> c_int {
+pub unsafe extern "C" fn sociacl_now(plane: *mut sociacl_plane, now_out: *mut u64) -> c_int {
     if now_out.is_null() {
         return -1;
     }
@@ -341,8 +347,11 @@ pub extern "C" fn sociacl_undelegate(
     })
 }
 
+/// # Safety
+/// Any non-null plane must be a live, exclusively accessible handle. Non-null strings must be
+/// NUL-terminated. A non-null public key must be readable for `pubkey_len` bytes.
 #[no_mangle]
-pub extern "C" fn sociacl_enroll(
+pub unsafe extern "C" fn sociacl_enroll(
     plane: *mut sociacl_plane,
     issuer: *const c_char,
     kind: *const c_char,
@@ -378,8 +387,11 @@ fn holder_secret_from(sk: *const u8, sk_len: usize) -> Option<HolderSecret> {
     HolderSecret::from_slice(bytes).ok()
 }
 
+/// # Safety
+/// Non-null outputs must point to disjoint writable buffers of `VerifyKey::LEN` and
+/// `IssuerSecret::LEN` bytes, respectively.
 #[no_mangle]
-pub extern "C" fn sociacl_issuer_keygen(pk_out: *mut u8, sk_out: *mut u8) -> c_int {
+pub unsafe extern "C" fn sociacl_issuer_keygen(pk_out: *mut u8, sk_out: *mut u8) -> c_int {
     if pk_out.is_null() || sk_out.is_null() {
         return -1;
     }
@@ -392,8 +404,11 @@ pub extern "C" fn sociacl_issuer_keygen(pk_out: *mut u8, sk_out: *mut u8) -> c_i
     0
 }
 
+/// # Safety
+/// Non-null outputs must point to disjoint writable buffers of `VerifyKey::LEN` and
+/// `HolderSecret::LEN` bytes, respectively.
 #[no_mangle]
-pub extern "C" fn sociacl_holder_keygen(pk_out: *mut u8, sk_out: *mut u8) -> c_int {
+pub unsafe extern "C" fn sociacl_holder_keygen(pk_out: *mut u8, sk_out: *mut u8) -> c_int {
     if pk_out.is_null() || sk_out.is_null() {
         return -1;
     }
@@ -426,8 +441,12 @@ pub extern "C" fn sociacl_write_will(
     })
 }
 
+/// # Safety
+/// Any non-null plane must be a live, exclusively accessible handle. Non-null strings must be
+/// NUL-terminated. Non-null input buffers must be readable and output buffers writable for
+/// their stated lengths. Non-null size outputs must be aligned and writable for one `usize`.
 #[no_mangle]
-pub extern "C" fn sociacl_will(
+pub unsafe extern "C" fn sociacl_will(
     plane: *mut sociacl_plane,
     object: *const c_char,
     src_out: *mut c_char,
@@ -463,8 +482,12 @@ pub extern "C" fn sociacl_will(
     })
 }
 
+/// # Safety
+/// Any non-null plane must be a live, exclusively accessible handle. Non-null strings must be
+/// NUL-terminated. Non-null input buffers must be readable and output buffers writable for
+/// their stated lengths.
 #[no_mangle]
-pub extern "C" fn sociacl_sign_claim(
+pub unsafe extern "C" fn sociacl_sign_claim(
     plane: *mut sociacl_plane,
     sk: *const u8,
     sk_len: usize,
@@ -513,8 +536,11 @@ pub extern "C" fn sociacl_sign_claim(
     })
 }
 
+/// # Safety
+/// Any non-null plane must be a live, exclusively accessible handle. Non-null strings must be
+/// NUL-terminated. A non-null reason buffer must be writable for `reason_len` bytes.
 #[no_mangle]
-pub extern "C" fn sociacl_check(
+pub unsafe extern "C" fn sociacl_check(
     plane: *mut sociacl_plane,
     action: *const c_char,
     object: *const c_char,
@@ -531,22 +557,28 @@ pub extern "C" fn sociacl_check(
         write_reason(reason_out, reason_len, "invalid-argument");
         return -1;
     }
-    sociacl_check_ex(
-        plane,
-        action,
-        object,
-        accessor,
-        predicate,
-        ptr::null(),
-        ptr::null(),
-        0,
-        reason_out,
-        reason_len,
-    )
+    unsafe {
+        sociacl_check_ex(
+            plane,
+            action,
+            object,
+            accessor,
+            predicate,
+            ptr::null(),
+            ptr::null(),
+            0,
+            reason_out,
+            reason_len,
+        )
+    }
 }
 
+/// # Safety
+/// Any non-null plane must be a live, exclusively accessible handle. Non-null strings must be
+/// NUL-terminated. Non-null input buffers must be readable and output buffers writable for
+/// their stated lengths.
 #[no_mangle]
-pub extern "C" fn sociacl_check_ex(
+pub unsafe extern "C" fn sociacl_check_ex(
     plane: *mut sociacl_plane,
     action: *const c_char,
     object: *const c_char,
@@ -877,8 +909,12 @@ pub extern "C" fn sociacl_audit_at(
     })
 }
 
+/// # Safety
+/// Any non-null plane must be a live, exclusively accessible handle. Non-null strings must be
+/// NUL-terminated. Non-null input buffers must be readable and output buffers writable for
+/// their stated lengths. Non-null size outputs must be aligned and writable for one `usize`.
 #[no_mangle]
-pub extern "C" fn sociacl_export_bundle(
+pub unsafe extern "C" fn sociacl_export_bundle(
     plane: *mut sociacl_plane,
     holder: *const c_char,
     holder_sk: *const u8,
@@ -976,8 +1012,11 @@ fn client_open_result(
     }
 }
 
+/// # Safety
+/// Non-null input buffers must be readable and output buffers writable for their stated
+/// lengths.
 #[no_mangle]
-pub extern "C" fn sociacl_client_open(
+pub unsafe extern "C" fn sociacl_client_open(
     bytes: *const u8,
     len: usize,
     holder_sk: *const u8,
@@ -1024,8 +1063,11 @@ pub extern "C" fn sociacl_client_open_file(
     client_open_result(Client::from_path(path, &secret), reason_out, reason_len)
 }
 
+/// # Safety
+/// A non-null handle must be a live client allocated by this library, exclusively owned and
+/// freed only once.
 #[no_mangle]
-pub extern "C" fn sociacl_client_free(client: *mut sociacl_client) {
+pub unsafe extern "C" fn sociacl_client_free(client: *mut sociacl_client) {
     if !client.is_null() {
         unsafe {
             drop(Box::from_raw(client));
@@ -1213,8 +1255,12 @@ fn write_encoded(
     0
 }
 
+/// # Safety
+/// Any non-null plane must be a live, exclusively accessible handle. Non-null strings must be
+/// NUL-terminated. Non-null input buffers must be readable and output buffers writable for
+/// their stated lengths. Non-null size outputs must be aligned and writable for one `usize`.
 #[no_mangle]
-pub extern "C" fn sociacl_social_light_encode(
+pub unsafe extern "C" fn sociacl_social_light_encode(
     plane: *mut sociacl_plane,
     channel: *const c_char,
     sk: *const u8,
@@ -1737,27 +1783,31 @@ mod tests {
             );
         }
         let mut reason = [0i8; 64];
-        let bob = sociacl_check(
-            plane,
-            c("read").as_ptr(),
-            c("doc").as_ptr(),
-            c("bob").as_ptr(),
-            c("same-group").as_ptr(),
-            reason.as_mut_ptr(),
-            reason.len(),
-        );
+        let bob = unsafe {
+            sociacl_check(
+                plane,
+                c("read").as_ptr(),
+                c("doc").as_ptr(),
+                c("bob").as_ptr(),
+                c("same-group").as_ptr(),
+                reason.as_mut_ptr(),
+                reason.len(),
+            )
+        };
         assert_eq!(bob, 1);
-        let carol = sociacl_check(
-            plane,
-            c("read").as_ptr(),
-            c("doc").as_ptr(),
-            c("carol").as_ptr(),
-            c("same-group").as_ptr(),
-            reason.as_mut_ptr(),
-            reason.len(),
-        );
+        let carol = unsafe {
+            sociacl_check(
+                plane,
+                c("read").as_ptr(),
+                c("doc").as_ptr(),
+                c("carol").as_ptr(),
+                c("same-group").as_ptr(),
+                reason.as_mut_ptr(),
+                reason.len(),
+            )
+        };
         assert_eq!(carol, 0);
-        sociacl_plane_free(plane);
+        unsafe { sociacl_plane_free(plane) };
     }
 
     #[test]
@@ -1791,27 +1841,31 @@ mod tests {
         );
         let mut reason = [0i8; 64];
         assert_eq!(
-            sociacl_check(
-                plane,
-                c("read").as_ptr(),
-                c("doc").as_ptr(),
-                c("bob").as_ptr(),
-                c("delegate").as_ptr(),
-                reason.as_mut_ptr(),
-                reason.len(),
-            ),
+            unsafe {
+                sociacl_check(
+                    plane,
+                    c("read").as_ptr(),
+                    c("doc").as_ptr(),
+                    c("bob").as_ptr(),
+                    c("delegate").as_ptr(),
+                    reason.as_mut_ptr(),
+                    reason.len(),
+                )
+            },
             1
         );
         assert_eq!(
-            sociacl_check(
-                plane,
-                c("execute").as_ptr(),
-                c("doc").as_ptr(),
-                c("bob").as_ptr(),
-                c("delegate").as_ptr(),
-                reason.as_mut_ptr(),
-                reason.len(),
-            ),
+            unsafe {
+                sociacl_check(
+                    plane,
+                    c("execute").as_ptr(),
+                    c("doc").as_ptr(),
+                    c("bob").as_ptr(),
+                    c("delegate").as_ptr(),
+                    reason.as_mut_ptr(),
+                    reason.len(),
+                )
+            },
             0
         );
         assert_eq!(
@@ -1824,15 +1878,17 @@ mod tests {
             0
         );
         assert_eq!(
-            sociacl_check(
-                plane,
-                c("read").as_ptr(),
-                c("doc").as_ptr(),
-                c("bob").as_ptr(),
-                c("delegate").as_ptr(),
-                reason.as_mut_ptr(),
-                reason.len(),
-            ),
+            unsafe {
+                sociacl_check(
+                    plane,
+                    c("read").as_ptr(),
+                    c("doc").as_ptr(),
+                    c("bob").as_ptr(),
+                    c("delegate").as_ptr(),
+                    reason.as_mut_ptr(),
+                    reason.len(),
+                )
+            },
             0
         );
         assert_eq!(
@@ -1847,30 +1903,34 @@ mod tests {
             0
         );
         assert_eq!(
-            sociacl_check(
-                plane,
-                c("execute").as_ptr(),
-                c("doc").as_ptr(),
-                c("bob").as_ptr(),
-                c("delegate").as_ptr(),
-                reason.as_mut_ptr(),
-                reason.len(),
-            ),
+            unsafe {
+                sociacl_check(
+                    plane,
+                    c("execute").as_ptr(),
+                    c("doc").as_ptr(),
+                    c("bob").as_ptr(),
+                    c("delegate").as_ptr(),
+                    reason.as_mut_ptr(),
+                    reason.len(),
+                )
+            },
             1
         );
         assert_eq!(
-            sociacl_check(
-                plane,
-                c("read").as_ptr(),
-                c("doc").as_ptr(),
-                c("bob").as_ptr(),
-                c("delegate").as_ptr(),
-                reason.as_mut_ptr(),
-                reason.len(),
-            ),
+            unsafe {
+                sociacl_check(
+                    plane,
+                    c("read").as_ptr(),
+                    c("doc").as_ptr(),
+                    c("bob").as_ptr(),
+                    c("delegate").as_ptr(),
+                    reason.as_mut_ptr(),
+                    reason.len(),
+                )
+            },
             0
         );
-        sociacl_plane_free(plane);
+        unsafe { sociacl_plane_free(plane) };
     }
 
     #[test]
@@ -1883,72 +1943,85 @@ mod tests {
             0
         );
         let mut reason = [0i8; 128];
-        let unsigned = sociacl_check_ex(
-            plane,
-            c("read").as_ptr(),
-            c("doc").as_ptr(),
-            c("bob").as_ptr(),
-            c("owner").as_ptr(),
-            c("identity-live").as_ptr(),
-            ptr::null(),
-            0,
-            reason.as_mut_ptr(),
-            reason.len(),
-        );
+        let unsigned = unsafe {
+            sociacl_check_ex(
+                plane,
+                c("read").as_ptr(),
+                c("doc").as_ptr(),
+                c("bob").as_ptr(),
+                c("owner").as_ptr(),
+                c("identity-live").as_ptr(),
+                ptr::null(),
+                0,
+                reason.as_mut_ptr(),
+                reason.len(),
+            )
+        };
         assert_eq!(unsigned, -1);
 
         let mut pk = [0u8; 32];
         let mut sk = [0u8; 32];
-        assert_eq!(sociacl_issuer_keygen(pk.as_mut_ptr(), sk.as_mut_ptr()), 0);
         assert_eq!(
-            sociacl_enroll(
-                plane,
-                c("bob").as_ptr(),
-                c("principal").as_ptr(),
-                ptr::null(),
-                0
-            ),
+            unsafe { sociacl_issuer_keygen(pk.as_mut_ptr(), sk.as_mut_ptr()) },
+            0
+        );
+        assert_eq!(
+            unsafe {
+                sociacl_enroll(
+                    plane,
+                    c("bob").as_ptr(),
+                    c("principal").as_ptr(),
+                    ptr::null(),
+                    0,
+                )
+            },
             -1
         );
         assert_eq!(
-            sociacl_enroll(
-                plane,
-                c("bob").as_ptr(),
-                c("principal").as_ptr(),
-                pk.as_ptr(),
-                pk.len()
-            ),
+            unsafe {
+                sociacl_enroll(
+                    plane,
+                    c("bob").as_ptr(),
+                    c("principal").as_ptr(),
+                    pk.as_ptr(),
+                    pk.len(),
+                )
+            },
             0
         );
         let mut sig = [0u8; 64];
         assert_eq!(
-            sociacl_sign_claim(
-                plane,
-                sk.as_ptr(),
-                sk.len(),
-                c("bob").as_ptr(),
-                c("bob").as_ptr(),
-                c("identity-live").as_ptr(),
-                c("doc").as_ptr(),
-                sig.as_mut_ptr(),
-                sig.len(),
-            ),
+            unsafe {
+                sociacl_sign_claim(
+                    plane,
+                    sk.as_ptr(),
+                    sk.len(),
+                    c("bob").as_ptr(),
+                    c("bob").as_ptr(),
+                    c("identity-live").as_ptr(),
+                    c("doc").as_ptr(),
+                    sig.as_mut_ptr(),
+                    sig.len(),
+                )
+            },
             0
         );
-        let allowed = sociacl_check_ex(
-            plane,
-            c("read").as_ptr(),
-            c("doc").as_ptr(),
-            c("bob").as_ptr(),
-            c("owner").as_ptr(),
-            c("identity-live").as_ptr(),
-            sig.as_ptr(),
-            sig.len(),
-            reason.as_mut_ptr(),
-            reason.len(),
-        );
+        let allowed = unsafe {
+            sociacl_check_ex(
+                plane,
+                c("read").as_ptr(),
+                c("doc").as_ptr(),
+                c("bob").as_ptr(),
+                c("owner").as_ptr(),
+                c("identity-live").as_ptr(),
+                sig.as_ptr(),
+                sig.len(),
+                reason.as_mut_ptr(),
+                reason.len(),
+            )
+        };
         assert_eq!(allowed, 0);
-        sociacl_plane_free(plane);
+        unsafe { sociacl_plane_free(plane) };
     }
 
     #[test]
@@ -1992,20 +2065,25 @@ mod tests {
         }
 
         let mut reason = [0i8; 128];
-        let live = sociacl_check(
-            plane,
-            c("read").as_ptr(),
-            c("doc").as_ptr(),
-            c("bob").as_ptr(),
-            c("same-group").as_ptr(),
-            reason.as_mut_ptr(),
-            reason.len(),
-        );
+        let live = unsafe {
+            sociacl_check(
+                plane,
+                c("read").as_ptr(),
+                c("doc").as_ptr(),
+                c("bob").as_ptr(),
+                c("same-group").as_ptr(),
+                reason.as_mut_ptr(),
+                reason.len(),
+            )
+        };
         assert_eq!(live, 1);
 
         let mut pk = [0u8; 32];
         let mut sk = [0u8; 32];
-        assert_eq!(sociacl_holder_keygen(pk.as_mut_ptr(), sk.as_mut_ptr()), 0);
+        assert_eq!(
+            unsafe { sociacl_holder_keygen(pk.as_mut_ptr(), sk.as_mut_ptr()) },
+            0
+        );
         assert_eq!(
             sociacl_write_will(
                 plane,
@@ -2017,73 +2095,83 @@ mod tests {
         );
         let mut will_len = 0usize;
         assert_eq!(
-            sociacl_will(
-                plane,
-                c("doc").as_ptr(),
-                ptr::null_mut(),
-                0,
-                &mut will_len,
-                reason.as_mut_ptr(),
-                reason.len(),
-            ),
+            unsafe {
+                sociacl_will(
+                    plane,
+                    c("doc").as_ptr(),
+                    ptr::null_mut(),
+                    0,
+                    &mut will_len,
+                    reason.as_mut_ptr(),
+                    reason.len(),
+                )
+            },
             0
         );
         assert!(will_len > 0);
 
         let mut written = 0usize;
         assert_eq!(
-            sociacl_export_bundle(
-                plane,
-                c("alice").as_ptr(),
-                ptr::null(),
-                0,
-                ptr::null_mut(),
-                0,
-                &mut written,
-                reason.as_mut_ptr(),
-                reason.len(),
-            ),
+            unsafe {
+                sociacl_export_bundle(
+                    plane,
+                    c("alice").as_ptr(),
+                    ptr::null(),
+                    0,
+                    ptr::null_mut(),
+                    0,
+                    &mut written,
+                    reason.as_mut_ptr(),
+                    reason.len(),
+                )
+            },
             -1
         );
         assert_eq!(
-            sociacl_export_bundle(
-                plane,
-                c("alice").as_ptr(),
-                sk.as_ptr(),
-                sk.len(),
-                ptr::null_mut(),
-                0,
-                &mut written,
-                reason.as_mut_ptr(),
-                reason.len(),
-            ),
+            unsafe {
+                sociacl_export_bundle(
+                    plane,
+                    c("alice").as_ptr(),
+                    sk.as_ptr(),
+                    sk.len(),
+                    ptr::null_mut(),
+                    0,
+                    &mut written,
+                    reason.as_mut_ptr(),
+                    reason.len(),
+                )
+            },
             0
         );
         assert!(written > 0);
         let mut buf = vec![0u8; written];
         assert_eq!(
-            sociacl_export_bundle(
-                plane,
-                c("alice").as_ptr(),
-                sk.as_ptr(),
-                sk.len(),
-                buf.as_mut_ptr(),
-                buf.len(),
-                &mut written,
-                reason.as_mut_ptr(),
-                reason.len(),
-            ),
+            unsafe {
+                sociacl_export_bundle(
+                    plane,
+                    c("alice").as_ptr(),
+                    sk.as_ptr(),
+                    sk.len(),
+                    buf.as_mut_ptr(),
+                    buf.len(),
+                    &mut written,
+                    reason.as_mut_ptr(),
+                    reason.len(),
+                )
+            },
             0
         );
 
-        let client = sociacl_client_open(
-            buf.as_ptr(),
-            written,
-            sk.as_ptr(),
-            sk.len(),
-            reason.as_mut_ptr(),
-            reason.len(),
-        );
+        let client = unsafe {
+            sociacl_client_open(
+                buf.as_ptr(),
+                written,
+                sk.as_ptr(),
+                sk.len(),
+                reason.as_mut_ptr(),
+                reason.len(),
+            )
+        };
         assert!(!client.is_null());
 
         let alice = sociacl_client_check(
@@ -2140,8 +2228,8 @@ mod tests {
             "elect reason: {text}"
         );
 
-        sociacl_client_free(client);
-        sociacl_plane_free(plane);
+        unsafe { sociacl_client_free(client) };
+        unsafe { sociacl_plane_free(plane) };
     }
 
     #[test]
@@ -2164,45 +2252,54 @@ mod tests {
         );
         let mut pk = [0u8; 32];
         let mut sk = [0u8; 32];
-        assert_eq!(sociacl_holder_keygen(pk.as_mut_ptr(), sk.as_mut_ptr()), 0);
+        assert_eq!(
+            unsafe { sociacl_holder_keygen(pk.as_mut_ptr(), sk.as_mut_ptr()) },
+            0
+        );
         let mut written = 0usize;
         assert_eq!(
-            sociacl_export_bundle(
-                plane,
-                c("alice").as_ptr(),
-                sk.as_ptr(),
-                sk.len(),
-                ptr::null_mut(),
-                0,
-                &mut written,
-                reason.as_mut_ptr(),
-                reason.len(),
-            ),
+            unsafe {
+                sociacl_export_bundle(
+                    plane,
+                    c("alice").as_ptr(),
+                    sk.as_ptr(),
+                    sk.len(),
+                    ptr::null_mut(),
+                    0,
+                    &mut written,
+                    reason.as_mut_ptr(),
+                    reason.len(),
+                )
+            },
             0
         );
         let mut buf = vec![0u8; written];
         assert_eq!(
-            sociacl_export_bundle(
-                plane,
-                c("alice").as_ptr(),
-                sk.as_ptr(),
-                sk.len(),
-                buf.as_mut_ptr(),
-                buf.len(),
-                &mut written,
-                reason.as_mut_ptr(),
-                reason.len(),
-            ),
+            unsafe {
+                sociacl_export_bundle(
+                    plane,
+                    c("alice").as_ptr(),
+                    sk.as_ptr(),
+                    sk.len(),
+                    buf.as_mut_ptr(),
+                    buf.len(),
+                    &mut written,
+                    reason.as_mut_ptr(),
+                    reason.len(),
+                )
+            },
             0
         );
-        let client = sociacl_client_open(
-            buf.as_ptr(),
-            written,
-            sk.as_ptr(),
-            sk.len(),
-            reason.as_mut_ptr(),
-            reason.len(),
-        );
+        let client = unsafe {
+            sociacl_client_open(
+                buf.as_ptr(),
+                written,
+                sk.as_ptr(),
+                sk.len(),
+                reason.as_mut_ptr(),
+                reason.len(),
+            )
+        };
         assert!(!client.is_null());
         assert_eq!(
             sociacl_client_discover(client, c("doc").as_ptr(), reason.as_mut_ptr(), reason.len()),
@@ -2220,8 +2317,8 @@ mod tests {
             sociacl_client_elect(client, c("doc").as_ptr(), reason.as_mut_ptr(), reason.len()),
             -1
         );
-        sociacl_client_free(client);
-        sociacl_plane_free(plane);
+        unsafe { sociacl_client_free(client) };
+        unsafe { sociacl_plane_free(plane) };
     }
 
     #[test]
@@ -2236,67 +2333,78 @@ mod tests {
         );
         let mut pk = [0u8; 32];
         let mut sk = [0u8; 32];
-        assert_eq!(sociacl_issuer_keygen(pk.as_mut_ptr(), sk.as_mut_ptr()), 0);
         assert_eq!(
-            sociacl_enroll(
-                plane,
-                c("alice").as_ptr(),
-                c("principal").as_ptr(),
-                pk.as_ptr(),
-                pk.len()
-            ),
+            unsafe { sociacl_issuer_keygen(pk.as_mut_ptr(), sk.as_mut_ptr()) },
             0
         );
         assert_eq!(
-            sociacl_enroll(
-                plane,
-                c("station-hall").as_ptr(),
-                c("station").as_ptr(),
-                pk.as_ptr(),
-                pk.len()
-            ),
+            unsafe {
+                sociacl_enroll(
+                    plane,
+                    c("alice").as_ptr(),
+                    c("principal").as_ptr(),
+                    pk.as_ptr(),
+                    pk.len(),
+                )
+            },
+            0
+        );
+        assert_eq!(
+            unsafe {
+                sociacl_enroll(
+                    plane,
+                    c("station-hall").as_ptr(),
+                    c("station").as_ptr(),
+                    pk.as_ptr(),
+                    pk.len(),
+                )
+            },
             0
         );
 
         let mut reason = [0i8; 128];
         let mut written = 0usize;
         assert_eq!(
-            sociacl_social_light_encode(
-                plane,
-                c("convention-badge").as_ptr(),
-                sk.as_ptr(),
-                sk.len(),
-                c("alice").as_ptr(),
-                c("bob").as_ptr(),
-                c("identity-live").as_ptr(),
-                c("doc").as_ptr(),
-                c("booth-12").as_ptr(),
-                ptr::null_mut(),
-                0,
-                &mut written,
-                reason.as_mut_ptr(),
-                reason.len(),
-            ),
+            unsafe {
+                sociacl_social_light_encode(
+                    plane,
+                    c("convention-badge").as_ptr(),
+                    sk.as_ptr(),
+                    sk.len(),
+                    c("alice").as_ptr(),
+                    c("bob").as_ptr(),
+                    c("identity-live").as_ptr(),
+                    c("doc").as_ptr(),
+                    c("booth-12").as_ptr(),
+                    ptr::null_mut(),
+                    0,
+                    &mut written,
+                    reason.as_mut_ptr(),
+                    reason.len(),
+                )
+            },
             0
         );
         let mut frame = vec![0u8; written];
         assert_eq!(
-            sociacl_social_light_encode(
-                plane,
-                c("convention-badge").as_ptr(),
-                sk.as_ptr(),
-                sk.len(),
-                c("alice").as_ptr(),
-                c("bob").as_ptr(),
-                c("identity-live").as_ptr(),
-                c("doc").as_ptr(),
-                c("booth-12").as_ptr(),
-                frame.as_mut_ptr(),
-                frame.len(),
-                &mut written,
-                reason.as_mut_ptr(),
-                reason.len(),
-            ),
+            unsafe {
+                sociacl_social_light_encode(
+                    plane,
+                    c("convention-badge").as_ptr(),
+                    sk.as_ptr(),
+                    sk.len(),
+                    c("alice").as_ptr(),
+                    c("bob").as_ptr(),
+                    c("identity-live").as_ptr(),
+                    c("doc").as_ptr(),
+                    c("booth-12").as_ptr(),
+                    frame.as_mut_ptr(),
+                    frame.len(),
+                    &mut written,
+                    reason.as_mut_ptr(),
+                    reason.len(),
+                )
+            },
             0
         );
         assert_eq!(&frame[..4], b"SLHP");
@@ -2338,42 +2446,46 @@ mod tests {
 
         let mut station_len = 0usize;
         assert_eq!(
-            sociacl_social_light_encode(
-                plane,
-                c("enrolled-station").as_ptr(),
-                sk.as_ptr(),
-                sk.len(),
-                c("station-hall").as_ptr(),
-                c("alice").as_ptr(),
-                c("station-liveness").as_ptr(),
-                c("doc").as_ptr(),
-                ptr::null(),
-                ptr::null_mut(),
-                0,
-                &mut station_len,
-                reason.as_mut_ptr(),
-                reason.len(),
-            ),
+            unsafe {
+                sociacl_social_light_encode(
+                    plane,
+                    c("enrolled-station").as_ptr(),
+                    sk.as_ptr(),
+                    sk.len(),
+                    c("station-hall").as_ptr(),
+                    c("alice").as_ptr(),
+                    c("station-liveness").as_ptr(),
+                    c("doc").as_ptr(),
+                    ptr::null(),
+                    ptr::null_mut(),
+                    0,
+                    &mut station_len,
+                    reason.as_mut_ptr(),
+                    reason.len(),
+                )
+            },
             0
         );
         let mut station = vec![0u8; station_len];
         assert_eq!(
-            sociacl_social_light_encode(
-                plane,
-                c("enrolled-station").as_ptr(),
-                sk.as_ptr(),
-                sk.len(),
-                c("station-hall").as_ptr(),
-                c("alice").as_ptr(),
-                c("station-liveness").as_ptr(),
-                c("doc").as_ptr(),
-                ptr::null(),
-                station.as_mut_ptr(),
-                station.len(),
-                &mut station_len,
-                reason.as_mut_ptr(),
-                reason.len(),
-            ),
+            unsafe {
+                sociacl_social_light_encode(
+                    plane,
+                    c("enrolled-station").as_ptr(),
+                    sk.as_ptr(),
+                    sk.len(),
+                    c("station-hall").as_ptr(),
+                    c("alice").as_ptr(),
+                    c("station-liveness").as_ptr(),
+                    c("doc").as_ptr(),
+                    ptr::null(),
+                    station.as_mut_ptr(),
+                    station.len(),
+                    &mut station_len,
+                    reason.as_mut_ptr(),
+                    reason.len(),
+                )
+            },
             0
         );
         assert_eq!(
@@ -2402,42 +2514,46 @@ mod tests {
         );
         let mut check_len = 0usize;
         assert_eq!(
-            sociacl_social_light_encode(
-                plane,
-                c("enrolled-station").as_ptr(),
-                sk.as_ptr(),
-                sk.len(),
-                c("station-hall").as_ptr(),
-                c("alice").as_ptr(),
-                c("identity-live").as_ptr(),
-                c("doc").as_ptr(),
-                ptr::null(),
-                ptr::null_mut(),
-                0,
-                &mut check_len,
-                reason.as_mut_ptr(),
-                reason.len(),
-            ),
+            unsafe {
+                sociacl_social_light_encode(
+                    plane,
+                    c("enrolled-station").as_ptr(),
+                    sk.as_ptr(),
+                    sk.len(),
+                    c("station-hall").as_ptr(),
+                    c("alice").as_ptr(),
+                    c("identity-live").as_ptr(),
+                    c("doc").as_ptr(),
+                    ptr::null(),
+                    ptr::null_mut(),
+                    0,
+                    &mut check_len,
+                    reason.as_mut_ptr(),
+                    reason.len(),
+                )
+            },
             0
         );
         let mut check_frame = vec![0u8; check_len];
         assert_eq!(
-            sociacl_social_light_encode(
-                plane,
-                c("enrolled-station").as_ptr(),
-                sk.as_ptr(),
-                sk.len(),
-                c("station-hall").as_ptr(),
-                c("alice").as_ptr(),
-                c("identity-live").as_ptr(),
-                c("doc").as_ptr(),
-                ptr::null(),
-                check_frame.as_mut_ptr(),
-                check_frame.len(),
-                &mut check_len,
-                reason.as_mut_ptr(),
-                reason.len(),
-            ),
+            unsafe {
+                sociacl_social_light_encode(
+                    plane,
+                    c("enrolled-station").as_ptr(),
+                    sk.as_ptr(),
+                    sk.len(),
+                    c("station-hall").as_ptr(),
+                    c("alice").as_ptr(),
+                    c("identity-live").as_ptr(),
+                    c("doc").as_ptr(),
+                    ptr::null(),
+                    check_frame.as_mut_ptr(),
+                    check_frame.len(),
+                    &mut check_len,
+                    reason.as_mut_ptr(),
+                    reason.len(),
+                )
+            },
             0
         );
         assert_eq!(
@@ -2455,25 +2571,27 @@ mod tests {
             1
         );
         assert_eq!(
-            sociacl_social_light_encode(
-                plane,
-                c("lightiff").as_ptr(),
-                sk.as_ptr(),
-                sk.len(),
-                c("alice").as_ptr(),
-                c("bob").as_ptr(),
-                c("identity-live").as_ptr(),
-                c("doc").as_ptr(),
-                ptr::null(),
-                ptr::null_mut(),
-                0,
-                &mut written,
-                reason.as_mut_ptr(),
-                reason.len(),
-            ),
+            unsafe {
+                sociacl_social_light_encode(
+                    plane,
+                    c("lightiff").as_ptr(),
+                    sk.as_ptr(),
+                    sk.len(),
+                    c("alice").as_ptr(),
+                    c("bob").as_ptr(),
+                    c("identity-live").as_ptr(),
+                    c("doc").as_ptr(),
+                    ptr::null(),
+                    ptr::null_mut(),
+                    0,
+                    &mut written,
+                    reason.as_mut_ptr(),
+                    reason.len(),
+                )
+            },
             -1
         );
-        sociacl_plane_free(plane);
+        unsafe { sociacl_plane_free(plane) };
     }
 
     #[test]
@@ -2614,15 +2732,17 @@ mod tests {
             0
         );
         assert_eq!(
-            sociacl_check(
-                plane,
-                c("read").as_ptr(),
-                c("panopticon").as_ptr(),
-                c("bob").as_ptr(),
-                c("same-network").as_ptr(),
-                reason.as_mut_ptr(),
-                reason.len()
-            ),
+            unsafe {
+                sociacl_check(
+                    plane,
+                    c("read").as_ptr(),
+                    c("panopticon").as_ptr(),
+                    c("bob").as_ptr(),
+                    c("same-network").as_ptr(),
+                    reason.as_mut_ptr(),
+                    reason.len(),
+                )
+            },
             1
         );
         assert_eq!(
@@ -2688,7 +2808,7 @@ mod tests {
             sociacl_destroy(plane, c("doc").as_ptr(), reason.as_mut_ptr(), reason.len()),
             1
         );
-        sociacl_plane_free(plane);
+        unsafe { sociacl_plane_free(plane) };
     }
 
     #[test]
@@ -2731,15 +2851,17 @@ mod tests {
             0
         );
         assert_eq!(
-            sociacl_check(
-                plane,
-                c("read").as_ptr(),
-                c("doc").as_ptr(),
-                c("bob").as_ptr(),
-                c("same-group").as_ptr(),
-                reason.as_mut_ptr(),
-                reason.len()
-            ),
+            unsafe {
+                sociacl_check(
+                    plane,
+                    c("read").as_ptr(),
+                    c("doc").as_ptr(),
+                    c("bob").as_ptr(),
+                    c("same-group").as_ptr(),
+                    reason.as_mut_ptr(),
+                    reason.len(),
+                )
+            },
             0
         );
         assert_eq!(
@@ -2753,31 +2875,35 @@ mod tests {
             0
         );
         assert_eq!(
-            sociacl_check(
-                plane,
-                c("read").as_ptr(),
-                c("doc").as_ptr(),
-                c("bob").as_ptr(),
-                c("same-group").as_ptr(),
-                reason.as_mut_ptr(),
-                reason.len()
-            ),
+            unsafe {
+                sociacl_check(
+                    plane,
+                    c("read").as_ptr(),
+                    c("doc").as_ptr(),
+                    c("bob").as_ptr(),
+                    c("same-group").as_ptr(),
+                    reason.as_mut_ptr(),
+                    reason.len(),
+                )
+            },
             0,
             "joint is not enough; privilege-up delay must elapse"
         );
         let mut now = 0u64;
-        assert_eq!(sociacl_now(plane, &mut now), 0);
+        assert_eq!(unsafe { sociacl_now(plane, &mut now) }, 0);
         assert_eq!(sociacl_set_now(plane, now + 1), 0);
         assert_eq!(
-            sociacl_check(
-                plane,
-                c("read").as_ptr(),
-                c("doc").as_ptr(),
-                c("bob").as_ptr(),
-                c("same-group").as_ptr(),
-                reason.as_mut_ptr(),
-                reason.len()
-            ),
+            unsafe {
+                sociacl_check(
+                    plane,
+                    c("read").as_ptr(),
+                    c("doc").as_ptr(),
+                    c("bob").as_ptr(),
+                    c("same-group").as_ptr(),
+                    reason.as_mut_ptr(),
+                    reason.len(),
+                )
+            },
             1
         );
         assert_eq!(
@@ -2791,19 +2917,21 @@ mod tests {
             0
         );
         assert_eq!(
-            sociacl_check(
-                plane,
-                c("read").as_ptr(),
-                c("doc").as_ptr(),
-                c("bob").as_ptr(),
-                c("same-group").as_ptr(),
-                reason.as_mut_ptr(),
-                reason.len()
-            ),
+            unsafe {
+                sociacl_check(
+                    plane,
+                    c("read").as_ptr(),
+                    c("doc").as_ptr(),
+                    c("bob").as_ptr(),
+                    c("same-group").as_ptr(),
+                    reason.as_mut_ptr(),
+                    reason.len(),
+                )
+            },
             0,
             "privilege-down is immediate"
         );
-        sociacl_plane_free(plane);
+        unsafe { sociacl_plane_free(plane) };
     }
 
     #[test]
@@ -2845,15 +2973,17 @@ mod tests {
         );
         let mut reason = [0i8; 128];
         assert_eq!(
-            sociacl_check(
-                plane,
-                c("read").as_ptr(),
-                c("album").as_ptr(),
-                c("bob").as_ptr(),
-                c("named-circle").as_ptr(),
-                reason.as_mut_ptr(),
-                reason.len()
-            ),
+            unsafe {
+                sociacl_check(
+                    plane,
+                    c("read").as_ptr(),
+                    c("album").as_ptr(),
+                    c("bob").as_ptr(),
+                    c("named-circle").as_ptr(),
+                    reason.as_mut_ptr(),
+                    reason.len(),
+                )
+            },
             1
         );
         assert_eq!(text(&reason), "named-circle");
@@ -2881,18 +3011,20 @@ mod tests {
             0
         );
         assert_eq!(
-            sociacl_check(
-                plane,
-                c("read").as_ptr(),
-                c("vault").as_ptr(),
-                c("bob").as_ptr(),
-                c("trustee").as_ptr(),
-                reason.as_mut_ptr(),
-                reason.len()
-            ),
+            unsafe {
+                sociacl_check(
+                    plane,
+                    c("read").as_ptr(),
+                    c("vault").as_ptr(),
+                    c("bob").as_ptr(),
+                    c("trustee").as_ptr(),
+                    reason.as_mut_ptr(),
+                    reason.len(),
+                )
+            },
             1
         );
-        sociacl_plane_free(plane);
+        unsafe { sociacl_plane_free(plane) };
     }
 
     #[test]
@@ -2930,18 +3062,20 @@ mod tests {
         );
         let mut reason = [0i8; 128];
         assert_eq!(
-            sociacl_check(
-                plane,
-                c("read").as_ptr(),
-                c("mesh").as_ptr(),
-                c("bob").as_ptr(),
-                c("same-network").as_ptr(),
-                reason.as_mut_ptr(),
-                reason.len()
-            ),
+            unsafe {
+                sociacl_check(
+                    plane,
+                    c("read").as_ptr(),
+                    c("mesh").as_ptr(),
+                    c("bob").as_ptr(),
+                    c("same-network").as_ptr(),
+                    reason.as_mut_ptr(),
+                    reason.len(),
+                )
+            },
             0
         );
-        sociacl_plane_free(plane);
+        unsafe { sociacl_plane_free(plane) };
     }
 
     #[test]
@@ -2994,14 +3128,14 @@ mod tests {
         );
         assert_eq!(text(&reason), "canceled");
         let mut now = 0u64;
-        assert_eq!(sociacl_now(plane, &mut now), 0);
+        assert_eq!(unsafe { sociacl_now(plane, &mut now) }, 0);
         assert_eq!(sociacl_set_now(plane, now + 10), 0);
         assert_eq!(
             sociacl_commit_elect(plane, c("doc").as_ptr(), reason.as_mut_ptr(), reason.len()),
             -1,
             "canceled will cannot install"
         );
-        sociacl_plane_free(plane);
+        unsafe { sociacl_plane_free(plane) };
 
         let plane = sociacl_plane_new();
         assert_eq!(sociacl_add_person(plane, c("alice").as_ptr()), 0);
@@ -3023,7 +3157,7 @@ mod tests {
             sociacl_elect(plane, c("doc").as_ptr(), reason.as_mut_ptr(), reason.len()),
             0
         );
-        assert_eq!(sociacl_now(plane, &mut now), 0);
+        assert_eq!(unsafe { sociacl_now(plane, &mut now) }, 0);
         assert_eq!(sociacl_set_now(plane, now + 10), 0);
         assert_eq!(
             sociacl_commit_elect(plane, c("doc").as_ptr(), reason.as_mut_ptr(), reason.len()),
@@ -3031,18 +3165,20 @@ mod tests {
         );
         assert_eq!(text(&reason), "installed bob");
         assert_eq!(
-            sociacl_check(
-                plane,
-                c("read").as_ptr(),
-                c("doc").as_ptr(),
-                c("bob").as_ptr(),
-                c("owner").as_ptr(),
-                reason.as_mut_ptr(),
-                reason.len()
-            ),
+            unsafe {
+                sociacl_check(
+                    plane,
+                    c("read").as_ptr(),
+                    c("doc").as_ptr(),
+                    c("bob").as_ptr(),
+                    c("owner").as_ptr(),
+                    reason.as_mut_ptr(),
+                    reason.len(),
+                )
+            },
             1
         );
-        sociacl_plane_free(plane);
+        unsafe { sociacl_plane_free(plane) };
     }
 }
 
@@ -3050,4 +3186,7 @@ mod private_deletion;
 pub use private_deletion::sociacl_verify_private_deletion;
 
 mod group_epoch;
-pub use group_epoch::{sociacl_verify_group_epoch_manifest, sociacl_match_settled_group_epoch, sociacl_verify_group_epoch_history};
+pub use group_epoch::{
+    sociacl_match_settled_group_epoch, sociacl_verify_group_epoch_history,
+    sociacl_verify_group_epoch_manifest,
+};

@@ -1,4 +1,5 @@
 // Regenerate only as a reviewed grammar/signing-domain change. Keys are public test fixtures.
+import { compareStrings } from '../src/compare-strings.js';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { p256 } from '@noble/curves/nist.js';
 import { secp256k1 } from '@noble/curves/secp256k1.js';
@@ -104,7 +105,9 @@ accept('oidc','tenant-scoped',cred,cred,{pathKey:ids.formatOidcKey(cred)});
 accept('oidc','other-tenant',{...cred,tenant:'11234567-89ab-cdef-0123-456789abcdef'}, {...cred,tenant:'11234567-89ab-cdef-0123-456789abcdef'}, {pathKey:ids.formatOidcKey({...cred,tenant:val(ids.parseTenantId('11234567-89ab-cdef-0123-456789abcdef'))})});
 reject('oidc','missing-tenant',{iss:cred.iss,sub:cred.sub},'not-string');
 reject('oidc','subject-unicode',{...cred,sub:'é'},'bad-alphabet');
-reject('oidc','issuer-http',{...cred,iss:'http://s3r.ch'},'bad-alphabet');
+const cleartextIssuer = new URL(cred.iss);
+cleartextIssuer.protocol = 'http:';
+reject('oidc','issuer-http',{...cred,iss:cleartextIssuer.href},'bad-alphabet');
 reject('oidc','extra-field',{...cred,alias:'wrong'},'bad-record');
 reject('object','native',unboundObject,'bad-alphabet');
 accept('object','claim', 'ens:alice.eth', val(ids.deriveClaimId('ens:alice.eth')), { operation:'claim', pathKey:val(ids.deriveClaimId('ens:alice.eth')) });
@@ -208,7 +211,7 @@ for (const [name, start, end] of [
   ['negative-start',-1,at+100], ['fractional-end',at-100,at+0.5],
   ['string-start',String(at),at+100], ['boolean-end',at-100,true],
   ['object-start',{},at+100], ['array-end',at-100,[]],
-  ['unsafe-start',9007199254740992,9007199254740993],
+  ['unsafe-start',2 ** 53, 2 ** 53 + 2],
   ['unsafe-end',at-100,9007199254740992],
   ['before-start',at+1,at+100], ['at-end',at-100,at],
   ['after-end',at-100,at-1],
@@ -380,10 +383,10 @@ bad('oidc-missing-enrolled-link',[rotOidc],'missing-history','resolve',{links:[[
 const revokedOidc={...rev,linkId:oid};revokedOidc.keySig=keySig(revokedOidc);revokedOidc.attest=stampRevoke(revokedOidc);
 bad('oidc-revoked-enrolled-link',[rotOidc],'rotation-conflict','resolve',{...oidcOnly,revocations:[revokedOidc],diagnosticReasons:['rotation-conflict']});
 accept('records','oidc-recovery-after-wallet-revoke',[rotOidc],p2,{operation:'resolve',revocations:[rev]});
-const retainRevoked=rotation('oidc-fresh-login',p2,2,1,p,at+30,[wid,oid].sort());
+const retainRevoked=rotation('oidc-fresh-login',p2,2,1,p,at+30,[wid,oid].sort(compareStrings));
 bad('rotation-cannot-retain-revoked-wallet',[retainRevoked],'rotation-conflict','resolve',{revocations:[rev],diagnosticReasons:['rotation-conflict']});
 bad('direct-rotation-cannot-retain-revoked-wallet',retainRevoked,'rotation-conflict','rotate',{revocations:[rev]});
-const retainRevokedOidc=rotation('wallet',p2,2,1,p,at+30,[wid,oid].sort());
+const retainRevokedOidc=rotation('wallet',p2,2,1,p,at+30,[wid,oid].sort(compareStrings));
 bad('rotation-cannot-retain-revoked-oidc',[retainRevokedOidc],'rotation-conflict','resolve',{revocations:[revokedOidc],diagnosticReasons:['rotation-conflict']});
 bad('oidc-unretained-after-wallet-recovery',[rot,rotation('oidc-fresh-login',p3,3,2,p2,at+40)],'missing-history','resolve',{diagnosticReasons:['missing-history']});
 bad('oidc-attestation-wrong-link',{...rotOidc,attest:jws({typ:'sociacl-rotate-attest-v2',principal:p,nextKey:p2,seq:1,iat:at+30,exp:at+630,auth:'oidc-fresh-login',linkId:wid,retainedLinks:rotOidc.retainedLinks})},'bad-attestation','rotate',oidcOnly);
@@ -502,8 +505,8 @@ bad('direct-rotation-proof-missing',noSiwe,'missing-history','rotate');
 for(const [name,revs,expected] of [
   ['wallet',[offlineRev],[oid]],['oidc',[offline(revokedOidc)],[wid]],
   ['both',[offlineRev,offline(revokedOidc)],[]],
-  ['forged',[{...offlineRev,keySig:zero}],[wid,oid].sort()],
-]) accept('records','retention-excludes-present-revoked-'+name,[wid,oid].sort(),expected,{operation:'prepare-retained-links-now',revocations:revs});
+  ['forged',[{...offlineRev,keySig:zero}],[wid,oid].sort(compareStrings)],
+]) accept('records','retention-excludes-present-revoked-'+name,[wid,oid].sort(compareStrings),expected,{operation:'prepare-retained-links-now',revocations:revs});
 accept('records','retention-ignores-retired-key-offline-revoke',[wid],[wid],{operation:'prepare-retained-links-now',histories:[[p,[rot]]],revocations:[offlineRev]});
 bad('retention-cannot-use-missing-history',[wid],'missing-history','prepare-retained-links-now',{missingHistory:true});
 accept('records','retention-dedupes-ids',[wid,wid],[wid],{operation:'prepare-retained-links-now'});

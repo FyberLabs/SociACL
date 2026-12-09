@@ -1183,7 +1183,7 @@ test("create then restore keeps lanes and a missing history is refused", () => {
     )),
     vector.errors.keyringRejected,
   );
-  for (const seq of [NaN, -1, 0.5, Infinity, Number.MAX_VALUE, vector.unsafeContentEpoch]) {
+  for (const seq of [Number.NaN, -1, 0.5, Infinity, Number.MAX_VALUE, vector.unsafeContentEpoch]) {
     assert.equal(
       message(() => AccountKeyring.import(
         account.principal,

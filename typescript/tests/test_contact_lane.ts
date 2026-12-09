@@ -1,3 +1,4 @@
+import { compareStrings } from '../ids/src/compare-strings.js';
 import { pollFirstContact } from '../contract/first-contact-poll.ts';
 import { signFirstContactDescriptor, verifyFirstContactDescriptor } from '../contract/first-contact-descriptor.ts';
 import { createRequire } from 'node:module';
@@ -612,7 +613,7 @@ test("grant open, the wrong party, tamper, a stale grant, and a re-grant", () =>
 });
 
 test("builders and the deterministic seal are not production exports", () => {
-  assert.deepEqual(Object.keys(contactLane).sort(), [
+  assert.deepEqual(Object.keys(contactLane).sort(compareStrings), [
     "deriveContactLane",
     "firstContactRequestBytes",
     "laneLookupKey",
