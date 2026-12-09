@@ -1,6 +1,6 @@
 import { advanceWitnessPolicy, verifyWitnessPolicyEnvelope } from './witness-policy.js';
 import { advanceWitnessCheckpoint, verifyWitnessCheckpoint } from './witness-checkpoint.js';
-import { parsePrincipalId } from './ids.js';
+import { isWitnessKey } from './witness-key.js';
 import { integer, utf8, b64 } from './util.js';
 
 const STORE = 'witness-policy', KEY = 'installed';
@@ -21,8 +21,8 @@ export async function openWitnessCheckpointStore(options) {
   const monotonic = options.monotonic ?? (() => performance.now());
   const rng = options.crypto ?? globalThis.crypto;
   const factory = options.indexedDB ?? globalThis.indexedDB;
-  if (typeof name !== 'string' || !name || !parsePrincipalId(managementRoot).ok ||
-      !parsePrincipalId(root).ok || managementRoot === root || !integer(rootEpoch) || rootEpoch < 1 ||
+  if (typeof name !== 'string' || !name || !isWitnessKey(managementRoot) ||
+      !isWitnessKey(root) || managementRoot === root || !integer(rootEpoch) || rootEpoch < 1 ||
       !integer(minimumRevision) || minimumRevision < 1 || typeof now !== 'function' || typeof monotonic !== 'function' ||
       [audience,client].some(x => typeof x !== 'string' || !x || x.length > 1024 || utf8.encode(x).length > 1024) ||
       !rng || typeof rng.getRandomValues !== 'function' || !factory) throw Error('Invalid checkpoint store configuration');

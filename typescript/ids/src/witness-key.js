@@ -10,3 +10,8 @@ export function witnessPoint(value) {
   p384.Point.fromBytes(point).assertValidity();
   return point;
 }
+
+/** @param {unknown} value */
+export function isWitnessKey(value) {
+  try { witnessPoint(value); return true; } catch { return false; }
+}

@@ -1,5 +1,5 @@
 import { test } from 'node:test';
-import { p256, p384 } from '@noble/curves/nist.js';
+import { p384 } from '@noble/curves/nist.js';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as ids from '../src/index.js';
