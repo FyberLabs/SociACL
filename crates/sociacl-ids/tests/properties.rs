@@ -46,7 +46,8 @@ proptest! {
         let mut wbytes=wallet;wbytes[0]^=1;
         let w2=parse_wallet_input(&format!("0x{}",hex(&wbytes))).unwrap();
         let n2=parse_network_id(&net.as_ref().replace("https://node","https://other")).unwrap();
-        let s2=parse_source_key(&source.as_ref().replace("/chat","/forum")).unwrap();
+        let base = source.as_ref().strip_suffix("/chat").unwrap();
+        let s2 = parse_source_key(&format!("{base}/forum")).unwrap();
         let c2=parse_oidc_credential(&serde_json::json!({"iss":cred.issuer(),"tenant":cred.tenant(),"sub":format!("{}x",cred.subject())})).unwrap();
         let mut flipped=object; flipped[0]^=0xff;
         let o2=mint_object_id_with("chat",&p,|out|{*out=flipped;Ok(())}).unwrap();
