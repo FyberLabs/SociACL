@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { generateKeyPairSync, verify } from 'node:crypto';
 import test from 'node:test';
-import { forumPrincipalFromKey, forumPrincipalKey, isForumSigningKey, isForumSignature, readForumSignature, signForumRecord } from '../src/forum-signatures.js';
+import { forumPrincipalFromKey, forumPrincipalKey, isForumSigningKey, isForumSignature, readForumSignature, signForumBytes, verifyForumBytes, signForumRecord } from '../src/forum-signatures.js';
 import { lp } from '../src/util.js';
 
 function signer(curve) {
@@ -34,4 +34,19 @@ test('P-256 and legacy SEA envelopes are refused', () => {
   assert.equal(signForumRecord('challenge',{...pair,pub:old.pub}),null);
   assert.equal(readForumSignature(signForumRecord('challenge',pair),old.pub),null);
   assert.equal(readForumSignature('SEA{"m":"challenge","s":"legacy"}',pair.pub),null);
+});
+
+test('detached transcripts require the matching P-384 signer and SHA-384', () => {
+  const {publicKey, pair} = signer('secp384r1');
+  const legacy = signer('prime256v1').pair;
+  const transcript = lp(['squad-artifact', 'example']);
+  const signature = signForumBytes(transcript, pair);
+  assert.ok(signature);
+  assert.ok(verifyForumBytes(pair.pub, signature, transcript));
+  assert.ok(verify('sha384', transcript, {key:publicKey, dsaEncoding:'ieee-p1363'}, Buffer.from(signature,'base64url')));
+  assert.equal(signForumBytes(transcript, legacy), null);
+  assert.equal(signForumBytes(transcript, {...pair, pub: signer('secp384r1').pair.pub}), null);
+  assert.equal(verifyForumBytes(legacy.pub, signature, transcript), false);
+  assert.equal(verifyForumBytes(pair.pub, signature, lp(['different', 'example'])), false);
+  assert.equal(verifyForumBytes(pair.pub, 'A'.repeat(86), transcript), false);
 });

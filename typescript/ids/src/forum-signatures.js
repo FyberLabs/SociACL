@@ -40,18 +40,36 @@ export function isForumSignature(value) {
     && value.length <= PREFIX.length + 129 + MAX_PAYLOAD && value[PREFIX.length + 128] === '.';
 }
 
-/** @param {unknown} record @param {{pub:string,priv:string}} pair @returns {string|null} */
-export function signForumRecord(record, pair) {
+/** Detached ES384 over the caller's domain-separated transcript.
+ * @param {Uint8Array} bytes @param {{pub:string,priv:string}} pair @returns {string|null} */
+export function signForumBytes(bytes, pair) {
+  if (!(bytes instanceof Uint8Array) || typeof pair?.priv !== 'string' || pair.priv.length !== 64) return null;
+  let secret;
   try {
-    if (typeof pair.priv !== 'string' || pair.priv.length !== 64) return null;
-    const secret = unb64(pair.priv);
+    secret = unb64(pair.priv);
     const pub = p384.getPublicKey(secret, false);
     const signer = b64(pub.subarray(1,49)) + '.' + b64(pub.subarray(49));
     if (pair.pub !== signer) return null;
+    return b64(p384.sign(bytes, secret, {prehash:true, lowS:true, format:'compact'}));
+  } catch { return null; }
+  finally { secret?.fill(0); }
+}
+
+/** @param {unknown} signer @param {unknown} signature @param {Uint8Array} bytes */
+export function verifyForumBytes(signer, signature, bytes) {
+  if (!(bytes instanceof Uint8Array) || typeof signature !== 'string' || signature.length !== 128) return false;
+  try {
+    return p384.verify(unb64(signature), bytes, point(signer), {prehash:true, lowS:true, format:'compact'});
+  } catch { return false; }
+}
+
+/** @param {unknown} record @param {{pub:string,priv:string}} pair @returns {string|null} */
+export function signForumRecord(record, pair) {
+  try {
     const payload = JSON.stringify(record);
     if (!payload || payload.length > MAX_PAYLOAD || uniqueJson(payload) === null) return null;
-    const signature = p384.sign(lp([DOMAIN, signer, payload]), secret, {prehash:true, lowS:true, format:'compact'});
-    return PREFIX + b64(signature) + '.' + payload;
+    const signature = signForumBytes(lp([DOMAIN, pair.pub, payload]), pair);
+    return signature && PREFIX + signature + '.' + payload;
   } catch { return null; }
 }
 
@@ -60,10 +78,9 @@ export function signForumRecord(record, pair) {
 export function readForumSignature(envelope, signer) {
   if (!isForumSignature(envelope)) return null;
   try {
-    const signature = unb64(envelope.slice(PREFIX.length, PREFIX.length + 128));
+    const signature = envelope.slice(PREFIX.length, PREFIX.length + 128);
     const payload = envelope.slice(PREFIX.length + 129);
-    if (!p384.verify(signature, lp([DOMAIN, signer, payload]), point(signer),
-      {prehash:true, lowS:true, format:'compact'})) return null;
+    if (!verifyForumBytes(signer, signature, lp([DOMAIN, signer, payload]))) return null;
     return uniqueJson(payload);
   } catch { return null; }
 }
