@@ -21,3 +21,5 @@ export {
   parseOwnerDeviceRecord, resolveOwnerDevices, OWNER_DEVICE_CHECKPOINT_DOMAIN,
   ownerDeviceCheckpointBytes, parseOwnerDeviceCheckpoint,
 } from './owner-device.js';
+
+export { networkRecordBytes, resolveNetworkHistory } from './network-history.js';

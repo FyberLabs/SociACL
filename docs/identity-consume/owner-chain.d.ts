@@ -22,3 +22,5 @@ export {
 export type { DeviceKeyKind, UnsignedOwnerDeviceRecord, OwnerDeviceRecord,
   OwnerDeviceFloor, OwnerDeviceContext, ResolvedOwnerDevices,
   UnsignedOwnerDeviceCheckpoint, OwnerDeviceCheckpoint } from './owner-device.js';
+
+export { networkRecordBytes, resolveNetworkHistory } from './network-history.js';

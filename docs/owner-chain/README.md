@@ -198,3 +198,26 @@ recoveries and callers that do not use device rows remain unchanged.
 The TypeScript APIs are available at `sociacl-ids/owner-chain` and the Rust
 APIs are exported by `sociacl-ids`. Both use the same
 [public wire fixtures](../../vectors/owner-device.json).
+
+## Network genesis and recovery
+
+For a network identified by its stable network ID, use `networkRecordBytes` or
+`network_record_bytes` to sign an unsigned record. Verify the complete journal
+with `resolveNetworkHistory(genesis, entries, context)` or the Rust
+`resolve_network_history` and `NetworkContext`. Decode raw input with
+`parseJsonInput` or `parse_json_input` to reject duplicate JSON members.
+The context supplies the expected network principal, independently trusted
+founder public key, current UTC time in seconds, and optional durable head anchor.
+
+Each entry contains its signed record and the authoritative public admission
+time in `recordedAt`. For a cancel the admitting service checks the signed
+subject against the authenticated current network admin and supplies the
+authorized `adminSigner`. Store those admission facts in the replicated
+journal. Discard caller-supplied admission facts. Always read authoritative
+current history before acting on a recovery or accepting a cancel.
+
+Root rotation requires the current and next keys. A break-glass proposal can
+replace the root and policy at the end of the 72-hour public interval. A
+surviving admin can cancel up to, and excluding, that deadline. The same wait
+applies to a policy-only amendment. Format-only policies confer no recovery
+authority. [Shared public vectors](../../vectors/network-history.json)

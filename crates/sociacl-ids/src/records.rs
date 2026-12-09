@@ -251,7 +251,7 @@ pub(crate) fn number(v: &Value) -> Result<u64, Reason> {
     }
 }
 
-fn deserialize_integer<'de, D: serde::Deserializer<'de>>(d: D) -> Result<u64, D::Error> {
+pub(crate) fn deserialize_integer<'de, D: serde::Deserializer<'de>>(d: D) -> Result<u64, D::Error> {
     number(&Value::deserialize(d)?).map_err(serde::de::Error::custom)
 }
 
