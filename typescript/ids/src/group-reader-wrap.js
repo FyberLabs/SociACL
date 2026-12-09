@@ -1,6 +1,7 @@
 /** Browser counterpart of sociacl-encdisc's group-key member wrap.
  * Encryption never grants access. Callers supply a current authorized named set
  * and verify Check plus fresh epoch status before using an opened key. */
+import { compareStrings } from './compare-strings.js';
 import { p256 } from '@noble/curves/nist.js';
 import { sha256 } from '@noble/hashes/sha2.js';
 import { parsePrincipalId, parseObjectId } from './ids.js';
@@ -14,7 +15,7 @@ const intrinsicByteLength = Object.getOwnPropertyDescriptor(Object.getPrototypeO
 /** @param {unknown} input @returns {GroupWrapContext} */
 function binding(input) {
   const parsed = data(input);
-  if (!parsed.ok || Object.keys(parsed.value).sort().join() !== 'epoch,group,revisionId') throw Error();
+  if (!parsed.ok || Object.keys(parsed.value).sort(compareStrings).join() !== 'epoch,group,revisionId') throw Error();
   const { epoch, group, revisionId } = parsed.value;
   if (typeof epoch !== 'number' || !integer(epoch) || typeof group !== 'string' || !group.startsWith('set_') || !parseObjectId(group).ok ||
       typeof revisionId !== 'string' || !/^[a-f0-9]{64}$/.test(revisionId)) throw Error();
@@ -67,7 +68,7 @@ export async function wrapGroupKeyToMembers(dek, context, readers, named) {
     if (authorized.size !== namedList.length) throw Error();
     const seen = new Set();
     const targets = readerList.map(raw => {
-      const d = data(raw); if (!d.ok || Object.keys(d.value).sort().join() !== 'account,epub,identityPub,pub') throw Error();
+      const d = data(raw); if (!d.ok || Object.keys(d.value).sort(compareStrings).join() !== 'account,epub,identityPub,pub') throw Error();
       const { account, pub, epub, identityPub } = d.value;
       const owner = parsePrincipalId(account), signer = parsePrincipalId(pub);
       if (!owner.ok || !signer.ok || identityPub !== signer.value || !authorized.has(owner.value) || seen.has(owner.value)) throw Error();
@@ -100,7 +101,7 @@ export async function openGroupKeyReaderWrap(input, epriv, epub, expected) {
   /** @type {Uint8Array | undefined} */ let plain;
   try {
     const scope = binding(expected), target = point(epub), d = data(input);
-    if (!d.ok || Object.keys(d.value).sort().join() !== 'epoch,group,revisionId,scope,target,targetId,wrappedKey') throw Error();
+    if (!d.ok || Object.keys(d.value).sort(compareStrings).join() !== 'epoch,group,revisionId,scope,target,targetId,wrappedKey') throw Error();
     const wrap = d.value;
     if (!integer(wrap.epoch) || wrap.scope !== 'group-key' || wrap.target !== 'reader-epub' || wrap.targetId !== target.name ||
         wrap.epoch !== scope.epoch || wrap.group !== scope.group || wrap.revisionId !== scope.revisionId ||

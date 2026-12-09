@@ -56,11 +56,11 @@ test('forum transitions: withdrawals are tombstones and returned rows cannot mut
 test('forum transitions: immutable fields, invalid times, unknown admission and raw Check booleans fail', () => {
   const { graph, need, offer } = setup();
   for (const patch of [{ body: 'changed' }, { severity: 'emergency' }, { subject: offer.helper },
-    { forumId: doc.wrongForumId }, { spec: doc.specId }, { hamState: 1 }, { hamState: NaN },
+    { forumId: doc.wrongForumId }, { spec: doc.specId }, { hamState: 1 }, { hamState: Number.NaN },
     { stated: 0 }, { acceptedOffer: offer.id }]) {
     assert.equal(needStep(graph, need, { ...need, hamState: 2, ...patch }, undefined, offer.helper, 10).ok, false);
   }
-  for (const now of [-1, NaN, Infinity, 1.5]) {
+  for (const now of [-1, Number.NaN, Infinity, 1.5]) {
     assert.equal(offerStep(graph, need, undefined, offer, offer.helper, now).ok, false);
   }
   assert.equal(offerStep({ allowed: true, ownerOf: () => offer.helper }, need, undefined, offer, offer.helper, 10).ok, false);

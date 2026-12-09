@@ -37,7 +37,7 @@ test('fresh browser wraps decrypt with an independent Node crypto implementation
 test('sealed labels, expected epoch, ciphertext and recipient must all agree', async () => {
   for (const patch of [{ epoch: 4 }, { group: context.group.replace(/1$/, '2') }, { revisionId: 'a'.repeat(64) },
     { target: 'group-epoch' }, { scope: 'item-dek' }, { targetId: fixture.signing.pub }, { extra: true },
-    { wrappedKey: '02' + wrap.wrappedKey.slice(2) }, { wrappedKey: wrap.wrappedKey.slice(0, -2) + (parseInt(wrap.wrappedKey.slice(-2),16)^1).toString(16).padStart(2,'0') },
+    { wrappedKey: '02' + wrap.wrappedKey.slice(2) }, { wrappedKey: wrap.wrappedKey.slice(0, -2) + (Number.parseInt(wrap.wrappedKey.slice(-2),16)^1).toString(16).padStart(2,'0') },
     { wrappedKey: wrap.wrappedKey.toUpperCase() }, { wrappedKey: '00'.repeat(8193) }, { wrappedKey: '00' }]) {
     assert.deepEqual(await open({ ...wrap, ...patch }), { ok: false, reason: 'bad-record' });
   }
@@ -52,7 +52,7 @@ test('unnamed, duplicate, mismatched and malformed readers fail without partial 
     assert.deepEqual(await seal(readers), { ok: false, reason: 'bad-record' });
   }
   for (const named of [[], [reader.account, reader.account], ['wallet']]) assert.equal((await seal([reader], named)).ok, false);
-  for (const scope of [{ ...context, epoch: -0 }, { ...context, epoch: NaN }, { ...context, epoch: 2 ** 53 },
+  for (const scope of [{ ...context, epoch: -0 }, { ...context, epoch: Number.NaN }, { ...context, epoch: 2 ** 53 },
     { ...context, group: 'invalid' }, { ...context, revisionId: 'A'.repeat(64) }]) assert.equal((await seal([reader], [reader.account], scope)).ok, false);
   assert.equal((await seal([reader], [reader.account], context, new Uint8Array(31))).ok, false);
 });

@@ -1,5 +1,6 @@
 /** Browser facade over the canonical keyring codec and validators. Import never
  * generates keys, contacts an issuer, grants access or writes browser storage. */
+import { compareStrings } from '../ids/src/compare-strings.js';
 import {prepareKeyringRotationFields} from './keyring-rotation.ts';
 import {mintRotationMaterial} from './rotation-mint.ts';
 import { decodeKeyring, encodeKeyring, type KeyringFields, type KeyringSource } from './keyring-codec.ts';
@@ -24,7 +25,7 @@ function identity(f: KeyringFields): KeyringIdentity {
 }
 function assertExpected(f: KeyringFields, expected: KeyringIdentity): void {
   const parsed = data(expected);
-  if (!parsed.ok || Object.keys(parsed.value).sort().join() !== 'epub,principal,pub,rotationSeq') rejected();
+  if (!parsed.ok || Object.keys(parsed.value).sort(compareStrings).join() !== 'epub,principal,pub,rotationSeq') rejected();
   const value = parsed.value;
   if (value.principal !== f.principal || value.pub !== f.pub || value.epub !== f.epub || value.rotationSeq !== f.rotationSeq) rejected();
 }
@@ -108,13 +109,13 @@ export function admitKeyring(material:KeyringMaterial,expected:KeyringIdentity,c
   let bytes:Uint8Array|undefined;
   try {
     const parsed=data(material);if(!parsed.ok)rejected();const m=parsed.value;
-    if(Object.keys(m).sort().join()!=='contactLaneSecret,contentEpoch,epriv,epub,genesisEpub,laneId,principal,priorContactSecrets,priorLanes,priv,pub,retired,rotationSeq')rejected();
+    if(Object.keys(m).sort(compareStrings).join()!=='contactLaneSecret,contentEpoch,epriv,epub,genesisEpub,laneId,principal,priorContactSecrets,priorLanes,priv,pub,retired,rotationSeq')rejected();
     const f:KeyringFields={principal:boundedString(m.principal),genesisEpub:boundedString(m.genesisEpub),
       pub:boundedString(m.pub),priv:boundedString(m.priv,43),epub:boundedString(m.epub),epriv:boundedString(m.epriv,43),
       laneId:boundedString(m.laneId,64),contactLaneSecret:boundedString(m.contactLaneSecret,64),
       priorLanes:boundedArray(m.priorLanes,v=>boundedString(v,64)),
       priorContactSecrets:boundedArray(m.priorContactSecrets,v=>boundedString(v,64)),
-      retired:boundedArray(m.retired,v=>{const r=data(v);if(!r.ok||Object.keys(r.value).sort().join()!=='epriv,epub')rejected();
+      retired:boundedArray(m.retired,v=>{const r=data(v);if(!r.ok||Object.keys(r.value).sort(compareStrings).join()!=='epriv,epub')rejected();
         return {epub:boundedString(r.value.epub),epriv:boundedString(r.value.epriv,43)};}),
       contentEpoch:m.contentEpoch as number,rotationSeq:m.rotationSeq as number};
     const validated=validateKeyringFields(f);

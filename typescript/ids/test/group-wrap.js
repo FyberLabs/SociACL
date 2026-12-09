@@ -23,12 +23,12 @@ test('group wrap labels, key and independent scope must all match',async()=>{
  const wrap=(await seal()).value;
  for(const patch of [{scope:'group-key'},{target:'reader-epub'},{targetId:'other'},{group:'other'},{object:'other'},
   {epoch:4},{revisionId:'a'.repeat(64)},{extra:1},{wrappedKey:'00'},{wrappedKey:'00'.repeat(8193)},
-  {wrappedKey:'01'+wrap.wrappedKey.slice(2)},{wrappedKey:wrap.wrappedKey.slice(0,-2)+(parseInt(wrap.wrappedKey.slice(-2),16)^1).toString(16).padStart(2,'0')}])assert.equal((await open({...wrap,...patch})).ok,false);
+  {wrappedKey:'01'+wrap.wrappedKey.slice(2)},{wrappedKey:wrap.wrappedKey.slice(0,-2)+(Number.parseInt(wrap.wrappedKey.slice(-2),16)^1).toString(16).padStart(2,'0')}])assert.equal((await open({...wrap,...patch})).ok,false);
  const other=context.object.slice(0,-1)+'2';
  assert.equal((await open({...wrap,object:other},group,{...context,object:other})).ok,false);
  assert.equal((await open(wrap,new Uint8Array(32).fill(0x44))).ok,false);
  assert.equal((await open(wrap,group,{...context,epoch:4})).ok,false);
- for(const bad of [null,{}, {...context,extra:1},{...context,epoch:-0},{...context,epoch:NaN},
+ for(const bad of [null,{}, {...context,extra:1},{...context,epoch:-0},{...context,epoch:Number.NaN},
   {...context,group:'bad'},{...context,group:context.object},{...context,object:'bad'},{...context,revisionId:'bad'}]){
   assert.equal((await seal(dek,group,bad)).ok,false);assert.equal((await open(wrap,group,bad)).ok,false);
  }

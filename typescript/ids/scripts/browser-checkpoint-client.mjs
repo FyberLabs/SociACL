@@ -30,7 +30,7 @@ const scripts=new Map(outputFiles.map(f=>['/'+basename(f.path),f.text]));
 const temp=await mkdtemp(join(tmpdir(),'sociacl-checkpoint-https-'));
 let context,server,mode='normal',oldResponse,redirectHits=0;
 try {
-  execFileSync('openssl',['req','-x509','-newkey','rsa:2048','-nodes','-days','1','-keyout',join(temp,'key.pem'),
+  execFileSync('/usr/bin/openssl',['req','-x509','-newkey','rsa:2048','-nodes','-days','1','-keyout',join(temp,'key.pem'),
     '-out',join(temp,'cert.pem'),'-subj','/CN=localhost','-addext','subjectAltName=DNS:localhost,IP:127.0.0.1'],{stdio:'ignore'});
   server=createServer({key:await readFile(join(temp,'key.pem')),cert:await readFile(join(temp,'cert.pem'))},async(req,res)=>{
     if(scripts.has(req.url)){res.setHeader('Content-Type','text/javascript');res.end(scripts.get(req.url));return;}

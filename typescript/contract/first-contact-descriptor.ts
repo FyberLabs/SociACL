@@ -1,4 +1,5 @@
 /** Authenticated public descriptor. Publishing it intentionally advertises a request channel. */
+import { compareStrings } from '../ids/src/compare-strings.js';
 import { parsePrincipalId, verifySignedAt, signWithKeyring } from '../ids/src/index.js';
 import type { PrincipalId, ResolutionContext, Result } from '../ids/src/index.js';
 import { data, integer, lp, fail, ok } from '../ids/src/util.js';
@@ -20,8 +21,8 @@ function parse(input:unknown):Result<SignedFirstContactDescriptor> {
   const r=root.value,d=data(r.descriptor);if(!d.ok)return d;
   const p=d.value,owner=parsePrincipalId(r.owner),epub=parsePrincipalId(p.encryptionEpub);
   if(!owner.ok)return owner;if(!epub.ok)return epub;
-  if(Object.keys(r).sort().join()!=='descriptor,issuedAt,owner,sig,v' ||
-    Object.keys(p).sort().join()!=='channelId,encryptionEpub,expiresAt,maxLifetimeSeconds,maxMessageBytes,revision' ||
+  if(Object.keys(r).sort(compareStrings).join()!=='descriptor,issuedAt,owner,sig,v' ||
+    Object.keys(p).sort(compareStrings).join()!=='channelId,encryptionEpub,expiresAt,maxLifetimeSeconds,maxMessageBytes,revision' ||
     r.v!==1 || !integer(r.issuedAt) || typeof r.sig!=='string' || r.sig.length!==86 || !/^[A-Za-z0-9_-]{86}$/.test(r.sig) ||
     typeof p.channelId!=='string' || p.channelId.length!==64 || !/^[0-9a-f]{64}$/.test(p.channelId) ||
     !integer(p.revision) || (p.revision as number)<1 || !integer(p.expiresAt) ||

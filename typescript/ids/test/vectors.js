@@ -1,3 +1,4 @@
+import { compareStrings } from '../src/compare-strings.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -96,7 +97,7 @@ function run(f, c) {
     const links = new Map(ctx.links ?? []);
     const history = (p,at,until) => new Map(ctx.historyErrors??[]).has(p) ? {ok:false,reason:new Map(ctx.historyErrors).get(p)} : (ctx.authenticatedAccounts??[]).includes(p) ? {ok:true,value:ids.historyState(p,new Map(ctx.histories??[]).get(p)??[],at,until)} : {ok:false,reason:'missing-history'};
     const policy = ctx.policy ? {...ctx.policy} : ctx.policy;
-    if (policy && policy.clockSkewSeconds === 'NaN') policy.clockSkewSeconds = NaN;
+    if (policy && policy.clockSkewSeconds === 'NaN') policy.clockSkewSeconds = Number.NaN;
     else if (policy && policy.clockSkewSeconds === 'Infinity') policy.clockSkewSeconds = Infinity;
     const rc={jwks:ctx.jwks,links,revocations:ctx.revocations??[],now:ctx.now,policy,pinnedIss:new Set(ctx.pinnedIss??[]),history,genesisEpubBindings:ctx.genesisEpubBindings??[]};
     const rotations = c.rotations ?? ctx.rotations ?? [];
@@ -127,7 +128,7 @@ function run(f, c) {
       case 'oidc-resolve-now': r=ids.resolveOidcLinkNow(ctx.cred, c.input, ctx.revocations??[], rc); break;
       case 'verifying-link-map': {
         const built=ids.verifyingLinkMap(c.input, rc);
-        return built.ok ? {ok:true, value:[...built.value.keys()].sort()} : built;
+        return built.ok ? {ok:true, value:[...built.value.keys()].sort(compareStrings)} : built;
       }
       case 'wallet-link': r=ids.verifyWalletLink(c.input,ctx.jwks,ctx.policy,ctx.now,keyState); break;
       case 'oidc-link': r=ids.verifyOidcLink(c.input,ctx.jwks,new Set(ctx.pinnedIss),ctx.now,keyState); break;
@@ -247,5 +248,11 @@ test('every shared vector and exact rejection reason', () => {
       names.push(name);
     }
   }
-  if(process.env.IDS_VECTOR_REPORT) writeFileSync(process.env.IDS_VECTOR_REPORT,names.sort().join('\n')+'\n');
+  if(process.env.IDS_VECTOR_REPORT) writeFileSync(process.env.IDS_VECTOR_REPORT,names.sort(compareStrings).join('\n')+'\n');
+});
+
+test('canonical ordering uses UTF-16 code units across case and Unicode planes', () => {
+  const keys = ['\uE000', 'a', '\u{10000}', 'Z', '_'];
+  assert.deepEqual(keys.sort(compareStrings), ['Z', '_', 'a', '\u{10000}', '\uE000']);
+  assert.equal(compareStrings('same', 'same'), 0);
 });

@@ -69,7 +69,7 @@ test('producer cancellation lists are bounded data arrays without getter or iter
 
 test('producers refuse malformed identity, state and cancellation boundaries before signing',()=>{
   const shared=[{set:edge.object},{setOwner:'bad'},{setOwner:keys.p2},{member:'bad'},
-    {stated:2},{stated:-0},{hamState:-1},{hamState:1.5},{issuedAt:NaN},
+    {stated:2},{stated:-0},{hamState:-1},{hamState:1.5},{issuedAt:Number.NaN},
     {cancels:['b'.repeat(64),'a'.repeat(64)]},{cancels:['a'.repeat(64),'a'.repeat(64)]}];
   for(const patch of [...shared,{role:'owner'}])
     assert.throws(()=>signMembershipAssent({...member,...patch},scalar(2),keys.p2));

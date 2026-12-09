@@ -1,4 +1,5 @@
 /** Public ciphertext polling into the recipient-owned replay journal. */
+import { compareStrings } from '../ids/src/compare-strings.js';
 import { sha256 } from '@noble/hashes/sha2.js';
 import { data, hex, integer } from '../ids/src/util.js';
 import type { ResolutionContext } from '../ids/src/index.js';
@@ -30,7 +31,7 @@ export async function pollFirstContact(store:FirstContactStore,source:FirstConta
       if(!own||!('value' in own))throw Error('Invalid public request row');
       const parsed=data(own.value);if(!parsed.ok)throw Error('Invalid public request row');
       const row=parsed.value;
-      if(Object.keys(row).sort().join()!=='ciphertext,id'||typeof row.id!=='string'||row.id.length!==64||
+      if(Object.keys(row).sort(compareStrings).join()!=='ciphertext,id'||typeof row.id!=='string'||row.id.length!==64||
         !(row.ciphertext instanceof Uint8Array)||row.ciphertext.length<94||row.ciphertext.length>8192)throw Error('Invalid public request row');
       const ciphertext=new Uint8Array(row.ciphertext);total+=ciphertext.length;
       if(total>1048576||hex(sha256(ciphertext))!==row.id)throw Error('Invalid public request digest');

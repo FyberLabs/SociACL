@@ -1,3 +1,4 @@
+import { compareStrings } from '../ids/src/compare-strings.js';
 import assert from 'node:assert/strict';
 /**
  * Shared group-vector runner. Admission verifies v2 rows.
@@ -127,7 +128,7 @@ export function runGroupCase(steps, options) {
       const current = groupSnapshot(graph, step.object);
       if (current) {
         assert.equal(snapshotUnderstatesGroup(graph, step.object, current.members, current.objectSet), false);
-        assert.deepEqual(current.members.map(row => row.accessor), current.members.map(row => row.accessor).sort());
+        assert.deepEqual(current.members.map(row => row.accessor), current.members.map(row => row.accessor).sort(compareStrings));
         const before = structuredClone(current);
         current.members.length = 0;
         current.objectSet.hamState = -1;

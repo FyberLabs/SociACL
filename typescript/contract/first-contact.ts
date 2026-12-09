@@ -1,4 +1,5 @@
 /** Signed plaintext INSIDE a confidential first-contact envelope; never a grant. */
+import { compareStrings } from '../ids/src/compare-strings.js';
 import { sha256 } from '@noble/hashes/sha2.js';
 import { parsePrincipalId, verifySignedAt } from '../ids/src/index.js';
 import type { PrincipalId, ResolutionContext, Result } from '../ids/src/index.js';
@@ -33,7 +34,7 @@ export function firstContactRequestBytes(r: Omit<FirstContactRequest, 'sig'>): U
 export function parseFirstContactRequest(input: unknown): Result<FirstContactRequest> {
   const d = data(input); if (!d.ok) return d;
   const r = d.value;
-  if (Object.keys(r).sort().join() !== 'channelId,descriptorRevision,expiresAt,issuedAt,message,nonce,replyEpub,sender,sig,v' ||
+  if (Object.keys(r).sort(compareStrings).join() !== 'channelId,descriptorRevision,expiresAt,issuedAt,message,nonce,replyEpub,sender,sig,v' ||
       r.v !== 1 || !hex32(r.channelId) || !hex32(r.nonce) ||
       !integer(r.descriptorRevision) || (r.descriptorRevision as number) < 1 ||
       !integer(r.issuedAt) || !integer(r.expiresAt) || (r.expiresAt as number) <= (r.issuedAt as number)) return fail('bad-record');

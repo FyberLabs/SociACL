@@ -34,7 +34,7 @@ def check(document):
             if action.startswith('docker://'):
                 valid = re.fullmatch(r'docker://.+@sha256:[0-9a-f]{64}', action)
             else:
-                valid = re.fullmatch(r'[^@\s]+/[\w./-]+@[0-9a-f]{40}', action)
+                valid = re.fullmatch(r'[^@/\s]+/[\w./-]+@[0-9a-f]{40}', action)
             if not valid:
                 raise ValueError(f'Action must use an immutable commit or image digest: {name}: {action}')
     # Pinning the rust-toolchain action removes its version-ref inference.

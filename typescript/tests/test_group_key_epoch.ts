@@ -35,7 +35,7 @@ test('snapshot fields, identities, sorted retained membership and hostile proper
 });
 test('signing refuses scope, step, key and candidate changes and keeps caller buffers',()=>{
  for(const patch of [{object:'media_bad'},{object:set.slice(0,-1)+'2'},{previousEpoch:2},{epoch:0},{deviceId:''},{deviceId:'x\n'},
-  {keyCommitment:'bad'},{settleWindowMs:1},{epoch:NaN}])assert.throws(()=>signPrivateGroupEpoch({...draft,...patch},snapshot,scalar,owner));
+  {keyCommitment:'bad'},{settleWindowMs:1},{epoch:Number.NaN}])assert.throws(()=>signPrivateGroupEpoch({...draft,...patch},snapshot,scalar,owner));
  assert.throws(()=>signPrivateGroupEpoch(draft,snapshot,scalar,other));
  assert.throws(()=>signPrivateGroupEpoch(draft,snapshot,new Uint8Array(1),owner));
  assert.throws(()=>signPrivateGroupEpoch(draft,snapshot,new Uint8Array(32),owner));

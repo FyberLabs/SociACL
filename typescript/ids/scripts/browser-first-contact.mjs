@@ -52,7 +52,7 @@ try{
   const poll=p=>p.evaluate(async ({packet,time})=>{
     const api=await import('/store.js');
     const key=new Uint8Array(32);key[31]=2;
-    const epriv=btoa(String.fromCharCode(...key)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+    const epriv=btoa(String.fromCharCode(...key)).replace(/\+/g,'-').replace(/\//g,'_').replaceAll('=', '');
     const state={now:time,jwks:{keys:[]},links:new Map(),revocations:[],pinnedIss:new Set(),
       policy:{allowedDomains:[],allowedUris:[],allowedChainIds:[],clockSkewSeconds:0},
       history:(p,at,until)=>({ok:true,value:api.historyState(p,[],at,until)})};
@@ -69,7 +69,7 @@ try{
   assert.equal(await poll(reopened),0);
   const restore=()=>reopened.evaluate(async time=>{
     const api=await import('/store.js'),key=new Uint8Array(32);key[31]=2;
-    const epriv=btoa(String.fromCharCode(...key)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+    const epriv=btoa(String.fromCharCode(...key)).replace(/\+/g,'-').replace(/\//g,'_').replaceAll('=', '');
     const state={now:time,jwks:{keys:[]},links:new Map(),revocations:[],pinnedIss:new Set(),
       policy:{allowedDomains:[],allowedUris:[],allowedChainIds:[],clockSkewSeconds:0},
       history:(p,at,until)=>({ok:true,value:api.historyState(p,[],at,until)})};

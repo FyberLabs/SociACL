@@ -34,7 +34,7 @@ export async function openFirstContactFloor(options) {
   function transaction(candidate,verify,initialize=false){
     return new Promise((resolve,reject)=>{
       const tx=db.transaction(STORE,'readwrite',{durability:'strict'});
-      /** @type {unknown} */let failure;
+      /** @type {Error | undefined} */let failure;
       /** @type {Floor} */let result;
       let committedAt=0;
       tx.onabort=()=>reject(failure ?? tx.error ?? Error('Descriptor floor aborted'));
@@ -54,7 +54,7 @@ export async function openFirstContactFloor(options) {
           saved={v:1,owner,...candidate,clock:t};
         }else saved.clock=t;
         committedAt=t;result=Object.freeze({revision:saved.revision,digest:saved.digest});store.put(saved,owner);
-      }catch(e){failure=e;tx.abort();}};
+      }catch(e){failure = e instanceof Error ? e : new Error('Descriptor floor aborted', { cause: e });tx.abort();}};
     });
   }
   try{await transaction(undefined,()=>{},create);}catch(e){db.close();throw e;}

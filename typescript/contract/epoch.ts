@@ -8,6 +8,7 @@
  * signatures stay in the Rust reference. A snapshot hash does not mint.
  * rotateOnRevoke does not grant, and it does not read a settle window.
  */
+import { compareStrings } from '../ids/src/compare-strings.js';
 import type {
   AclSnapshotBody,
   AclSnapshotEntry,
@@ -328,7 +329,7 @@ function finalizationCounts(view: EpochReplicaView, fin: EpochFinalization): boo
   if (first === undefined || first !== fin.revisionId) {
     return false;
   }
-  const sorted = [...fin.candidateRevisionIds].sort();
+  const sorted = [...fin.candidateRevisionIds].sort(compareStrings);
   if (sorted.length !== fin.candidateRevisionIds.length) {
     return false;
   }

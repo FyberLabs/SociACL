@@ -1,4 +1,5 @@
 // Scoped package-import contract check. Execution belongs only to CI.
+import { runNpm } from './npm-cli.mjs';
 if(process.env.GITHUB_ACTIONS!=='true')throw Error('Packed contract checks require CI');
 import {execFileSync} from 'node:child_process';
 import {mkdtempSync,writeFileSync,rmSync,readFileSync} from 'node:fs';
@@ -7,9 +8,9 @@ import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 const root=fileURLToPath(new URL('../',import.meta.url)),temp=mkdtempSync(join(tmpdir(),'sociacl-browser-exports-'));
 try{
-  const packed=JSON.parse(execFileSync('npm',['pack','--ignore-scripts','--json','--pack-destination',temp],{cwd:root,encoding:'utf8'}));
+  const packed=JSON.parse(runNpm(['pack','--ignore-scripts','--json','--pack-destination',temp],{cwd:root,encoding:'utf8'}));
   writeFileSync(join(temp,'package.json'),JSON.stringify({private:true,type:'module'}));
-  execFileSync('npm',['install','--ignore-scripts','--no-audit','--no-fund','--cache',join(temp,'cache'),join(temp,packed[0].filename)],{cwd:temp,stdio:'inherit'});
+  runNpm(['install','--ignore-scripts','--no-audit','--no-fund','--cache',join(temp,'cache'),join(temp,packed[0].filename)],{cwd:temp,stdio:'inherit'});
   const keys=JSON.parse(readFileSync(new URL('test/test-keys.json',new URL('../',import.meta.url))));
   const lane=JSON.parse(readFileSync(new URL('../../../vectors/encrypted-discovery/contact-lane.json',import.meta.url)));
   const source=`import {vaultSyncHeadSigningBytes,vaultSyncHeadFloor,verifyVaultSyncHead,openVaultSyncHeadStore} from 'sociacl-ids/vault-sync';

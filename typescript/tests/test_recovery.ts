@@ -1518,12 +1518,12 @@ test("stores require an explicit head floor at type and runtime boundaries", () 
   for (const Store of [MemoryKeyWrapStore, MemoryRecoveryStore]) {
     assert.equal(messageSync(() => {
       // @ts-expect-error A store must not silently allocate a private floor.
-      new Store(chain);
+      return new Store(chain);
     }), "store-rejected");
     for (const invalid of [undefined, null, {}]) {
       assert.equal(messageSync(() => {
         // @ts-expect-error JavaScript callers must supply a real HeadFloor.
-        new Store(chain, invalid);
+        return new Store(chain, invalid);
       }), "store-rejected");
     }
   }

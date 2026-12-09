@@ -62,6 +62,7 @@
  * }} GroupCancel
  */
 
+import { compareStrings } from '../ids/src/compare-strings.js';
 import {
   signWithKeyring,
   historyState,
@@ -539,14 +540,14 @@ function covers(observed, ids) {
 function membershipLive(row) {
   if (!row.memberAssent || !row.setAssent) return false;
   if (row.memberAssent.stated !== 1 || row.setAssent.stated !== 1) return false;
-  const ids = [...row.cancels.keys()].sort();
+  const ids = [...row.cancels.keys()].sort(compareStrings);
   return covers(row.memberAssent.observed, ids) && covers(row.setAssent.observed, ids);
 }
 
 /** @param {StoredObjectSet} row */
 function objectSetLive(row) {
   if (!row.assent) return false;
-  const ids = [...row.cancels.keys()].sort();
+  const ids = [...row.cancels.keys()].sort(compareStrings);
   return row.assent.stated === 1 && covers(row.assent.observed, ids);
 }
 
@@ -889,7 +890,7 @@ export function groupMembershipState(graph, predicate, set, member) {
   return Object.freeze({predicate: row.predicate, set: row.set,
     member: row.member, setOwner: row.setOwner,
     memberAssent: copy(row.memberAssent), setAssent: copy(row.setAssent),
-    cancels: Object.freeze([...row.cancels.keys()].sort()),
+    cancels: Object.freeze([...row.cancels.keys()].sort(compareStrings)),
     stated: membershipLive(row) ? 1 : 0});
 }
 
@@ -1028,7 +1029,7 @@ export class MemoryGroupGraph {
 function signingDraft(input,keys) {
   const got=data(input);
   if(!got.ok||Reflect.ownKeys(/** @type {object} */(input)).length!==keys.length||
-      Object.keys(got.value).sort().join()!==keys.sort().join())throw Error('Invalid group signing draft');
+      Object.keys(got.value).sort(compareStrings).join()!==keys.sort(compareStrings).join())throw Error('Invalid group signing draft');
   const draft={...got.value,sig:''};
   const name=Object.hasOwn(got.value,'cancels')?'cancels':'prior';
   const values=got.value[name];
