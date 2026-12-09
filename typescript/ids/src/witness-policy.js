@@ -1,6 +1,5 @@
 import { witnessPoint } from "./witness-key.js";
 import { p384 } from '@noble/curves/nist.js';
-import { parsePrincipalId } from './ids.js';
 import { uniqueJson } from './json.js';
 import { ok, fail, integer, utf8 } from './util.js';
 
@@ -61,7 +60,7 @@ export function verifyWitnessPolicyEnvelope(envelope, root, audience, now) {
 }
 
 /** @param {unknown[]} keys @param {string} root */
-function validateKeys(keys, root, retired = new Set()) {
+function validateKeys(keys, root) {
   const kids = new Set(), points = new Set();
   for (const key of keys) {
     if (!exact(key, ['kid', 'kty', 'crv', 'alg', 'use', 'key_ops', 'x', 'y', 'notBefore', 'notAfter']) ||
@@ -72,12 +71,8 @@ function validateKeys(keys, root, retired = new Set()) {
         !integer(key.notBefore) || !integer(key.notAfter) ||
         /** @type {number} */(key.notBefore) >= /** @type {number} */(key.notAfter)) throw Error('bad-attestation');
     const point = `${key.x}.${key.y}`;
-    if (retired.has(key.kid) && key.crv === 'P-256' && key.alg === 'ES256') {
-      if (!parsePrincipalId(point).ok) throw Error('bad-attestation');
-    } else {
-      if (key.crv !== 'P-384' || key.alg !== 'ES384') throw Error('bad-attestation');
-      witnessPoint(point);
-    }
+    if (key.crv !== 'P-384' || key.alg !== 'ES384') throw Error('bad-attestation');
+    witnessPoint(point);
     if (point === root || kids.has(key.kid) || points.has(point)) throw Error('bad-attestation');
     kids.add(key.kid); points.add(point);
     Object.freeze(key.key_ops); Object.freeze(key);
@@ -136,7 +131,7 @@ export function advanceWitnessPolicy(envelope, previousJson, root, audience, min
           !Array.isArray(raw.jwks.keys) || !Array.isArray(raw.history) || raw.history.length > MAX_WITNESS_POLICY_HISTORY) return fail('bad-attestation');
       for (const entry of raw.history) if (!exact(entry, ['jwk', 'removed']) || typeof entry.removed !== 'boolean') return fail('bad-attestation');
       validateKeys(raw.jwks.keys, root);
-      validateKeys(raw.history.map(entry => entry.jwk), root, new Set(raw.history.filter(entry => entry.removed).map(entry => entry.jwk.kid)));
+      validateKeys(raw.history.map(entry => entry.jwk), root);
       previous = /** @type {WitnessPolicyState} */(raw);
       if (!sameRegistry(previous.jwks.keys, previous.history.filter(e => !e.removed).map(e => e.jwk))) return fail('bad-attestation');
       if (policy.revision < previous.revision ||

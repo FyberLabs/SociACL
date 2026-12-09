@@ -1,5 +1,5 @@
 //! Authentication of exact-byte Panopticon exports, not installation of trust.
-use crate::{network_history::p384_key, parse_principal_id, records::unique_json, Jwks, Reason};
+use crate::{network_history::p384_key, records::unique_json, Jwks, Reason};
 use base64ct::{Base64UrlUnpadded, Encoding};
 use p384::ecdsa::{signature::Verifier, Signature};
 use serde::{Deserialize, Serialize};
@@ -101,11 +101,11 @@ pub fn verify_witness_policy_envelope(
     {
         return Err(bad);
     }
-    validate_keys(doc["jwks"]["keys"].as_array().ok_or(bad)?, root, &BTreeSet::new())?;
+    validate_keys(doc["jwks"]["keys"].as_array().ok_or(bad)?, root)?;
     serde_json::from_value(doc).map_err(|_| bad)
 }
 
-fn validate_keys(keys: &[Value], pinned: &str, retired: &BTreeSet<&str>) -> Result<(), Reason> {
+fn validate_keys(keys: &[Value], pinned: &str) -> Result<(), Reason> {
     let bad = Reason::BadAttestation;
     let mut kids = BTreeSet::new();
     let mut points = BTreeSet::new();
@@ -140,12 +140,10 @@ fn validate_keys(keys: &[Value], pinned: &str, retired: &BTreeSet<&str>) -> Resu
             k["x"].as_str().ok_or(bad)?,
             k["y"].as_str().ok_or(bad)?
         );
-        if retired.contains(kid) && k["crv"] == "P-256" && k["alg"] == "ES256" {
-            parse_principal_id(&point).map_err(|_| bad)?;
-        } else {
-            if k["crv"] != "P-384" || k["alg"] != "ES384" { return Err(bad); }
-            p384_key(&point).map_err(|_| bad)?;
+        if k["crv"] != "P-384" || k["alg"] != "ES384" {
+            return Err(bad);
         }
+        p384_key(&point).map_err(|_| bad)?;
         if point == pinned || !points.insert(point) {
             return Err(bad);
         }
@@ -235,12 +233,10 @@ pub fn advance_witness_policy(
                 return Err(bad);
             }
         }
-        validate_keys(raw["jwks"]["keys"].as_array().ok_or(bad)?, root, &BTreeSet::new())?;
+        validate_keys(raw["jwks"]["keys"].as_array().ok_or(bad)?, root)?;
         validate_keys(
             &entries.iter().map(|e| e["jwk"].clone()).collect::<Vec<_>>(),
             root,
-            &entries.iter().filter(|e| e["removed"] == true)
-                .filter_map(|e| e["jwk"]["kid"].as_str()).collect(),
         )?;
         let previous: WitnessPolicyState = serde_json::from_value(raw).map_err(|_| bad)?;
         let active = Jwks {
