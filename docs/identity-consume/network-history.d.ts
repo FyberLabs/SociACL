@@ -1,4 +1,4 @@
-import type { PrincipalId, Result } from './types.js';
+import type { Result } from './types.js';
 
 export interface NetworkContext {
   principal: string;
@@ -17,7 +17,7 @@ export interface NetworkPolicy {
 
 export interface ResolvedNetworkHistory {
   principal: string;
-  rootKey: PrincipalId;
+  rootKey: string;
   policy: NetworkPolicy;
   headSeq: number;
   headId: string;

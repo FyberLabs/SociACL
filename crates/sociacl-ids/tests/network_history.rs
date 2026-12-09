@@ -1,11 +1,11 @@
 use serde_json::{json, Value};
-use sociacl_ids::{parse_principal_id, resolve_network_history, NetworkContext};
+use sociacl_ids::{resolve_network_history, NetworkContext};
 
 #[test]
 fn shared_network_genesis_and_recovery_vectors() {
     let vectors: Value =
         serde_json::from_str(include_str!("../../../vectors/network-history.json")).unwrap();
-    let founder = parse_principal_id(vectors["founderKey"].as_str().unwrap()).unwrap();
+    let founder = vectors["founderKey"].as_str().unwrap();
     for case in vectors["cases"].as_array().unwrap() {
         let genesis = case["genesis"].as_str().unwrap();
         let mut head_name = genesis;
@@ -19,7 +19,7 @@ fn shared_network_genesis_and_recovery_vectors() {
         }
         let ctx = NetworkContext {
             principal: vectors["principal"].as_str().unwrap(),
-            founder_key: &founder,
+            founder_key: founder,
             now: case["now"].as_u64().unwrap(),
             anchor: case["headSeq"].as_u64().zip(case["headId"].as_str()),
         };

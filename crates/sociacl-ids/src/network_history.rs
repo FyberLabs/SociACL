@@ -1,6 +1,8 @@
 //! Signed genesis and recovery journal for a stable network principal.
 use crate::records::{number, record_id_of, verify_p256_signature, MAX_SAFE};
-use crate::{is_hex, length_prefixed, parse_principal_id, PrincipalId, Reason};
+use crate::{is_hex, length_prefixed, parse_principal_id, Reason};
+use base64ct::{Base64UrlUnpadded, Encoding};
+use p384::ecdsa::{signature::Verifier, Signature, VerifyingKey};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -26,7 +28,7 @@ impl NetworkPolicy {
             return Err(Reason::BadRecord);
         }
         if p.v == 1 && p.kind == BREAK_GLASS {
-            parse_principal_id(&p.parameter).map_err(|_| Reason::BadKey)?;
+            p384_key(&p.parameter)?;
         }
         if p.v == 1 && p.kind == FREEZE && !p.parameter.is_empty() {
             return Err(Reason::BadRecord);
@@ -47,8 +49,35 @@ fn string<'a>(row: &'a Value, name: &str) -> Result<&'a str, Reason> {
     row[name].as_str().ok_or(Reason::BadRecord)
 }
 
-fn key(row: &Value, name: &str) -> Result<PrincipalId, Reason> {
-    parse_principal_id(string(row, name)?).map_err(|_| Reason::BadKey)
+fn p384_key(value: &str) -> Result<VerifyingKey, Reason> {
+    let (x, y) = value.split_once('.').ok_or(Reason::BadKey)?;
+    let mut point = [0u8; 97];
+    point[0] = 4;
+    for (part, dest) in [(x, 1), (y, 49)] {
+        if part.len() != 64 {
+            return Err(Reason::BadKey);
+        }
+        Base64UrlUnpadded::decode(part, &mut point[dest..dest + 48]).map_err(|_| Reason::BadKey)?;
+    }
+    VerifyingKey::from_sec1_bytes(&point).map_err(|_| Reason::BadKey)
+}
+
+fn network_key<'a>(row: &'a Value, name: &str) -> Result<&'a str, Reason> {
+    let key = string(row, name)?;
+    if key.len() == 129 {
+        p384_key(key)?;
+    } else {
+        parse_principal_id(key).map_err(|_| Reason::BadKey)?;
+    }
+    Ok(key)
+}
+
+fn algorithm<'a>(row: &'a Value, kind: &str) -> Result<&'a str, Reason> {
+    match (string(row, "alg")?, kind) {
+        (alg @ "ES384", "network-genesis" | "network-recovery" | "network-rotate")
+        | (alg @ "ES256", "network-rotate" | "network-cancel") => Ok(alg),
+        _ => Err(Reason::BadRecord),
+    }
 }
 
 fn id<'a>(row: &'a Value, name: &str) -> Result<&'a str, Reason> {
@@ -67,8 +96,13 @@ fn signing_bytes(row: &Value, signed: bool) -> Result<Vec<u8>, Reason> {
     {
         return Err(Reason::BadRecord);
     }
-    let mut fields = vec!["v", "kind", "principal"];
-    let mut parts = vec![DOMAIN.to_string(), kind.to_string(), principal.to_string()];
+    let mut fields = vec!["v", "kind", "principal", "alg"];
+    let mut parts = vec![
+        DOMAIN.to_string(),
+        kind.to_string(),
+        principal.to_string(),
+        algorithm(row, kind)?.to_string(),
+    ];
     if signed {
         fields.push("sig");
     }
@@ -82,7 +116,7 @@ fn signing_bytes(row: &Value, signed: bool) -> Result<Vec<u8>, Reason> {
     match kind {
         "network-genesis" => {
             fields.extend(["rootKey", "policy"]);
-            parts.push(key(row, "rootKey")?.to_string());
+            parts.push(network_key(row, "rootKey")?.to_string());
             parts.extend(NetworkPolicy::parse(&row["policy"])?.fields());
         }
         "network-rotate" => {
@@ -90,11 +124,11 @@ fn signing_bytes(row: &Value, signed: bool) -> Result<Vec<u8>, Reason> {
             if signed {
                 fields.push("nextSig");
             }
-            parts.push(key(row, "nextKey")?.to_string());
+            parts.push(network_key(row, "nextKey")?.to_string());
         }
         "network-recovery" => {
             fields.extend(["nextKey", "nextPolicy"]);
-            parts.push(key(row, "nextKey")?.to_string());
+            parts.push(network_key(row, "nextKey")?.to_string());
             if row["nextPolicy"].is_null() {
                 parts.push("0".into());
             } else {
@@ -110,7 +144,9 @@ fn signing_bytes(row: &Value, signed: bool) -> Result<Vec<u8>, Reason> {
             }
             parts.extend([
                 id(row, "pendingId")?.to_string(),
-                key(row, "signer")?.to_string(),
+                parse_principal_id(string(row, "signer")?)
+                    .map_err(|_| Reason::BadKey)?
+                    .to_string(),
                 subject.into(),
             ]);
         }
@@ -157,7 +193,7 @@ pub enum NetworkRecovery {
 #[serde(rename_all = "camelCase")]
 pub struct NetworkHistory {
     pub principal: String,
-    pub root_key: PrincipalId,
+    pub root_key: String,
     pub policy: NetworkPolicy,
     pub head_seq: u64,
     pub head_id: String,
@@ -166,18 +202,35 @@ pub struct NetworkHistory {
 
 pub struct NetworkContext<'a> {
     pub principal: &'a str,
-    pub founder_key: &'a PrincipalId,
+    pub founder_key: &'a str,
     pub now: u64,
     pub anchor: Option<(u64, &'a str)>,
 }
 
 struct Journal {
     history: NetworkHistory,
-    proposal: Option<(PrincipalId, Option<NetworkPolicy>)>,
+    proposal: Option<(String, Option<NetworkPolicy>)>,
 }
 
-fn verify(key: &PrincipalId, row: &Value, field: &str, bytes: &[u8]) -> Result<(), Reason> {
-    if verify_p256_signature(key, string(row, field)?, bytes, true) {
+fn verify(key: &str, row: &Value, field: &str, bytes: &[u8]) -> Result<(), Reason> {
+    let sig = string(row, field)?;
+    let verified = match string(row, "alg")? {
+        "ES256" => {
+            parse_principal_id(key).is_ok_and(|key| verify_p256_signature(&key, sig, bytes, true))
+        }
+        "ES384" => {
+            let public = p384_key(key).map_err(|_| Reason::BadSignature)?;
+            if sig.len() != 128 {
+                return Err(Reason::BadSignature);
+            }
+            let mut raw = [0; 96];
+            Base64UrlUnpadded::decode(sig, &mut raw).map_err(|_| Reason::BadSignature)?;
+            let signature = Signature::from_slice(&raw).map_err(|_| Reason::BadSignature)?;
+            signature.normalize_s() == signature && public.verify(bytes, &signature).is_ok()
+        }
+        _ => false,
+    };
+    if verified {
         Ok(())
     } else {
         Err(Reason::BadSignature)
@@ -213,10 +266,10 @@ impl Journal {
         let row = &entry["record"];
         match string(row, "kind")? {
             "network-rotate" => {
-                let next = key(row, "nextKey")?;
+                let next = network_key(row, "nextKey")?;
                 verify(&self.history.root_key, row, "sig", bytes)?;
-                verify(&next, row, "nextSig", bytes)?;
-                self.history.root_key = next;
+                verify(next, row, "nextSig", bytes)?;
+                self.history.root_key = next.into();
             }
             "network-recovery" => {
                 if !self.history.policy.can_recover()
@@ -225,16 +278,11 @@ impl Journal {
                 {
                     return Err(Reason::BadRecord);
                 }
-                verify(
-                    &parse_principal_id(&self.history.policy.parameter)?,
-                    row,
-                    "sig",
-                    bytes,
-                )?;
+                verify(&self.history.policy.parameter, row, "sig", bytes)?;
                 let next_policy = (!row["nextPolicy"].is_null())
                     .then(|| NetworkPolicy::parse(&row["nextPolicy"]))
                     .transpose()?;
-                self.proposal = Some((key(row, "nextKey")?, next_policy));
+                self.proposal = Some((network_key(row, "nextKey")?.into(), next_policy));
                 self.history.recovery = Some(NetworkRecovery::Pending {
                     pending_id: record_id_of(bytes),
                     recorded_at: at,
@@ -254,7 +302,7 @@ impl Journal {
                 {
                     return Err(Reason::BadAttestation);
                 }
-                verify(&key(row, "signer")?, row, "sig", bytes)?;
+                verify(string(row, "signer")?, row, "sig", bytes)?;
                 self.history.recovery = Some(NetworkRecovery::Cancelled {
                     pending_id: pending_id.clone(),
                     recorded_at: *recorded_at,
@@ -286,7 +334,7 @@ pub fn resolve_network_history(
     let mut journal = Journal {
         history: NetworkHistory {
             principal: ctx.principal.into(),
-            root_key: key(genesis, "rootKey")?,
+            root_key: network_key(genesis, "rootKey")?.into(),
             policy: NetworkPolicy::parse(&genesis["policy"])?,
             head_seq: 0,
             head_id: record_id_of(&bytes),
