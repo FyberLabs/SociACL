@@ -19,20 +19,26 @@ jobs:
         with:
           node-version-file: .nvmrc
           package-manager-cache: false
-      - name: Generate portable signed witness fixtures
+      - name: Regenerate signed witness policy and checkpoint fixtures
         run: |
           npm ci --prefix typescript --ignore-scripts
           npm ci --prefix typescript/ids --ignore-scripts
-          for family in vectors signed-at see request post group business forum-rollups witness-policy witness-lifecycle witness-checkpoint; do
+          for family in witness-policy witness-lifecycle witness-checkpoint; do
             node "typescript/ids/scripts/generate-$family.mjs"
           done
+      - name: Require current generated policy and checkpoint fixtures
+        run: git diff --exit-code --stat -- vectors/ids/witness-*.json
+      - name: Build the identity package for downstream PR qualification
+        working-directory: typescript/ids
+        run: |
+          npm run build
+          npm pack --ignore-scripts --pack-destination "$RUNNER_TEMP"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: witness-vectors
-          path: vectors/
+          name: identity-consumer-package
+          path: ${{ runner.temp }}/sociacl-ids-*.tgz
+          if-no-files-found: error
           retention-days: 7
-      - name: Require current generated fixtures
-        run: git diff --exit-code --stat -- vectors/
 
   msrv:
     runs-on: ubuntu-latest

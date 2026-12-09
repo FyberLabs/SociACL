@@ -538,6 +538,41 @@
         "key": "fPJ7GI0DT36KUjgDBLUaw8CJaeJ38hs1pgtI_EdmmXg.B3dVENuO0EApPZrGn3Qw27p9reY86YIpngS3nSJ4c9E",
         "mode": "present"
       }
+    },
+    {
+      "operation": "verify-acl-attest",
+      "input": {
+        "jws": "eyJhbGciOiJFUzM4NCIsImtpZCI6InBhbm9wdGljb24tdGVzdC1vbmx5IiwidHlwIjoiSldUIn0.eyJ0eXAiOiJzb2NpYWNsLWFjbC1hdHRlc3QtdjEiLCJwcmluY2lwYWwiOiJLRHdkYzJYT1I0anluNDZfSTA3Zl9xMXY2WmY3NmxfNkxWak1uZnA3SEZDTEJWSnZWYm5yc2dRUEJiU1B0dERoLmxIWEprR0hrRzRpNlV1X2JqQmFRUnhwaDJHZnRlWmNwMmNrczBCMjlJbFl3MkU3ZU1xZVBubVJtVE5yRkV1LU0iLCJyZWNvcmRJZCI6IjcwMDFjZmIxNDQ1YzdmZmU0NDgxOTgzMjU2ZjI0OWNkNWI2MDc4M2U1OTdhZjMwNjRhZmFhNDlhYmVmMzlhYTQiLCJpYXQiOjEwMDAsImV4cCI6MTkwMH0.gmuBsjpNJkz8xrfJWWmov03WX4j3AIl8lNXIh4B4ZOqaGBFaK4QHR_rrAMCOTup6WO0Bw_e1PTgjURqW-x7vLuD7cXdToRUgTDmj4kbAs8OjXKwUeZp7YryGaow13Frw",
+        "issuedAt": 1000,
+        "bytes": "7769746e657373207075626c697368657220636f6e7472616374"
+      },
+      "jwks": {
+        "keys": [
+          {
+            "kid": "panopticon-test-only",
+            "kty": "EC",
+            "crv": "P-384",
+            "alg": "ES384",
+            "use": "sig",
+            "key_ops": [
+              "verify"
+            ],
+            "x": "KDwdc2XOR4jyn46_I07f_q1v6Zf76l_6LVjMnfp7HFCLBVJvVbnrsgQPBbSPttDh",
+            "y": "lHXJkGHkG4i6Uu_bjBaQRxph2GfteZcp2cks0B29IlYw2E7eMqePnmRmTNrFEu-M",
+            "notBefore": 1000,
+            "notAfter": 1001
+          }
+        ]
+      },
+      "name": "panopticon-publisher-historical-window",
+      "canonical": {
+        "typ": "sociacl-acl-attest-v1",
+        "principal": "jlM7b6C_e0YluzBmfAH7YH75-LioD-9bMAYocDGHsqM.c-sdveAzGDZtBp-DpvWQAFPHNjPLBBshxV4ahsH0ALQ",
+        "recordId": "7001cfb1445c7ffe4481983256f249cd5b60783e597af3064afaa49abef39aa4",
+        "iat": 1000,
+        "exp": 1900
+      },
+      "now": 5000
     }
   ],
   "reject": [
@@ -1296,6 +1331,90 @@
         }
       ],
       "reason": "unwitnessed-retired-key"
+    },
+    {
+      "operation": "verify-acl-attest",
+      "input": {
+        "jws": "eyJhbGciOiJFUzM4NCIsImtpZCI6InBhbm9wdGljb24tdGVzdC1vbmx5IiwidHlwIjoiSldUIn0.eyJ0eXAiOiJzb2NpYWNsLWFjbC1hdHRlc3QtdjEiLCJwcmluY2lwYWwiOiJLRHdkYzJYT1I0anluNDZfSTA3Zl9xMXY2WmY3NmxfNkxWak1uZnA3SEZDTEJWSnZWYm5yc2dRUEJiU1B0dERoLmxIWEprR0hrRzRpNlV1X2JqQmFRUnhwaDJHZnRlWmNwMmNrczBCMjlJbFl3MkU3ZU1xZVBubVJtVE5yRkV1LU0iLCJyZWNvcmRJZCI6IjcwMDFjZmIxNDQ1YzdmZmU0NDgxOTgzMjU2ZjI0OWNkNWI2MDc4M2U1OTdhZjMwNjRhZmFhNDlhYmVmMzlhYTQiLCJpYXQiOjEwMDAsImV4cCI6MTkwMH0.gmuBsjpNJkz8xrfJWWmov03WX4j3AIl8lNXIh4B4ZOqaGBFaK4QHR_rrAMCOTup6WO0Bw_e1PTgjURqW-x7vLuD7cXdToRUgTDmj4kbAs8OjXKwUeZp7YryGaow13Frw",
+        "issuedAt": 1000,
+        "bytes": "7769746e657373207075626c697368657220636f6e7472616374"
+      },
+      "jwks": {
+        "keys": [
+          {
+            "kid": "panopticon-test-only",
+            "kty": "EC",
+            "crv": "P-384",
+            "alg": "ES384",
+            "use": "sig",
+            "key_ops": [
+              "verify"
+            ],
+            "x": "KDwdc2XOR4jyn46_I07f_q1v6Zf76l_6LVjMnfp7HFCLBVJvVbnrsgQPBbSPttDh",
+            "y": "lHXJkGHkG4i6Uu_bjBaQRxph2GfteZcp2cks0B29IlYw2E7eMqePnmRmTNrFEu-M",
+            "notBefore": 1001,
+            "notAfter": 1002
+          }
+        ]
+      },
+      "name": "panopticon-publisher-before-window",
+      "reason": "bad-attestation"
+    },
+    {
+      "operation": "verify-acl-attest",
+      "input": {
+        "jws": "eyJhbGciOiJFUzM4NCIsImtpZCI6InBhbm9wdGljb24tdGVzdC1vbmx5IiwidHlwIjoiSldUIn0.eyJ0eXAiOiJzb2NpYWNsLWFjbC1hdHRlc3QtdjEiLCJwcmluY2lwYWwiOiJLRHdkYzJYT1I0anluNDZfSTA3Zl9xMXY2WmY3NmxfNkxWak1uZnA3SEZDTEJWSnZWYm5yc2dRUEJiU1B0dERoLmxIWEprR0hrRzRpNlV1X2JqQmFRUnhwaDJHZnRlWmNwMmNrczBCMjlJbFl3MkU3ZU1xZVBubVJtVE5yRkV1LU0iLCJyZWNvcmRJZCI6IjcwMDFjZmIxNDQ1YzdmZmU0NDgxOTgzMjU2ZjI0OWNkNWI2MDc4M2U1OTdhZjMwNjRhZmFhNDlhYmVmMzlhYTQiLCJpYXQiOjEwMDAsImV4cCI6MTkwMH0.gmuBsjpNJkz8xrfJWWmov03WX4j3AIl8lNXIh4B4ZOqaGBFaK4QHR_rrAMCOTup6WO0Bw_e1PTgjURqW-x7vLuD7cXdToRUgTDmj4kbAs8OjXKwUeZp7YryGaow13Frw",
+        "issuedAt": 1000,
+        "bytes": "7769746e657373207075626c697368657220636f6e7472616374"
+      },
+      "jwks": {
+        "keys": [
+          {
+            "kid": "panopticon-test-only",
+            "kty": "EC",
+            "crv": "P-384",
+            "alg": "ES384",
+            "use": "sig",
+            "key_ops": [
+              "verify"
+            ],
+            "x": "KDwdc2XOR4jyn46_I07f_q1v6Zf76l_6LVjMnfp7HFCLBVJvVbnrsgQPBbSPttDh",
+            "y": "lHXJkGHkG4i6Uu_bjBaQRxph2GfteZcp2cks0B29IlYw2E7eMqePnmRmTNrFEu-M",
+            "notBefore": 999,
+            "notAfter": 1000
+          }
+        ]
+      },
+      "name": "panopticon-publisher-at-window-end",
+      "reason": "bad-attestation"
+    },
+    {
+      "operation": "verify-acl-attest",
+      "input": {
+        "jws": "eyJhbGciOiJFUzM4NCIsImtpZCI6InBhbm9wdGljb24tdGVzdC1vbmx5IiwidHlwIjoiSldUIn0.eyJ0eXAiOiJzb2NpYWNsLWFjbC1hdHRlc3QtdjEiLCJwcmluY2lwYWwiOiJLRHdkYzJYT1I0anluNDZfSTA3Zl9xMXY2WmY3NmxfNkxWak1uZnA3SEZDTEJWSnZWYm5yc2dRUEJiU1B0dERoLmxIWEprR0hrRzRpNlV1X2JqQmFRUnhwaDJHZnRlWmNwMmNrczBCMjlJbFl3MkU3ZU1xZVBubVJtVE5yRkV1LU0iLCJyZWNvcmRJZCI6IjcwMDFjZmIxNDQ1YzdmZmU0NDgxOTgzMjU2ZjI0OWNkNWI2MDc4M2U1OTdhZjMwNjRhZmFhNDlhYmVmMzlhYTQiLCJpYXQiOjEwMDAsImV4cCI6MTkwMH0.gmuBsjpNJkz8xrfJWWmov03WX4j3AIl8lNXIh4B4ZOqaGBFaK4QHR_rrAMCOTup6WO0Bw_e1PTgjURqW-x7vLuD7cXdToRUgTDmj4kbAs8OjXKwUeZp7YryGaow13Frw",
+        "issuedAt": 1000,
+        "bytes": "7769746e657373207075626c697368657220636f6e7472616374"
+      },
+      "jwks": {
+        "keys": [
+          {
+            "kid": "panopticon-test-only",
+            "kty": "EC",
+            "crv": "P-384",
+            "alg": "ES384",
+            "use": "sig",
+            "key_ops": [
+              "verify"
+            ],
+            "x": "KDwdc2XOR4jyn46_I07f_q1v6Zf76l_6LVjMnfp7HFCLBVJvVbnrsgQPBbSPttDh",
+            "y": "lHXJkGHkG4i6Uu_bjBaQRxph2GfteZcp2cks0B29IlYw2E7eMqePnmRmTNrFEu-M",
+            "notBefore": 1000,
+            "notAfter": null
+          }
+        ]
+      },
+      "name": "panopticon-publisher-missing-window",
+      "reason": "bad-attestation"
     }
   ]
 }
