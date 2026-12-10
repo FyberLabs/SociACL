@@ -1,7 +1,7 @@
 //! Independent group key snapshots. Inputs must come from current admitted
 //! membership and identity histories; a snapshot never grants media access.
 use crate::{canonical, EncDiscError, GroupPredicate};
-use sociacl_ids::{object_principal, ObjectId, PrincipalId};
+use sociacl_ids::{object_principal, parse_encryption_public_key, ObjectId, PrincipalId};
 const MAX_SAFE: u64 = 9_007_199_254_740_991;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -37,9 +37,10 @@ pub fn group_key_snapshot_bytes(snapshot: &GroupKeySnapshot) -> Result<Vec<u8>, 
         || snapshot.owner_identity_head > MAX_SAFE || snapshot.members.len() > 64 {
         return Err(EncDiscError::EpochRejected);
     }
-    for value in [&snapshot.set_owner, &snapshot.owner_signing_pub, &snapshot.owner_encryption_pub] {
+    for value in [&snapshot.set_owner, &snapshot.owner_signing_pub] {
         principal(value)?;
     }
+    parse_encryption_public_key(&snapshot.owner_encryption_pub).map_err(|_| EncDiscError::EpochRejected)?;
     let mut fields = vec!["s3rch-group-key-snapshot-v1".to_string(), snapshot.predicate.as_str().to_string(),
         snapshot.set_id.clone(), snapshot.set_owner.clone(), snapshot.owner_signing_pub.clone(),
         snapshot.owner_encryption_pub.clone(), snapshot.owner_identity_head.to_string(), snapshot.members.len().to_string()];
@@ -49,7 +50,8 @@ pub fn group_key_snapshot_bytes(snapshot: &GroupKeySnapshot) -> Result<Vec<u8>, 
             || previous.is_some_and(|value| value.as_bytes() >= member.accessor.as_bytes()) {
             return Err(EncDiscError::EpochRejected);
         }
-        for value in [&member.accessor, &member.signing_pub, &member.encryption_pub] { principal(value)?; }
+        for value in [&member.accessor, &member.signing_pub] { principal(value)?; }
+        parse_encryption_public_key(&member.encryption_pub).map_err(|_| EncDiscError::EpochRejected)?;
         if member.accessor == snapshot.set_owner && (member.signing_pub != snapshot.owner_signing_pub
             || member.encryption_pub != snapshot.owner_encryption_pub || member.identity_head != snapshot.owner_identity_head) {
             return Err(EncDiscError::EpochRejected);

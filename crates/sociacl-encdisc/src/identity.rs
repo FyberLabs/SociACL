@@ -514,7 +514,7 @@ impl<C: crate::store_write::PublishedChain> KeyWrapStore for MemoryKeyWrapStore<
             || index.wrap_id != wrap.wrap_id
             || index.epub != wrap.epub
             || wrap.epub.is_empty()
-            || wrap.signature.len() != 128
+            || wrap.signature.len() != 192
             || wrap.ciphertext_hex.len() > crate::limits::DELIVERY_BLOB_MAX * 2
             || wrap.ciphertext_hex.is_empty()
             || hexutil::decode_hex(&wrap.signature).is_err()

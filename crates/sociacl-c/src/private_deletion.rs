@@ -32,7 +32,7 @@ fn verify(proof: &[u8], expected: &[u8], now: u64) -> bool {
     if ![proof,expected].iter().all(|raw| serde_json::from_slice::<serde_json::Value>(raw).is_ok_and(|v| v.is_object())) { return false; }
     let (Ok(p),Ok(e))=(serde_json::from_slice::<Proof>(proof),serde_json::from_slice::<Expected>(expected)) else { return false; };
     if !uuid(&e.tenant) || !e.object.starts_with("media_") || [&e.object,&e.owner,&e.owner_pub].iter().any(|s| !text(s))
-        || !hex(&e.fence,64) || !hex(&p.signature,128) || [e.object_version,e.issued_at,e.expires_at,now].iter().any(|n| *n>MAX_SAFE)
+        || !hex(&e.fence,64) || !hex(&p.signature,192) || [e.object_version,e.issued_at,e.expires_at,now].iter().any(|n| *n>MAX_SAFE)
         || e.expires_at<=e.issued_at || e.expires_at-e.issued_at>60000 || now<e.issued_at || now>=e.expires_at { return false; }
     let bytes=message(&e);
     let encoded: String=bytes.iter().map(|b| format!("{b:02x}")).collect();

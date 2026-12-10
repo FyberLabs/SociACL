@@ -47,7 +47,7 @@ fn verify(proof: &[u8], expected: &[u8]) -> bool {
     };
     if [&expected.owner_pub, &expected.object, &expected.accessor, &expected.owner].iter().any(|v| !text(v))
         || [expected.from, expected.until, expected.epoch, expected.grant_revision].iter().any(|n| *n > MAX_SAFE)
-        || expected.stated > 1 || !hex(&proof.signature, 128)
+        || expected.stated > 1 || !hex(&proof.signature, 192)
         || (!expected.item_ciphertext_digest.is_empty() && !hex(&expected.item_ciphertext_digest, 64)) {
         return false;
     }

@@ -25,7 +25,7 @@ fn verify(proof: &[u8], expected: &[u8]) -> bool {
         || p.settle_window_ms != e.settle_window_ms || p.config_revision != e.config_revision
         || [p.settle_window_ms, p.config_revision].iter().any(|n| *n > MAX_SAFE)
         || [&p.owner, &p.set_id, &e.owner_pub].iter().any(|v| !text(v))
-        || p.signature.len() != 128 || !p.signature.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)) { return false; }
+        || p.signature.len() != 192 || !p.signature.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)) { return false; }
     let predicate = match p.predicate.as_str() {
         "same-group" => GroupPredicate::SameGroup,
         "named-circle" => GroupPredicate::NamedCircle,
