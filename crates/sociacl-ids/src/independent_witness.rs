@@ -48,7 +48,7 @@ pub fn parse_witness_request(v: &Value) -> Result<WitnessRequest, Reason> {
     let epoch = number(&v["epoch"])?; let issued_at = number(&v["issuedAt"])?; let expires_at = number(&v["expiresAt"])?;
     if number(&v["v"])? != 1 || !matches!(op,"rotate"|"revoke") || !hash(record) || !hash(policy)
         || epoch == 0 || expires_at <= issued_at || expires_at-issued_at > 600 { return Err(Reason::BadAttestation); }
-    Ok(WitnessRequest { principal: parse_principal_id(text(&v["principal"],87)?)?, operation: op.into(),
+    Ok(WitnessRequest { principal: parse_principal_id(text(&v["principal"],129)?)?, operation: op.into(),
         record_digest: record.into(), policy_id: policy.into(), epoch, issued_at, expires_at, sig: text(&v["sig"],128)?.into() })
 }
 pub fn witness_request_bytes(r: &WitnessRequest) -> Result<Vec<u8>, Reason> {
@@ -80,7 +80,7 @@ pub fn verify_independent_witnesses(request: &Value, receipts: &Value, policy: &
         let mut parsed = Vec::new();
         for k in entries {
             fields(k,&["key","notBefore","notAfter"])?;
-            let key = parse_principal_id(text(&k["key"],87)?)?;
+            let key = parse_principal_id(text(&k["key"],129)?)?;
             let before = number(&k["notBefore"])?; let after = number(&k["notAfter"])?;
             if key == r.principal || before >= after || !keys.insert(key.as_ref().to_owned()) { return Err(Reason::BadAttestation); }
             parsed.push((key,before,after));
@@ -121,7 +121,7 @@ pub fn independent_witness_policy_bytes(policy: &Value) -> Result<Vec<u8>, Reaso
         let mut keys = Vec::new();
         for key in array(&op["keys"],4)? {
             fields(key, &["key","notBefore","notAfter"])?;
-            let principal = parse_principal_id(text(&key["key"],87)?)?;
+            let principal = parse_principal_id(text(&key["key"],129)?)?;
             keys.push((principal.to_string(),number(&key["notBefore"])?,number(&key["notAfter"])?));
         }
         keys.sort_by(|a,b| a.0.cmp(&b.0));
