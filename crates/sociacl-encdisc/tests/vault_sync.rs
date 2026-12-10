@@ -25,7 +25,7 @@ fn shared_sync_head_transcript_and_parser_boundaries() {
     too_large.issued_at = u64::MAX;
     assert!(vault_sync_head_signing_bytes(&too_large).is_err());
     let mut changed_signature = head.clone();
-    changed_signature.sig = "B".repeat(86);
+    changed_signature.sig = "B".repeat(128);
     assert_eq!(vault_sync_head_floor(&head).unwrap(), vault_sync_head_floor(&changed_signature).unwrap());
 }
 
