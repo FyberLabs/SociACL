@@ -46,7 +46,7 @@ fn authenticated_head_requires_current_history_and_expected_namespace() {
     assert!(verify_vault_sync_head(&head, &head.owner, &"56".repeat(32), &[], &ctx).is_err());
     assert!(verify_vault_sync_head(&head, "wrong-owner", &head.vault_id, &[], &ctx).is_err());
     for patch in [json!({"indexDigest":"45".repeat(32)}), json!({"keybagDigest":"45".repeat(32)}),
-        json!({"minimumProfile":2}), json!({"sig":"A".repeat(86)})] {
+        json!({"minimumProfile":2}), json!({"sig":"A".repeat(128)})] {
         let mut value = vector()["head"].clone();
         value["sig"] = json!(head.sig);
         value.as_object_mut().unwrap().extend(patch.as_object().unwrap().clone());
