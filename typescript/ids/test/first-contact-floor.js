@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { IDBFactory, IDBObjectStore } from 'fake-indexeddb';
 import { openFirstContactFloor } from '../src/first-contact-floor.js';
-const owner='axfR8uEsQkf4vOblY6RA8ncDfYEt6zOg9KE5RdiYwpY.T-NC4v4af5uO5-tKfA-eFivOM1drMV7Oy7ZAaDe_UfU';
+const { p: owner } = JSON.parse(readFileSync(new URL('./test-keys.json', import.meta.url)));
 const anchor={revision:1,digest:'ab'.repeat(32)},next={revision:2,digest:'cd'.repeat(32)};
 const options=()=>({name:'floors',owner,anchor,now:()=>100,create:true,indexedDB:new IDBFactory()});
 const verify=()=>{};

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { p384 } from '@noble/curves/nist.js';
+import { p256, p384 } from '@noble/curves/nist.js';
 import * as ids from '../src/index.js';
 
 const secret = n => Uint8Array.from([...Array(47).fill(0), n]);
@@ -436,14 +436,19 @@ test('owner-chain see/post/object verifiers use signoff-v1', () => {
   assert.equal(objRow.value.mode, 'owner-chain');
 });
 test('owner history returns a durable head and a key timeline without deployment JWKS', () => {
-  const binding = { v: 1, kind: 'genesis-epub', principal: k1, epub: kOther, issuedAt: at };
+  const wrappingKey = n => {
+    const point = p256.getPublicKey(secret(n).subarray(16), false);
+    return b64(point.subarray(1, 33)) + '.' + b64(point.subarray(33));
+  };
+  const epub = wrappingKey(9);
+  const binding = { v: 1, kind: 'genesis-epub', principal: k1, epub, issuedAt: at };
   binding.keySig = signScalar(ids.signingBytes(binding).value, 1);
   const genesisEpubBindings = [binding, { ...binding, attest: 'untrusted witness' }];
   const initial = ids.resolveOwnerHistory(k1, [], { now: ctx.now, genesisEpubBindings });
   assert.equal(initial.ok, true);
-  assert.equal(initial.value.bindingEpub, kOther);
+  assert.equal(initial.value.bindingEpub, epub);
   const forged = ids.resolveOwnerHistory(k1, [], {
-    now: ctx.now, genesisEpubBindings: [{ ...binding, epub: kAlice }],
+    now: ctx.now, genesisEpubBindings: [{ ...binding, epub: wrappingKey(7) }],
   });
   assert.equal(forged.value.bindingEpub, null);
 
