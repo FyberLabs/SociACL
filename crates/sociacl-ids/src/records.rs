@@ -2454,7 +2454,7 @@ pub fn verify_key_signature(key: &PrincipalId, sig: &str, message: &[u8]) -> Res
         Err(Reason::BadSignature)
     }
 }
-/// Sign ids bytes with a 32-byte SEA scalar. `expected_key` is the resolver's current key.
+/// Sign ids bytes with a 48-byte P-384 scalar. `expected_key` is the resolver's current key.
 /// The working copy of the scalar is [`Zeroizing`]. A bad scalar or a different public key is [`Reason::BadKey`].
 /// The result is raw r||s, base64url, low-S canonical, matching TS `signWithKeyring`.
 pub fn sign_with_keyring(
@@ -2465,7 +2465,7 @@ pub fn sign_with_keyring(
     if scalar.len() != 48 {
         return Err(Reason::BadKey);
     }
-    let mut held = Zeroizing::new([0u8; 32]);
+    let mut held = Zeroizing::new([0u8; 48]);
     held.copy_from_slice(scalar);
     let signing = SigningKey::from_slice(held.as_ref()).map_err(|_| Reason::BadKey)?;
     let point = signing.verifying_key().to_sec1_point(false);

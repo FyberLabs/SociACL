@@ -149,7 +149,7 @@ export async function sealContactLaneGrant(senderPrincipal: string,
     const laneId = deriveContactLane(secret, owner, sender);
     if (baseLanes.includes(laneId) || secrets.includes(laneId)) throw Error('bad-lane');
     signing = unb64(privateKey);
-    if (signing.length !== 32) throw Error('bad-key');
+    if (signing.length !== 48) throw Error('bad-key');
     const signingKey = signingSeaPoint(signing);
     const ownerResolution = resolveCurrentKey(owner, original.rotations, original.context);
     const ownerHistory = original.context.history(owner, startedAt, startedAt);

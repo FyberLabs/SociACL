@@ -59,7 +59,7 @@ impl AuthenticatedPresenterChannel {
         if accessor.is_empty() {
             return Err(EncDiscError::EmptyAccount);
         }
-        sea::parse_sea_point(reader_pub)?;
+        sociacl_ids::parse_principal_id(reader_pub).map_err(|_| EncDiscError::BadKey)?;
         Ok(Self {
             accessor: accessor.to_string(),
             reader_pub: reader_pub.to_string(),

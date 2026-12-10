@@ -600,7 +600,7 @@ fn check_readers(readers: &[EnrolledSeaPub], named: &NamedSet) -> Result<(), Enc
             return Err(EncDiscError::PubMismatch);
         }
         parse_sea_point(&reader.epub)?;
-        parse_sea_point(&reader.sea_pub)?;
+        sociacl_ids::parse_principal_id(&reader.sea_pub).map_err(|_| EncDiscError::BadKey)?;
     }
     Ok(())
 }
