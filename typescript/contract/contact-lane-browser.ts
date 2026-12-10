@@ -5,7 +5,7 @@ import { decodeSigningPublicKey } from '../ids/src/index.js';
 import { p256, p384 } from '@noble/curves/nist.js';
 import { hkdf } from '@noble/hashes/hkdf.js';
 import { sha256 } from '@noble/hashes/sha2.js';
-import { parsePrincipalId, resolveCurrentKey, type ResolutionContext } from '../ids/src/index.js';
+import { parseEncryptionPublicKey, parsePrincipalId, resolveCurrentKey, type ResolutionContext } from '../ids/src/index.js';
 import { b64, unb64, hex, unhex, lp, data, integer } from '../ids/src/util.js';
 import type { ContactLaneGrant, OpenedContactLane } from '../ids/src/contact-lane.js';
 
@@ -43,7 +43,9 @@ function signingSeaPoint(secret: Uint8Array): string {
   return b64(raw.subarray(1, 49)) + '.' + b64(raw.subarray(49));
 }
 function point(value: string): Uint8Array {
-  const parts = principal(value).split('.');
+  const key = parseEncryptionPublicKey(value);
+  if (!key.ok) throw Error('bad-point');
+  const parts = key.value.split('.');
   const bytes = new Uint8Array(65);
   bytes[0] = 4;
   bytes.set(unb64(parts[0]!), 1);
