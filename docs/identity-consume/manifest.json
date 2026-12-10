@@ -27,7 +27,7 @@
     "vectors/encrypted-discovery/browser-keyring.json": "af15c25fc08186236e6108c4569bab2baf46da07dd93f9704308c5be393100ef",
     "vectors/encrypted-discovery/sea-fixture.json": "77fc87f6156a0e3f6be083e836c91147078087b8ebdc78328f423a9e1c1b8e45",
     "vectors/encrypted-discovery/wrap.json": "8ebb0f5a28b85a7466cdd220d16988078721188a65f77c12e4dc1f26acdd468e",
-    "vectors/first-contact/v1.json": "391776b37ef0f3e550d1886fb1bf6a3dd73b4ccaa16d21240423d14a93e049b9",
+    "vectors/first-contact/v1.json": "54fe445a10258c05627feba9038fd063f75e8ed111ee2e0b92a0f3354364eb01",
     "vectors/ids/edges.json": "4bbb146eaf05ebc3ef0df710dcc7a2bdd64bf9d50db0da51af7ca5da2781d3cd",
     "vectors/ids/network.json": "0c6522baf13ba83cb92193a7e522993e52414d82bf920b6e2fc19ef25247eb1c",
     "vectors/ids/object.json": "0925fffee46e88615e412ea8816cd43512c80e3dd5745733ef09e0ec44251e1a",

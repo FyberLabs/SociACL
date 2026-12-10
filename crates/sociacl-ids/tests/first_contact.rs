@@ -13,9 +13,9 @@ fn descriptor(v: &Value) -> FirstContactDescriptor {
         max_message_bytes: d["maxMessageBytes"].as_u64().unwrap() as usize }
 }
 fn signed(mut row: Value) -> Value {
-    row["sig"] = json!("A".repeat(86));
+    row["sig"] = json!("A".repeat(128));
     let request = parse_first_contact_request(&row).unwrap();
-    let mut key = [0; 32]; key[31] = 1;
+    let mut key = [0; 48]; key[47] = 1;
     row["sig"] = json!(sign_with_keyring(&key, &first_contact_request_bytes(&request).unwrap(), &request.sender).unwrap());
     row
 }

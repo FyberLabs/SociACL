@@ -7,11 +7,11 @@ use std::collections::{BTreeMap, BTreeSet};
 #[test]
 fn confidential_first_contact_and_cross_language() {
     let v: Value = serde_json::from_str(include_str!("../../../vectors/first-contact/v1.json")).unwrap();
-    let mut row = v["request"].clone(); row["sig"] = json!("A".repeat(86));
+    let mut row = v["request"].clone(); row["sig"] = json!("A".repeat(128));
     let r = parse_first_contact_request(&row).unwrap();
-    let mut scalar = [0u8; 32]; scalar[31] = 1;
-    row["sig"] = json!(sign_with_keyring(&scalar, &first_contact_request_bytes(&r).unwrap(), &r.sender).unwrap());
-    scalar[31] = 2;
+    let mut signing = [0u8; 48]; signing[47] = 1;
+    row["sig"] = json!(sign_with_keyring(&signing, &first_contact_request_bytes(&r).unwrap(), &r.sender).unwrap());
+    let mut scalar = [0u8; 32]; scalar[31] = 2;
     let private = Base64UrlUnpadded::encode_string(&scalar);
     let d = &v["descriptor"];
     let descriptor = FirstContactSealDescriptor {
@@ -44,8 +44,7 @@ fn confidential_first_contact_and_cross_language() {
     assert!(open_first_contact_request(&blob, &Base64UrlUnpadded::encode_string(&scalar), &descriptor, &[], &ctx).is_err());
     let mut bom = row.clone(); bom["message"] = json!("\u{feff}hello");
     let bom_request = parse_first_contact_request(&bom).unwrap();
-    scalar[31] = 1;
-    bom["sig"] = json!(sign_with_keyring(&scalar, &first_contact_request_bytes(&bom_request).unwrap(), &r.sender).unwrap());
+    bom["sig"] = json!(sign_with_keyring(&signing, &first_contact_request_bytes(&bom_request).unwrap(), &r.sender).unwrap());
     assert_eq!(open_first_contact_request(&seal_first_contact_request(&bom, &descriptor).unwrap(),
         &private, &descriptor, &[], &ctx).unwrap().request.message, "\u{feff}hello");
     let mut forged = row.clone(); forged["message"] = json!("forged");
