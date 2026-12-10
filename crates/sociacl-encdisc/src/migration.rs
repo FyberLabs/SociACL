@@ -1299,8 +1299,9 @@ mod tests {
 
     #[test]
     fn an_invalid_principal_is_not_admitted_as_an_empty_soul() {
-        let object = sociacl_ids::parse_object_id("item_p_6b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c2964fe342e2fe1a7f9b8ee7eb4a7c0f9e162bce33576b315ececbb6406837bf51f5_11111111111111111111111111111111").unwrap();
-        let owner = sociacl_ids::parse_principal_id("axfR8uEsQkf4vOblY6RA8ncDfYEt6zOg9KE5RdiYwpY.T-NC4v4af5uO5-tKfA-eFivOM1drMV7Oy7ZAaDe_UfU").unwrap();
+        let (public, _) = crate::sea::test_keys::signing_pair(1);
+        let owner = sociacl_ids::parse_principal_id(&public).unwrap();
+        let object = sociacl_ids::mint_object_id("item", &owner).unwrap();
         let migration = ProtocolMigration {
             object: object.clone(),
             from_version: 1,

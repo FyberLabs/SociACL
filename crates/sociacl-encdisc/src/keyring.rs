@@ -932,7 +932,7 @@ fn encryption_point(
     epub: &str,
     epriv: Option<&str>,
 ) -> Result<(EncryptionPublicKey, Option<Zeroizing<String>>), EncDiscError> {
-    let parsed = parse_encryption_public_key(epub).map_err(reject)?;
+    let parsed = parse_encryption_public_key(epub).map_err(|_| EncDiscError::EpubMismatch)?;
     if parsed.as_ref() != epub {
         return Err(EncDiscError::EpubMismatch);
     }
@@ -1332,7 +1332,7 @@ mod tests {
         };
         expect_err(
             &v,
-            "epubReuse",
+            "epubMismatch",
             rotate_keyring(&keyring, &names, lost, &[], &ctx, || Ok(same_point)).unwrap_err(),
         );
         let held_signing = RotationMint {
@@ -1717,7 +1717,7 @@ mod tests {
             scalar_sea(v["witnessed"]["currentScalar"].as_u64().unwrap() as u8);
         let (current_epub, current_epriv) =
             wrapping_scalar(v["witnessed"]["epubScalar"].as_u64().unwrap() as u16);
-        let (other_pub, other_priv) = scalar_sea(8);
+        let (other_pub, other_priv) = wrapping_scalar(8);
         assert_eq!(genesis_pub, records["context"]["genesis"].as_str().unwrap());
         assert_eq!(genesis_pub, rotation["principal"].as_str().unwrap());
         assert_eq!(current_pub, rotation["nextKey"].as_str().unwrap());
@@ -2120,7 +2120,7 @@ mod tests {
         )
         .unwrap();
         assert_eq!(imported.current_epub().as_ref(), epub);
-        let (other_pub, other_priv) = scalar_sea(8);
+        let (other_pub, other_priv) = wrapping_scalar(8);
         expect_err(
             &v,
             "epubMismatch",
@@ -2217,7 +2217,7 @@ mod tests {
         let v = ring();
         let (signing_pub, signing_priv) = scalar_sea(1);
         let (epub, epriv) = wrapping_scalar(9);
-        let retired_owned: Vec<_> = (20u16..1044).map(scalar_sea_n).collect();
+        let retired_owned: Vec<_> = (20u16..1044).map(wrapping_scalar).collect();
         let retired: Vec<(&str, &str)> = retired_owned
             .iter()
             .map(|(point, secret)| (point.as_str(), secret.as_str()))
