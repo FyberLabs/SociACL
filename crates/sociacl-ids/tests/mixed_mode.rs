@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 #[test]
 fn witnessed_history_rejects_owner_rotate_variants_and_nonprintable_kinds() {
     let genesis = parse_principal_id(
-        "axfR8uEsQkf4vOblY6RA8ncDfYEt6zOg9KE5RdiYwpY.T-NC4v4af5uO5-tKfA-eFivOM1drMV7Oy7ZAaDe_UfU",
+        "qofKIr6LBTeOscce8yCtdG4dO2KLp5uYWfdB4IJUKjhVAvJdv1UpbDpUXjhydgq3.NhfeSpYmLG9dnpi_kpLcKfj0Hb0omhR86doxE7XwuMAKYLHOHX6BnXpDHXyQ6g5f",
     )
     .unwrap();
     let jwks = Jwks { keys: vec![] };

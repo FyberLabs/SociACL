@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { p256 } from "@noble/curves/nist.js";
+import { p384 } from "@noble/curves/nist.js";
 import * as ids from "../ids/src/index.js";
 import { admitMembership, admitObjectSet, membershipAssentBytes, MemoryGroupGraph, objectSetBytes } from "../src/group.js";
 import { admittedPost, checkPost, factorGrants } from "../src/post.js";
@@ -12,10 +12,10 @@ import * as seeApi from "../src/see.js";
 import * as gunApi from "../src/gun.js";
 import { b64 } from "../ids/scripts/vector-util.mjs";
 
-const secret = (n) => { const b = new Uint8Array(32); b[31] = n; return b; };
+const secret = (n) => { const b = new Uint8Array(48); b[47] = n; return b; };
 const principal = (n) => {
-  const pub = p256.getPublicKey(secret(n), false);
-  const id = ids.parsePrincipalId(b64(pub.slice(1, 33)) + "." + b64(pub.slice(33)));
+  const pub = p384.getPublicKey(secret(n), false);
+  const id = ids.parsePrincipalId(b64(pub.slice(1, 49)) + "." + b64(pub.slice(49)));
   if (!id.ok) throw new Error(id.reason);
   return id.value;
 };

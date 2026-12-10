@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fc from 'fast-check';
-import { p256 } from '@noble/curves/nist.js';
+import { p384 } from '@noble/curves/nist.js';
 import * as ids from '../src/index.js';
 import { hex,b64 } from '../src/util.js';
 import { pct } from '../src/ids.js';
@@ -13,8 +13,9 @@ test('10k roundtrips, idempotence, injectivity and segment safety across all fam
   fc.assert(fc.property(bytes(32),bytes(20),bytes(16),fc.integer({min:1,max:1000000}),(seed,wallet,object,n)=>{
     // Scalar reduced into 1..2^255, safely below the curve order.
     seed[0]&=0x7f; seed[31]|=1;
-    const point=p256.getPublicKey(seed,false);
-    const p=val(ids.parsePrincipalId(b64(point.slice(1,33))+'.'+b64(point.slice(33))));
+    const scalar=new Uint8Array(48); scalar.set(seed,16);
+    const point=p384.getPublicKey(scalar,false);
+    const p=val(ids.parsePrincipalId(b64(point.slice(1,49))+'.'+b64(point.slice(49))));
     const w=val(ids.parseWalletInput('0x'+hex(wallet)));
     const t=val(ids.parseTenantId(hex(object.slice(0,4))+'-'+hex(object.slice(4,6))+'-'+hex(object.slice(6,8))+'-'+hex(object.slice(8,10))+'-'+hex(object.slice(10))));
     const o=val(ids.mintObjectId('room',p,()=>object));
@@ -27,8 +28,9 @@ test('10k roundtrips, idempotence, injectivity and segment safety across all fam
     const all=[ids.formatPrincipalKey(p),ids.formatWalletKey(w),ids.formatOidcKey(c),ids.formatNetworkKey(n1),ids.formatSourcePathKey(s),ids.objectKey(o)];
     assert.equal(new Set(all).size,all.length);
     const secondSeed=seed.slice();secondSeed[31]^=2;
-    const point2=p256.getPublicKey(secondSeed,false);
-    const p2=val(ids.parsePrincipalId(b64(point2.slice(1,33))+'.'+b64(point2.slice(33))));
+    const secondScalar=new Uint8Array(48); secondScalar.set(secondSeed,16);
+    const point2=p384.getPublicKey(secondScalar,false);
+    const p2=val(ids.parsePrincipalId(b64(point2.slice(1,49))+'.'+b64(point2.slice(49))));
     const wallet2=wallet.slice();wallet2[0]^=1;
     const w2=val(ids.parseWalletInput('0x'+hex(wallet2)));
     const n2=val(ids.parseNetworkId(n1.replace('https://node','https://other')));
@@ -44,7 +46,7 @@ test('10k roundtrips, idempotence, injectivity and segment safety across all fam
     assert.notEqual(claim,val(ids.deriveClaimId('ens:'+hex(secondSeed))));
     assert.notEqual(ext,val(ids.deriveExternalId(s2,'provider/'+n)));
 
-    all.forEach(k=>assert.match(k,/^[A-Za-z0-9_:-]{1,180}$/));
+    all.forEach(k=>assert.match(k,/^[A-Za-z0-9_:-]{1,256}$/));
     const changed=o2;
     assert.notEqual(ids.objectKey(o),ids.objectKey(changed));
     assert.notEqual(ids.formatOidcKey(c),ids.formatOidcKey({...c,sub:c.sub+'x'}));
@@ -63,7 +65,7 @@ test('100k arbitrary values cannot throw in any edge parser or record verifier',
 });
 test('one million CSPRNG mints parse and have no duplicates',()=>{
   const seen=new Set();
-  const creator=val(ids.parsePrincipalId('axfR8uEsQkf4vOblY6RA8ncDfYEt6zOg9KE5RdiYwpY.T-NC4v4af5uO5-tKfA-eFivOM1drMV7Oy7ZAaDe_UfU'));
+  const creator=val(ids.parsePrincipalId('qofKIr6LBTeOscce8yCtdG4dO2KLp5uYWfdB4IJUKjhVAvJdv1UpbDpUXjhydgq3.NhfeSpYmLG9dnpi_kpLcKfj0Hb0omhR86doxE7XwuMAKYLHOHX6BnXpDHXyQ6g5f'));
   for(let i=0;i<1_000_000;i++){const id=val(ids.mintObjectId('room',creator));assert.equal(val(ids.parseObjectId(id)),id);assert.equal(val(ids.objectPrincipal(id)),creator);seen.add(id);}
   assert.equal(seen.size,1_000_000);
 });
@@ -73,11 +75,11 @@ test('hostile objects never invoke getters or coercion; RNG failure is closed',(
   assert.deepEqual(ids.verifyWalletLink(hostile,1),{ok:false,reason:'bad-record'});
   assert.deepEqual(ids.parseOidcCredential(new Proxy({},{ownKeys(){throw Error('proxy');}})),{ok:false,reason:'bad-record'});
   assert.equal(reads,0);
-  const creator=val(ids.parsePrincipalId('axfR8uEsQkf4vOblY6RA8ncDfYEt6zOg9KE5RdiYwpY.T-NC4v4af5uO5-tKfA-eFivOM1drMV7Oy7ZAaDe_UfU'));
+  const creator=val(ids.parsePrincipalId('qofKIr6LBTeOscce8yCtdG4dO2KLp5uYWfdB4IJUKjhVAvJdv1UpbDpUXjhydgq3.NhfeSpYmLG9dnpi_kpLcKfj0Hb0omhR86doxE7XwuMAKYLHOHX6BnXpDHXyQ6g5f'));
   for(const rng of [()=>new Uint8Array(15),()=>{throw Error('rng');}]) assert.deepEqual(ids.mintObjectId('room',creator,rng),{ok:false,reason:'rng-failure'});
 });
 test('zod adapters preserve parser reasons and return branded values',()=>{
   const r=schemas.objectId.safeParse('room.alpha');assert.equal(r.success,false);assert.equal(r.error.issues[0].message,'bad-alphabet');
-  const creator=val(ids.parsePrincipalId('axfR8uEsQkf4vOblY6RA8ncDfYEt6zOg9KE5RdiYwpY.T-NC4v4af5uO5-tKfA-eFivOM1drMV7Oy7ZAaDe_UfU'));
+  const creator=val(ids.parsePrincipalId('qofKIr6LBTeOscce8yCtdG4dO2KLp5uYWfdB4IJUKjhVAvJdv1UpbDpUXjhydgq3.NhfeSpYmLG9dnpi_kpLcKfj0Hb0omhR86doxE7XwuMAKYLHOHX6BnXpDHXyQ6g5f'));
   const id=val(ids.mintObjectId('room',creator));assert.equal(schemas.objectId.parse(id),id);
 });

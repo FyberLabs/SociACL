@@ -8,7 +8,7 @@ import {signMembershipAssent,signObjectSet,signGroupCancel,parseMembershipAssent
 import {runGroupCase} from './group-case.js';
 const vectors=JSON.parse(readFileSync(new URL('../../vectors/mesh/v2/group.json',import.meta.url)));
 const keys=JSON.parse(readFileSync(new URL('../ids/test/test-keys.json',import.meta.url)));
-const scalar=n=>{const key=new Uint8Array(32);key[31]=n;return key;};
+const scalar=n=>{const key=new Uint8Array(48);key[47]=n;return key;};
 const unsigned=row=>{const {sig,...draft}=row;return draft;};
 const steps=vectors.accept[0].steps;
 const member=unsigned(steps.find(step=>step.op==='admit-member').row);

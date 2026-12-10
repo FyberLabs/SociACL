@@ -7,7 +7,7 @@ import { acceptForumNeedTransition as needStep, acceptForumOfferTransition as of
 const doc = JSON.parse(readFileSync(new URL('../../vectors/mesh/forums.json', import.meta.url)));
 const vector = JSON.parse(readFileSync(new URL('../../vectors/mesh/v2/see.json', import.meta.url)));
 function sign(bytes) {
-  const scalar = new Uint8Array(32); scalar[31] = 1;
+  const scalar = new Uint8Array(48); scalar[47] = 1;
   const signed = signWithKeyring(scalar, bytes, doc.seaPubkey);
   assert.equal(signed.ok, true); return signed.value;
 }
