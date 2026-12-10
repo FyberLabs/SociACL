@@ -7,9 +7,7 @@ const {mkdtemp,rm}=await import('node:fs/promises');
 const {tmpdir}=await import('node:os');const {join}=await import('node:path');
 const {fileURLToPath}=await import('node:url');const {createServer}=await import('node:http');
 const {build}=await import('esbuild');const {chromium}=await import('playwright');
-const {p256}=await import('@noble/curves/nist.js');
-const key=n=>{const bytes=new Uint8Array(32);bytes[31]=n;return bytes;};
-const pub=n=>{const p=p256.getPublicKey(key(n),false);return Buffer.from(p.subarray(1,33)).toString('base64url')+'.'+Buffer.from(p.subarray(33)).toString('base64url');};
+const {principal:pub}=await import('./vector-util.mjs');
 const time=1700000020,principal=pub(1);
 const policy={id:'12'.repeat(32),epoch:1,threshold:3,maxFaulty:1,operators:[2,3,4,5].map(n=>({id:`operator-${n}`,keys:[{key:pub(n),notBefore:1699990000,notAfter:1700010000}]}))};
 const {outputFiles}=await build({stdin:{contents:"export {openIndependentWitnessPolicyStore} from '../../contract/independent-witness-store.ts'; export {independentWitnessTransitionDigest} from '../../contract/independent-witness-transition.ts'; export {witnessRequestBytes,witnessReceiptBytes} from '../../contract/independent-witness.ts'; export {signWithKeyring,historyState} from './index.js';",resolveDir:fileURLToPath(new URL('../src/',import.meta.url)),loader:'js'},nodePaths:[fileURLToPath(new URL('../node_modules/',import.meta.url))],bundle:true,platform:'browser',format:'esm',write:false});
@@ -20,7 +18,7 @@ async function page(create=false){
   const p=await browser.newPage();await p.goto(url);
   await p.evaluate(async({policy,principal,time,create})=>{
     const api=await import('/witness.js');
-    const scalar=n=>{const b=new Uint8Array(32);b[31]=n;return b;};
+    const scalar=n=>{const b=new Uint8Array(48);b[47]=n;return b;};
     const sign=(n,bytes,pub)=>{const s=api.signWithKeyring(scalar(n),bytes,pub);if(!s.ok)throw Error(s.reason);return s.value;};
     const ctx={now:time,jwks:{keys:[]},links:new Map(),revocations:[],pinnedIss:new Set(),policy:{allowedDomains:[],allowedUris:[],allowedChainIds:[],clockSkewSeconds:0},history:(p,at,until)=>({ok:true,value:api.historyState(p,[],at,until)})};
     const request=(epoch,digest)=>{const r={v:1,principal,operation:'rotate',recordDigest:digest,policyId:policy.id,epoch,issuedAt:time-20,expiresAt:time+200};return {...r,sig:sign(1,api.witnessRequestBytes(r),principal)};};
