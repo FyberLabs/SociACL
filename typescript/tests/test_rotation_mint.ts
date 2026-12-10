@@ -1,15 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {mintRotationMaterial} from '../contract/rotation-mint.ts';
-import {p256} from '@noble/curves/nist.js';
+import {p256,p384} from '@noble/curves/nist.js';
 import {b64,unb64} from '../ids/src/util.js';
 
 test('portable mint returns matching independent pairs and wipes supplied buffers',()=>{
   const held:Uint8Array[]=[];
-  const minted=mintRotationMaterial(bytes=>{held.push(bytes);bytes[31]=held.length;});
-  for(const [pub,priv] of [[minted.signingPub,minted.signingPriv],[minted.epub,minted.epriv]]){
-    const raw=p256.getPublicKey(unb64(priv),false);
-    assert.equal(pub,`${b64(raw.subarray(1,33))}.${b64(raw.subarray(33))}`);
+  const minted=mintRotationMaterial(bytes=>{held.push(bytes);bytes[bytes.length-1]=held.length;});
+  for(const [pub,priv,curve] of [[minted.signingPub,minted.signingPriv,p384],[minted.epub,minted.epriv,p256]] as const){
+    const secret=unb64(priv);
+    const raw=curve.getPublicKey(secret,false);
+    const split=1+secret.length;
+    assert.equal(pub,`${b64(raw.subarray(1,split))}.${b64(raw.subarray(split))}`);
   }
   assert.notEqual(minted.signingPub,minted.epub);
   assert.notEqual(minted.laneId,minted.contactLaneSecret);
@@ -19,7 +21,7 @@ test('portable mint returns matching independent pairs and wipes supplied buffer
 });
 test('invalid scalar retries and equal lane material remains disjoint',()=>{
   const held:Uint8Array[]=[];
-  const minted=mintRotationMaterial(bytes=>{held.push(bytes);if(held.length>1)bytes[31]=1;});
+  const minted=mintRotationMaterial(bytes=>{held.push(bytes);if(held.length>1)bytes[bytes.length-1]=1;});
   assert.equal(held.length,5);
   assert.notEqual(minted.laneId,minted.contactLaneSecret);
   assert.ok(held.every(bytes=>bytes.every(byte=>byte===0)));
@@ -38,7 +40,7 @@ test('persistently invalid entropy refuses after bounded attempts',()=>{
 });
 test('default browser entropy source produces valid material',()=>{
   const minted=mintRotationMaterial();
-  assert.ok(p256.utils.isValidSecretKey(unb64(minted.signingPriv)));
+  assert.ok(p384.utils.isValidSecretKey(unb64(minted.signingPriv)));
   assert.ok(p256.utils.isValidSecretKey(unb64(minted.epriv)));
   assert.notEqual(minted.signingPub,minted.epub);
   assert.notEqual(minted.laneId,minted.contactLaneSecret);
