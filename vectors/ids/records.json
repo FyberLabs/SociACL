@@ -6261,7 +6261,7 @@
       ],
       "canonical": "CNmZBXuj0tlpJgBFxVuX8IkCWVmm9DTWUdIH0Z-5bp5P4Ohuvg5k-FuWqcdSld9h.joDx-lsbPO23v-jf_W26dLJ12HW8bMQ-kE5QXyVqtCVf_UPpTTniLWFQHnAKlA6A",
       "operation": "resolve",
-      "currentEpub": "YnvhrNBk0rIib-DSby0V08M-vLt_D12lHL1B8mJXODAhMX1yAv8w5Qk38IVONcXf.CXZqTLP4scIb5t2mwU8VdbLJU1JkT3dMmYZPYTcVRBYExFuNhOFlMRczpAjT8Pk0"
+      "currentEpub": "sBoXKnakYCyS0yQsuJfd4wJMdA3rshW0xrCq6Twikak.6FwQdDI32tVv7A4t-6cDeRwA93Acfha9_XxIU4_Hf-I"
     },
     {
       "name": "publish-v4",
@@ -6347,7 +6347,7 @@
       ],
       "canonical": "CNmZBXuj0tlpJgBFxVuX8IkCWVmm9DTWUdIH0Z-5bp5P4Ohuvg5k-FuWqcdSld9h.joDx-lsbPO23v-jf_W26dLJ12HW8bMQ-kE5QXyVqtCVf_UPpTTniLWFQHnAKlA6A",
       "operation": "resolve",
-      "currentEpub": "YnvhrNBk0rIib-DSby0V08M-vLt_D12lHL1B8mJXODAhMX1yAv8w5Qk38IVONcXf.CXZqTLP4scIb5t2mwU8VdbLJU1JkT3dMmYZPYTcVRBYExFuNhOFlMRczpAjT8Pk0",
+      "currentEpub": "sBoXKnakYCyS0yQsuJfd4wJMdA3rshW0xrCq6Twikak.6FwQdDI32tVv7A4t-6cDeRwA93Acfha9_XxIU4_Hf-I",
       "diagnosticReasons": [
         "missing-history"
       ]
@@ -6404,7 +6404,7 @@
       ],
       "canonical": "CNmZBXuj0tlpJgBFxVuX8IkCWVmm9DTWUdIH0Z-5bp5P4Ohuvg5k-FuWqcdSld9h.joDx-lsbPO23v-jf_W26dLJ12HW8bMQ-kE5QXyVqtCVf_UPpTTniLWFQHnAKlA6A",
       "operation": "resolve",
-      "currentEpub": "YnvhrNBk0rIib-DSby0V08M-vLt_D12lHL1B8mJXODAhMX1yAv8w5Qk38IVONcXf.CXZqTLP4scIb5t2mwU8VdbLJU1JkT3dMmYZPYTcVRBYExFuNhOFlMRczpAjT8Pk0",
+      "currentEpub": "sBoXKnakYCyS0yQsuJfd4wJMdA3rshW0xrCq6Twikak.6FwQdDI32tVv7A4t-6cDeRwA93Acfha9_XxIU4_Hf-I",
       "diagnosticReasons": [
         "missing-history"
       ]
@@ -6582,7 +6582,7 @@
       ],
       "canonical": "CNmZBXuj0tlpJgBFxVuX8IkCWVmm9DTWUdIH0Z-5bp5P4Ohuvg5k-FuWqcdSld9h.joDx-lsbPO23v-jf_W26dLJ12HW8bMQ-kE5QXyVqtCVf_UPpTTniLWFQHnAKlA6A",
       "operation": "resolve",
-      "currentEpub": "YnvhrNBk0rIib-DSby0V08M-vLt_D12lHL1B8mJXODAhMX1yAv8w5Qk38IVONcXf.CXZqTLP4scIb5t2mwU8VdbLJU1JkT3dMmYZPYTcVRBYExFuNhOFlMRczpAjT8Pk0",
+      "currentEpub": "sBoXKnakYCyS0yQsuJfd4wJMdA3rshW0xrCq6Twikak.6FwQdDI32tVv7A4t-6cDeRwA93Acfha9_XxIU4_Hf-I",
       "diagnosticReasons": [
         "missing-history"
       ]
@@ -6639,7 +6639,7 @@
       ],
       "canonical": "CNmZBXuj0tlpJgBFxVuX8IkCWVmm9DTWUdIH0Z-5bp5P4Ohuvg5k-FuWqcdSld9h.joDx-lsbPO23v-jf_W26dLJ12HW8bMQ-kE5QXyVqtCVf_UPpTTniLWFQHnAKlA6A",
       "operation": "resolve",
-      "currentEpub": "YnvhrNBk0rIib-DSby0V08M-vLt_D12lHL1B8mJXODAhMX1yAv8w5Qk38IVONcXf.CXZqTLP4scIb5t2mwU8VdbLJU1JkT3dMmYZPYTcVRBYExFuNhOFlMRczpAjT8Pk0",
+      "currentEpub": "sBoXKnakYCyS0yQsuJfd4wJMdA3rshW0xrCq6Twikak.6FwQdDI32tVv7A4t-6cDeRwA93Acfha9_XxIU4_Hf-I",
       "diagnosticReasons": [
         "missing-history"
       ]
@@ -6696,7 +6696,7 @@
       ],
       "canonical": "CNmZBXuj0tlpJgBFxVuX8IkCWVmm9DTWUdIH0Z-5bp5P4Ohuvg5k-FuWqcdSld9h.joDx-lsbPO23v-jf_W26dLJ12HW8bMQ-kE5QXyVqtCVf_UPpTTniLWFQHnAKlA6A",
       "operation": "resolve",
-      "currentEpub": "YnvhrNBk0rIib-DSby0V08M-vLt_D12lHL1B8mJXODAhMX1yAv8w5Qk38IVONcXf.CXZqTLP4scIb5t2mwU8VdbLJU1JkT3dMmYZPYTcVRBYExFuNhOFlMRczpAjT8Pk0",
+      "currentEpub": "sBoXKnakYCyS0yQsuJfd4wJMdA3rshW0xrCq6Twikak.6FwQdDI32tVv7A4t-6cDeRwA93Acfha9_XxIU4_Hf-I",
       "diagnosticReasons": [
         "missing-history"
       ]
@@ -6753,7 +6753,7 @@
       ],
       "canonical": "CNmZBXuj0tlpJgBFxVuX8IkCWVmm9DTWUdIH0Z-5bp5P4Ohuvg5k-FuWqcdSld9h.joDx-lsbPO23v-jf_W26dLJ12HW8bMQ-kE5QXyVqtCVf_UPpTTniLWFQHnAKlA6A",
       "operation": "resolve",
-      "currentEpub": "YnvhrNBk0rIib-DSby0V08M-vLt_D12lHL1B8mJXODAhMX1yAv8w5Qk38IVONcXf.CXZqTLP4scIb5t2mwU8VdbLJU1JkT3dMmYZPYTcVRBYExFuNhOFlMRczpAjT8Pk0",
+      "currentEpub": "sBoXKnakYCyS0yQsuJfd4wJMdA3rshW0xrCq6Twikak.6FwQdDI32tVv7A4t-6cDeRwA93Acfha9_XxIU4_Hf-I",
       "diagnosticReasons": [
         "missing-history"
       ]
@@ -6806,7 +6806,7 @@
       ],
       "canonical": "CNmZBXuj0tlpJgBFxVuX8IkCWVmm9DTWUdIH0Z-5bp5P4Ohuvg5k-FuWqcdSld9h.joDx-lsbPO23v-jf_W26dLJ12HW8bMQ-kE5QXyVqtCVf_UPpTTniLWFQHnAKlA6A",
       "operation": "resolve",
-      "currentEpub": "YnvhrNBk0rIib-DSby0V08M-vLt_D12lHL1B8mJXODAhMX1yAv8w5Qk38IVONcXf.CXZqTLP4scIb5t2mwU8VdbLJU1JkT3dMmYZPYTcVRBYExFuNhOFlMRczpAjT8Pk0",
+      "currentEpub": "sBoXKnakYCyS0yQsuJfd4wJMdA3rshW0xrCq6Twikak.6FwQdDI32tVv7A4t-6cDeRwA93Acfha9_XxIU4_Hf-I",
       "diagnosticReasons": [
         "missing-history"
       ]
@@ -6859,7 +6859,7 @@
       ],
       "canonical": "CNmZBXuj0tlpJgBFxVuX8IkCWVmm9DTWUdIH0Z-5bp5P4Ohuvg5k-FuWqcdSld9h.joDx-lsbPO23v-jf_W26dLJ12HW8bMQ-kE5QXyVqtCVf_UPpTTniLWFQHnAKlA6A",
       "operation": "resolve",
-      "currentEpub": "YnvhrNBk0rIib-DSby0V08M-vLt_D12lHL1B8mJXODAhMX1yAv8w5Qk38IVONcXf.CXZqTLP4scIb5t2mwU8VdbLJU1JkT3dMmYZPYTcVRBYExFuNhOFlMRczpAjT8Pk0",
+      "currentEpub": "sBoXKnakYCyS0yQsuJfd4wJMdA3rshW0xrCq6Twikak.6FwQdDI32tVv7A4t-6cDeRwA93Acfha9_XxIU4_Hf-I",
       "diagnosticReasons": [
         "missing-history"
       ]
@@ -6913,7 +6913,7 @@
       ],
       "canonical": "CNmZBXuj0tlpJgBFxVuX8IkCWVmm9DTWUdIH0Z-5bp5P4Ohuvg5k-FuWqcdSld9h.joDx-lsbPO23v-jf_W26dLJ12HW8bMQ-kE5QXyVqtCVf_UPpTTniLWFQHnAKlA6A",
       "operation": "resolve",
-      "currentEpub": "YnvhrNBk0rIib-DSby0V08M-vLt_D12lHL1B8mJXODAhMX1yAv8w5Qk38IVONcXf.CXZqTLP4scIb5t2mwU8VdbLJU1JkT3dMmYZPYTcVRBYExFuNhOFlMRczpAjT8Pk0",
+      "currentEpub": "sBoXKnakYCyS0yQsuJfd4wJMdA3rshW0xrCq6Twikak.6FwQdDI32tVv7A4t-6cDeRwA93Acfha9_XxIU4_Hf-I",
       "diagnosticReasons": [
         "missing-history"
       ]
@@ -6967,7 +6967,7 @@
       ],
       "canonical": "CNmZBXuj0tlpJgBFxVuX8IkCWVmm9DTWUdIH0Z-5bp5P4Ohuvg5k-FuWqcdSld9h.joDx-lsbPO23v-jf_W26dLJ12HW8bMQ-kE5QXyVqtCVf_UPpTTniLWFQHnAKlA6A",
       "operation": "resolve",
-      "currentEpub": "YnvhrNBk0rIib-DSby0V08M-vLt_D12lHL1B8mJXODAhMX1yAv8w5Qk38IVONcXf.CXZqTLP4scIb5t2mwU8VdbLJU1JkT3dMmYZPYTcVRBYExFuNhOFlMRczpAjT8Pk0",
+      "currentEpub": "sBoXKnakYCyS0yQsuJfd4wJMdA3rshW0xrCq6Twikak.6FwQdDI32tVv7A4t-6cDeRwA93Acfha9_XxIU4_Hf-I",
       "diagnosticReasons": [
         "missing-history"
       ]
@@ -7021,7 +7021,7 @@
       ],
       "canonical": "CNmZBXuj0tlpJgBFxVuX8IkCWVmm9DTWUdIH0Z-5bp5P4Ohuvg5k-FuWqcdSld9h.joDx-lsbPO23v-jf_W26dLJ12HW8bMQ-kE5QXyVqtCVf_UPpTTniLWFQHnAKlA6A",
       "operation": "resolve",
-      "currentEpub": "YnvhrNBk0rIib-DSby0V08M-vLt_D12lHL1B8mJXODAhMX1yAv8w5Qk38IVONcXf.CXZqTLP4scIb5t2mwU8VdbLJU1JkT3dMmYZPYTcVRBYExFuNhOFlMRczpAjT8Pk0",
+      "currentEpub": "sBoXKnakYCyS0yQsuJfd4wJMdA3rshW0xrCq6Twikak.6FwQdDI32tVv7A4t-6cDeRwA93Acfha9_XxIU4_Hf-I",
       "diagnosticReasons": [
         "missing-history"
       ]
@@ -7075,7 +7075,7 @@
       ],
       "canonical": "CNmZBXuj0tlpJgBFxVuX8IkCWVmm9DTWUdIH0Z-5bp5P4Ohuvg5k-FuWqcdSld9h.joDx-lsbPO23v-jf_W26dLJ12HW8bMQ-kE5QXyVqtCVf_UPpTTniLWFQHnAKlA6A",
       "operation": "resolve",
-      "currentEpub": "YnvhrNBk0rIib-DSby0V08M-vLt_D12lHL1B8mJXODAhMX1yAv8w5Qk38IVONcXf.CXZqTLP4scIb5t2mwU8VdbLJU1JkT3dMmYZPYTcVRBYExFuNhOFlMRczpAjT8Pk0",
+      "currentEpub": "sBoXKnakYCyS0yQsuJfd4wJMdA3rshW0xrCq6Twikak.6FwQdDI32tVv7A4t-6cDeRwA93Acfha9_XxIU4_Hf-I",
       "diagnosticReasons": [
         "missing-history"
       ]
@@ -7132,7 +7132,7 @@
       ],
       "canonical": "CNmZBXuj0tlpJgBFxVuX8IkCWVmm9DTWUdIH0Z-5bp5P4Ohuvg5k-FuWqcdSld9h.joDx-lsbPO23v-jf_W26dLJ12HW8bMQ-kE5QXyVqtCVf_UPpTTniLWFQHnAKlA6A",
       "operation": "resolve",
-      "currentEpub": "YnvhrNBk0rIib-DSby0V08M-vLt_D12lHL1B8mJXODAhMX1yAv8w5Qk38IVONcXf.CXZqTLP4scIb5t2mwU8VdbLJU1JkT3dMmYZPYTcVRBYExFuNhOFlMRczpAjT8Pk0",
+      "currentEpub": "sBoXKnakYCyS0yQsuJfd4wJMdA3rshW0xrCq6Twikak.6FwQdDI32tVv7A4t-6cDeRwA93Acfha9_XxIU4_Hf-I",
       "diagnosticReasons": [
         "missing-history"
       ]
@@ -7189,7 +7189,7 @@
       ],
       "canonical": "CNmZBXuj0tlpJgBFxVuX8IkCWVmm9DTWUdIH0Z-5bp5P4Ohuvg5k-FuWqcdSld9h.joDx-lsbPO23v-jf_W26dLJ12HW8bMQ-kE5QXyVqtCVf_UPpTTniLWFQHnAKlA6A",
       "operation": "resolve",
-      "currentEpub": "YnvhrNBk0rIib-DSby0V08M-vLt_D12lHL1B8mJXODAhMX1yAv8w5Qk38IVONcXf.CXZqTLP4scIb5t2mwU8VdbLJU1JkT3dMmYZPYTcVRBYExFuNhOFlMRczpAjT8Pk0",
+      "currentEpub": "sBoXKnakYCyS0yQsuJfd4wJMdA3rshW0xrCq6Twikak.6FwQdDI32tVv7A4t-6cDeRwA93Acfha9_XxIU4_Hf-I",
       "diagnosticReasons": [
         "missing-history"
       ]

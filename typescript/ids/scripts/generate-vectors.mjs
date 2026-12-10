@@ -688,12 +688,12 @@ for (const [version, base] of [['v2', rotation()], ['v4', rotationV4()]]) {
 }
 const rot4 = rotationV4();
 accept('records','rotate-v4-wallet',rot4,p,{operation:'rotate',nextEpub:encryptionPoint(6)});
-accept('records','rotate-v4-resolve',[rot4],p2,{operation:'resolve',currentEpub:principal(6)});
+accept('records','rotate-v4-resolve',[rot4],p2,{operation:'resolve',currentEpub:encryptionPoint(6)});
 accept('records','publish-v4',{candidate:rot4,siblings:[],prior:[]},p,{operation:'publish-check'});
 const tamperedV4 = { ...rot4, authorizer: { ...rot4.authorizer, siwe: { ...rot4.authorizer.siwe, message: rot4.authorizer.siwe.message.replace('Chain ID: 1', 'Chain ID: 5') } } };
 bad('rotate-v4-tampered-siwe',tamperedV4,'bad-attestation','rotate');
 for (const [order, copies] of [['valid-first',[rot4,tamperedV4]],['valid-last',[tamperedV4,rot4]]]) {
-  accept('records','rotate-v4-tampered-duplicate-'+order,copies,p2,{operation:'resolve',currentEpub:principal(6),diagnosticReasons:['missing-history']});
+  accept('records','rotate-v4-tampered-duplicate-'+order,copies,p2,{operation:'resolve',currentEpub:encryptionPoint(6),diagnosticReasons:['missing-history']});
 }
 const boundary = ids.historyState(p, [rot], rot.issuedAt, now);
 const sameSecondNewKey = walletLink(p, rot.issuedAt, 2);
@@ -729,7 +729,7 @@ for (const [name, siwe] of v4Damage) {
   const damaged = {...rot4, authorizer: {kind:'wallet', link:wid, ...(siwe === undefined ? {} : {siwe})}};
   bad('v4-damaged-only-'+name,[damaged],'missing-history','resolve',{diagnosticReasons:['missing-history']});
   for (const [order,copies] of [['first',[damaged,rot4]],['last',[rot4,damaged]]]) {
-    accept('records','v4-damaged-copy-'+name+'-'+order,copies,p2,{operation:'resolve',currentEpub:principal(6),diagnosticReasons:['missing-history']});
+    accept('records','v4-damaged-copy-'+name+'-'+order,copies,p2,{operation:'resolve',currentEpub:encryptionPoint(6),diagnosticReasons:['missing-history']});
   }
 }
 const v4Fork = rotationV4(p3,3);
