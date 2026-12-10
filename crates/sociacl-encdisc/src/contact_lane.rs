@@ -547,12 +547,12 @@ fn decrypt(
 
 #[cfg(test)]
 mod tests {
+    use crate::sea::test_keys::{signing_pair as scalar_sea, wrapping_pair as wrapping_scalar};
     use super::*;
     use crate::hexutil::{self, encode_hex};
     use crate::keyring::{rotate_keyring, RotationMint};
     use crate::GenesisAccount;
     use base64ct::{Base64UrlUnpadded, Encoding};
-    use p256::ecdsa::signature::Signer;
     use serde_json::Value;
     use sociacl_ids::{
         history_state, HistoryResolver, Jwks, KeyState, PrincipalId, Reason, ResolutionContext,
@@ -575,30 +575,14 @@ mod tests {
         serde_json::from_str(RECORDS).unwrap()
     }
 
-    fn scalar_sea(n: u16) -> (String, Zeroizing<String>) {
-        let mut bytes = [0u8; 32];
-        bytes[30] = (n >> 8) as u8;
-        bytes[31] = n as u8;
-        let secret = p256::SecretKey::from_slice(&bytes).unwrap();
-        bytes.zeroize();
-        (
-            sea::sea_pub_from_secret(&secret).unwrap(),
-            sea::sea_priv_from_secret(&secret).unwrap(),
-        )
-    }
-
     fn b64url(bytes: &[u8]) -> String {
         Base64UrlUnpadded::encode_string(bytes)
     }
 
     fn sign_scalar(message: &[u8], n: u16) -> String {
-        let mut raw = [0u8; 32];
-        raw[30] = (n >> 8) as u8;
-        raw[31] = n as u8;
-        let secret = p256::SecretKey::from_slice(&raw).unwrap();
-        raw.zeroize();
-        let key = p256::ecdsa::SigningKey::from(secret);
-        let sig: p256::ecdsa::Signature = key.sign(message);
+        use p384::ecdsa::signature::Signer;
+        let key = crate::sea::test_keys::signing_key_from_number(n);
+        let sig: p384::ecdsa::Signature = key.sign(message);
         b64url(&sig.to_bytes())
     }
 
@@ -1038,7 +1022,7 @@ mod tests {
         let resolver: &HistoryResolver<'_> = &history;
         let ctx = context(&owned, resolver);
         let (signing_pub, signing_priv) = scalar_sea(1);
-        let (epub, epriv) = scalar_sea(9);
+        let (epub, epriv) = wrapping_scalar(9);
         let base0 = "ab".repeat(32);
         let base1 = v["priorSecretHex"].as_str().unwrap().to_string();
         let secret0 = "c0".repeat(32);
@@ -1073,7 +1057,7 @@ mod tests {
         );
         let names = trusted(&ring);
         let (next_pub, next_priv) = scalar_sea(20);
-        let (next_epub, next_epriv) = scalar_sea(21);
+        let (next_epub, next_epriv) = wrapping_scalar(21);
         let lane_one = base1.clone();
         let next_secret = secret1.clone();
         let rotated = rotate_keyring(
@@ -1116,7 +1100,7 @@ mod tests {
         );
         assert_ne!(resolve_contact_lane(&current, sender, 1).unwrap(), at_zero);
         let (bad_pub, bad_priv) = scalar_sea(30);
-        let (bad_epub, bad_epriv) = scalar_sea(31);
+        let (bad_epub, bad_epriv) = wrapping_scalar(31);
         let reused = current.lane_id().to_string();
         assert_eq!(
             rotate_keyring(
@@ -1142,7 +1126,7 @@ mod tests {
             EncDiscError::BadLane
         );
         let (bad_pub, bad_priv) = scalar_sea(32);
-        let (bad_epub, bad_epriv) = scalar_sea(33);
+        let (bad_epub, bad_epriv) = wrapping_scalar(33);
         let prior = current.prior_lanes()[0].clone();
         assert_eq!(
             rotate_keyring(
@@ -1168,7 +1152,7 @@ mod tests {
             EncDiscError::BadLane
         );
         let (bad_pub, bad_priv) = scalar_sea(34);
-        let (bad_epub, bad_epriv) = scalar_sea(35);
+        let (bad_epub, bad_epriv) = wrapping_scalar(35);
         let secret_as_lane = current.contact_lane_secret().to_string();
         assert_eq!(
             rotate_keyring(
@@ -1192,7 +1176,7 @@ mod tests {
             EncDiscError::BadLane
         );
         let (bad_pub, bad_priv) = scalar_sea(36);
-        let (bad_epub, bad_epriv) = scalar_sea(37);
+        let (bad_epub, bad_epriv) = wrapping_scalar(37);
         let lane_as_secret = current.lane_id().to_string();
         assert_eq!(
             rotate_keyring(
@@ -1233,9 +1217,9 @@ mod tests {
         let resolver: &HistoryResolver<'_> = &history;
         let recipient_ctx = context(&recipient_owned, resolver);
         let (signing_pub, signing_priv) = scalar_sea(1);
-        let (epub, epriv) = scalar_sea(9);
+        let (epub, epriv) = wrapping_scalar(9);
         let (sender_pub, sender_priv) = scalar_sea(3);
-        let (sender_epub, sender_epriv) = scalar_sea(4);
+        let (sender_epub, sender_epriv) = wrapping_scalar(4);
         let sender_binding =
             sign_genesis_epub(&sender_pub, &sender_epub, recipient_owned.now - 40, 3);
         let sender_owned = owned(vec![sender_binding], false);
@@ -1323,7 +1307,7 @@ mod tests {
         );
         let wrong_sender = open_contact_lane_grant(
             &sender_pub,
-            scalar_sea(6).1.as_str(),
+            wrapping_scalar(6).1.as_str(),
             &grant,
             recipient.principal().as_ref(),
             &[],
@@ -1358,7 +1342,7 @@ mod tests {
         assert_eq!(tamper, EncDiscError::LaneGrantRejected);
         let names = trusted(&ring);
         let (next_pub, next_priv) = scalar_sea(20);
-        let (next_epub, next_epriv) = scalar_sea(21);
+        let (next_epub, next_epriv) = wrapping_scalar(21);
         let lane = v["priorSecretHex"].as_str().unwrap().to_string();
         let rotated = rotate_keyring(
             &recipient,

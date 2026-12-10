@@ -953,6 +953,7 @@ fn reject(reason: Reason) -> EncDiscError {
 
 #[cfg(test)]
 mod tests {
+    use crate::sea::test_keys::{signing_pair as scalar_sea_n, wrapping_pair as wrapping_scalar};
     use super::*;
     use crate::account::EnrolledSeaPub;
     use crate::hexutil;
@@ -1007,29 +1008,6 @@ mod tests {
 
     fn scalar_sea(last: u8) -> (String, Zeroizing<String>) {
         scalar_sea_n(u16::from(last))
-    }
-
-    fn scalar_sea_n(n: u16) -> (String, Zeroizing<String>) {
-        let mut bytes = [0u8; 48];
-        bytes[46..].copy_from_slice(&n.to_be_bytes());
-        let key = p384::ecdsa::SigningKey::from_slice(&bytes).unwrap();
-        bytes.zeroize();
-        (
-            crate::sea::sea_pub_from_signing(&key).unwrap(),
-            crate::sea::sea_priv_from_signing(&key).unwrap(),
-        )
-    }
-
-    fn wrapping_scalar(n: u16) -> (String, Zeroizing<String>) {
-        let mut bytes = [0u8; 32];
-        bytes[30] = (n >> 8) as u8;
-        bytes[31] = n as u8;
-        let secret = p256::SecretKey::from_slice(&bytes).unwrap();
-        bytes.zeroize();
-        (
-            crate::sea::sea_pub_from_secret(&secret).unwrap(),
-            crate::sea::sea_priv_from_secret(&secret).unwrap(),
-        )
     }
 
     fn vector_mint(v: &Value) -> RotationMint {
@@ -2407,10 +2385,7 @@ mod tests {
 
     fn sign_scalar(message: &[u8], n: u16) -> String {
         use p384::ecdsa::signature::Signer;
-        let mut raw = [0u8; 48];
-        raw[46..].copy_from_slice(&n.to_be_bytes());
-        let key = p384::ecdsa::SigningKey::from_slice(&raw).unwrap();
-        raw.zeroize();
+        let key = crate::sea::test_keys::signing_key_from_number(n);
         let sig: p384::ecdsa::Signature = key.sign(message);
         b64url(&sig.to_bytes())
     }

@@ -1474,6 +1474,7 @@ fn read_u64(bytes: &[u8], offset: usize) -> u64 {
 
 #[cfg(test)]
 mod tests {
+    use crate::sea::test_keys::{signing_pair as scalar_sea, wrapping_pair as wrapping_scalar};
     use super::*;
     use crate::hexutil;
     use crate::identity::KeyWrapStore;
@@ -3614,29 +3615,6 @@ mod tests {
     ) -> Result<(), EncDiscError> {
         let signature = sign_recovery_put(store, signer, envelope)?;
         store.put_copy(envelope, &signature)
-    }
-
-    fn scalar_sea(n: u16) -> (String, Zeroizing<String>) {
-        let mut bytes = [0u8; 48];
-        bytes[46..].copy_from_slice(&n.to_be_bytes());
-        let key = p384::ecdsa::SigningKey::from_slice(&bytes).unwrap();
-        bytes.zeroize();
-        (
-            crate::sea::sea_pub_from_signing(&key).unwrap(),
-            crate::sea::sea_priv_from_signing(&key).unwrap(),
-        )
-    }
-
-    fn wrapping_scalar(n: u16) -> (String, Zeroizing<String>) {
-        let mut bytes = [0u8; 32];
-        bytes[30] = (n >> 8) as u8;
-        bytes[31] = n as u8;
-        let secret = p256::SecretKey::from_slice(&bytes).unwrap();
-        bytes.zeroize();
-        (
-            crate::sea::sea_pub_from_secret(&secret).unwrap(),
-            crate::sea::sea_priv_from_secret(&secret).unwrap(),
-        )
     }
 
     #[test]

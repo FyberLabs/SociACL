@@ -159,6 +159,29 @@ fn decode_coord(text: &str) -> Result<[u8; 32], EncDiscError> {
 }
 
 #[cfg(test)]
+pub(crate) mod test_keys {
+    use super::*;
+
+    pub(crate) fn signing_key_from_number(n: u16) -> SigningKey {
+        let mut bytes = Zeroizing::new([0u8; 48]);
+        bytes[46..].copy_from_slice(&n.to_be_bytes());
+        SigningKey::from_slice(bytes.as_ref()).unwrap()
+    }
+
+    pub(crate) fn signing_pair(n: u16) -> (String, Zeroizing<String>) {
+        let key = signing_key_from_number(n);
+        (sea_pub_from_signing(&key).unwrap(), sea_priv_from_signing(&key).unwrap())
+    }
+
+    pub(crate) fn wrapping_pair(n: u16) -> (String, Zeroizing<String>) {
+        let mut bytes = Zeroizing::new([0u8; 32]);
+        bytes[30..].copy_from_slice(&n.to_be_bytes());
+        let key = SecretKey::from_slice(bytes.as_ref()).unwrap();
+        (sea_pub_from_secret(&key).unwrap(), sea_priv_from_secret(&key).unwrap())
+    }
+}
+
+#[cfg(test)]
 mod tests {
     use super::{
         decode_b64, decode_scalar, parse_sea_point, sea_priv_from_signing, sign_sea, signing_key,
