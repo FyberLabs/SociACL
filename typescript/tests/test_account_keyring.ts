@@ -299,10 +299,10 @@ test("builder refuses a held epub and a bad device", () => {
       epriv: vector.mint.signingPriv,
       laneId: vector.mint.laneId,
     }))),
-    vector.errors.epubReuse,
+    vector.errors.epubMismatch,
   );
   assert.equal(
-    message(() => rotateKeyring(keyring, vector.trusted, vector.lost, [], emptyContext(), () => ({
+    message(() => rotateKeyring(keyring, vector.trusted, vector.lost, [], witnessedContext(), () => ({
       signingPub: vector.genesis.signingPub,
       signingPriv: vector.genesis.signingPriv,
       epub: vector.mint.epub,
@@ -975,8 +975,8 @@ function signOidcRotation(input: {
   };
   const messageBytes = signingBytes(unsigned);
   if (!messageBytes.ok) throw new Error(messageBytes.reason);
-  const scalar = new Uint8Array(32);
-  scalar[31] = input.nextScalar;
+  const scalar = new Uint8Array(48);
+  scalar[47] = input.nextScalar;
   const nextSig = Buffer.from(p384.sign(messageBytes.value, scalar, { lowS: false, prehash: true })).toString("base64url");
   scalar.fill(0);
   const claims = {
