@@ -1,6 +1,6 @@
 import { witnessJws } from '../ids/scripts/witness-fixture.mjs';
 import assert from 'node:assert/strict';
-import {p256,p384} from '@noble/curves/nist.js';
+import {p384} from '@noble/curves/nist.js';
 import {b64,unb64} from '../ids/src/util.js';
 import {readFileSync} from 'node:fs';
 import {test} from 'node:test';

@@ -1037,7 +1037,7 @@ pub(crate) fn signature_message(
 fn backup_hides_scalars(blob: &[u8], account: &GenesisAccount) -> Result<(), EncDiscError> {
     let signing = sea::signing_key(account.local_priv())?;
     let encryption = sea::ecdh_secret(account.local_epriv())?;
-    let mut sign_bytes = Zeroizing::new([0u8; 32]);
+    let mut sign_bytes = Zeroizing::new([0u8; 48]);
     let mut enc_bytes = Zeroizing::new([0u8; 32]);
     sign_bytes.copy_from_slice(signing.to_bytes().as_slice());
     enc_bytes.copy_from_slice(encryption.to_bytes().as_slice());
