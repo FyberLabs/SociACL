@@ -8,18 +8,12 @@ import { keccak_256 } from '@noble/hashes/sha3.js';
 import * as ids from '../src/index.js';
 import { groupCancelBytes, membershipAssentBytes, membershipSoul, objectSetBytes, objectSetSoul } from '../../src/group.js';
 import { runGroupCase } from '../../tests/group-case.js';
-import { b64, hex, utf8 } from './vector-util.mjs';
+import { b64, hex, utf8, fixtureWallet, principal, secret, val } from './vector-util.mjs';
 
-const val = (r) => { if (!r.ok) throw Error(r.reason); return r.value; };
-const secret = (n) => { const b = new Uint8Array(48); b[47] = n; return b; };
-const principal = (n) => {
-  const pub = p384.getPublicKey(secret(n), false);
-  return val(ids.parsePrincipalId(b64(pub.slice(1, 49)) + '.' + b64(pub.slice(49))));
-};
 const p = principal(1);
 const p2 = principal(2);
 const p3 = principal(3);
-const wallet = val(ids.parseWalletInput('0x' + hex(keccak_256(secp256k1.getPublicKey(secret(4).subarray(16), false).slice(1))).slice(-40)));
+const wallet = fixtureWallet(4);
 const at = 1700000000;
 const now = at + 60;
 const date = (n) => new Date(n * 1000).toISOString().replace('.000Z', 'Z');
