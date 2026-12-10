@@ -36,6 +36,7 @@ zxcvbn = { version = "=3.1.2", default-features = false }
 sociacl-gun = { path = "../sociacl-gun" }
 sociacl-ids = { path = "../sociacl-ids" }
 
-[dev-dependencies]
 p384 = { version = "=0.14.0", default-features = false, features = ["ecdsa"] }
+
+[dev-dependencies]
 serde = { version = "1", features = ["derive"] }

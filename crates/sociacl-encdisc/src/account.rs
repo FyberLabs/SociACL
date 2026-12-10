@@ -125,7 +125,7 @@ impl AccountSeaSecret {
             return Err(EncDiscError::EpubMismatch);
         }
         // Parsing also rejects a scalar that is not on the curve order.
-        let _ = sea::parse_sea_point(sea_pub)?;
+        let _ = sociacl_ids::parse_principal_id(sea_pub).map_err(|_| EncDiscError::BadKey)?;
         let _ = sea::parse_sea_point(epub)?;
         Ok(Self {
             account: account.to_string(),
@@ -362,8 +362,8 @@ pub fn accept_first_contact(
     if intro.sea_pub.is_empty() || enrolled.sea_pub.is_empty() {
         return Err(EncDiscError::PubMismatch);
     }
-    if sea::parse_sea_point(&intro.sea_pub).is_err()
-        || sea::parse_sea_point(&enrolled.sea_pub).is_err()
+    if sociacl_ids::parse_principal_id(&intro.sea_pub).is_err()
+        || sociacl_ids::parse_principal_id(&enrolled.sea_pub).is_err()
     {
         return Err(EncDiscError::BadKey);
     }

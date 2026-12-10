@@ -136,7 +136,7 @@ fn contact_lane_grant_plaintext(
     signature: &str,
 ) -> Result<Vec<u8>, EncDiscError> {
     require_lane(lane_id)?;
-    if signature.len() != 128
+    if signature.len() != 192
         || !signature
             .bytes()
             .all(|byte| byte.is_ascii_hexdigit() && !byte.is_ascii_uppercase())
@@ -436,7 +436,7 @@ fn open_inner(
         || require_lane(&fields[1]).is_err()
         || fields[2] != expected.as_ref()
         || fields[3] != seq_text
-        || fields[4].len() != 128
+        || fields[4].len() != 192
     {
         return Err(EncDiscError::LaneGrantRejected);
     }

@@ -1,5 +1,5 @@
 import { publicHost, webUri } from './uri.js';
-import { p256 } from '@noble/curves/nist.js';
+import { p256, p384 } from '@noble/curves/nist.js';
 import { sha256 } from '@noble/hashes/sha2.js';
 import { keccak_256 } from '@noble/hashes/sha3.js';
 import { ok, fail, text, data, b64, unb64, hex, unhex, utf8, lp } from './util.js';
@@ -30,8 +30,14 @@ export function decodeEncryptionPublicKey(x) {
 }
 /** @param {unknown} x @returns {Result<PrincipalId>} */
 export function parsePrincipalId(x) {
-  const point = parseP256Point(x);
-  return point.ok ? ok(/** @type {PrincipalId} */ (point.value.name)) : point;
+  const t = text(x, 160); if (!t.ok) return t;
+  const s = t.value;
+  if (s.length !== 129) return fail('bad-length');
+  if (!/^[A-Za-z0-9_-]{64}\.[A-Za-z0-9_-]{64}$/.test(s)) return fail('bad-alphabet');
+  try {
+    p384.Point.fromBytes(Uint8Array.of(4, ...unb64(s.slice(0,64)), ...unb64(s.slice(65)))).assertValidity();
+    return ok(/** @type {PrincipalId} */ (s));
+  } catch { return fail('not-on-curve'); }
 }
 /** @param {string} address */
 export function checksum(address) {
@@ -74,11 +80,11 @@ const RESERVED_KINDS = ['claim', 'ext', 'post', 'member', 'objset'];
 /** Bound object id: kind, the creator's principal key, and 128 fresh bits.
  * @param {string} s @returns {RegExpExecArray | null} */
 function boundParts(s) {
-  return /^([A-Za-z][A-Za-z0-9]{1,15})_([Pp]_[0-9A-Fa-f]{128})_([0-9A-Fa-f]{32})$/.exec(s);
+  return /^([A-Za-z][A-Za-z0-9]{1,15})_([Pp]_[0-9A-Fa-f]{192})_([0-9A-Fa-f]{32})$/.exec(s);
 }
 /** @param {unknown} x @returns {Result<ObjectId>} */
 export function parseObjectId(x) {
-  const t = text(x, 180); if (!t.ok) return t;
+  const t = text(x, 256); if (!t.ok) return t;
   const s = t.value;
   const bound = boundParts(s);
   if (bound) {
@@ -137,7 +143,7 @@ export function parseSourceKey(x) {
   return ok(/** @type {SourceKey} */ (t.value));
 }
 /** @param {PrincipalId} p @returns {PrincipalKey} */
-export const formatPrincipalKey = p => /** @type {PrincipalKey} */ ('p_' + hex(new Uint8Array([...unb64(p.slice(0, 43)), ...unb64(p.slice(44))])));
+export const formatPrincipalKey = p => /** @type {PrincipalKey} */ ('p_' + hex(new Uint8Array([...unb64(p.slice(0, 64)), ...unb64(p.slice(65))])));
 /** @param {Eip55} w @returns {PathKey} */
 export const formatWalletKey = w => /** @type {PathKey} */ ('w_' + w.slice(2).toLowerCase());
 /** @param {string} tag @param {string} domain @param {string[]} fields @returns {PathKey} */
@@ -183,10 +189,10 @@ export function objectSetSoul(owner, object, predicate, set) {
 }
 /** @param {unknown} x @returns {Result<PrincipalId>} */
 function keyPrincipal(x) {
-  const t = text(x, 160); if (!t.ok) return t;
-  if (!/^p_[0-9a-f]{128}$/.test(t.value)) return fail('bad-alphabet');
+  const t = text(x, 194); if (!t.ok) return t;
+  if (!/^p_[0-9a-f]{192}$/.test(t.value)) return fail('bad-alphabet');
   const bytes = unhex(t.value.slice(2));
-  return parsePrincipalId(b64(bytes.slice(0, 32)) + '.' + b64(bytes.slice(32)));
+  return parsePrincipalId(b64(bytes.slice(0, 48)) + '.' + b64(bytes.slice(48)));
 }
 /** A minted set id. Any other object id is `bad-template`.
  * @param {string} id @returns {Result<ObjectId>} */
@@ -270,13 +276,13 @@ export function parsePrincipalKey(x) {
 }
 /** @param {unknown} x @returns {Result<PathKey>} */
 export function parsePathKey(x) {
-  const t = text(x, 180); if (!t.ok) return t;
+  const t = text(x, 256); if (!t.ok) return t;
   if (t.value.startsWith('p_')) { const p = parsePrincipalKey(x); return p.ok ? ok(/** @type {PathKey} */ (/** @type {unknown} */ (p.value))) : p; }
   if (/^(?:w_[0-9a-f]{40}|[kns]_[0-9a-f]{64})$/.test(t.value)) return ok(/** @type {PathKey} */ (t.value));
   const o = parseObjectId(x); return o.ok ? ok(objectKey(o.value)) : o;
 }
 /** @param {Uint8Array} bytes @returns {Result<PrincipalId>} */
 export function principalFromSec1(bytes) {
-  try { const raw = p256.Point.fromBytes(bytes).toBytes(false); return parsePrincipalId(b64(raw.slice(1,33)) + '.' + b64(raw.slice(33))); }
+  try { const raw = p384.Point.fromBytes(bytes).toBytes(false); return parsePrincipalId(b64(raw.slice(1,49)) + '.' + b64(raw.slice(49))); }
   catch { return fail('not-on-curve'); }
 }

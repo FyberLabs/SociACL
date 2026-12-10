@@ -1,6 +1,6 @@
 /** Independent group epoch producers. Current admitted cohort and identities
  * must come from protected authority; signing never grants media access. */
-import {p256} from '@noble/curves/nist.js';
+import {p384} from '@noble/curves/nist.js';
 import {sha256} from '@noble/hashes/sha2.js';
 import {data,integer,hex,unb64,lp} from '../ids/src/util.js';
 import {parsePrincipalId,parseObjectId,objectPrincipal,signWithKeyring} from '../ids/src/index.js';
@@ -44,8 +44,8 @@ function sign(scalar:Uint8Array,key:string,bytes:Uint8Array){
  const copy=new Uint8Array(scalar);
  try{
   const result=signWithKeyring(copy,bytes,principal(key));if(!result.ok)throw Error('Group signing key mismatch');
-  const sig=p256.Signature.fromBytes(unb64(result.value),'compact');
-  return hex((sig.hasHighS()?new p256.Signature(sig.r,p256.Point.Fn.ORDER-sig.s):sig).toBytes('compact'));
+  const sig=p384.Signature.fromBytes(unb64(result.value),'compact');
+  return hex((sig.hasHighS()?new p384.Signature(sig.r,p384.Point.Fn.ORDER-sig.s):sig).toBytes('compact'));
  }finally{copy.fill(0);}
 }
 export function signPrivateGroupEpoch(input:unknown,snapshot:unknown,scalar:Uint8Array,currentKey:string){

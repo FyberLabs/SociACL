@@ -1,5 +1,5 @@
 //! Append-only device approval and revocation records within an owner-chain epoch.
-use crate::records::{bounded, field, number, only, record_id_of, verify_p256_signature};
+use crate::records::{bounded, field, number, only, record_id_of, verify_p384_signature};
 use crate::{
     is_hex, lp, owner_rotate_id, parse_principal_id, resolve_owner_history, OwnerHistoryContext,
     PrincipalId, Reason, OWNER_CHAIN_GENESIS_PREV_ID,
@@ -255,7 +255,7 @@ pub fn resolve_owner_devices(
     if checkpoint.owner_head != owner.head.head_id || checkpoint.seq != records.len() as u64 {
         return Err(Reason::BadSequence);
     }
-    if !verify_p256_signature(
+    if !verify_p384_signature(
         &owner.current_key,
         &checkpoint.sig,
         &owner_device_checkpoint_bytes(&checkpoint),
@@ -314,7 +314,7 @@ pub fn resolve_owner_devices(
             .get(&row.signer_key)
             .is_some_and(|(_, end)| end.is_none());
         if (row.signer_key != owner.current_key && !active_signer)
-            || !verify_p256_signature(
+            || !verify_p384_signature(
                 &row.signer_key,
                 &row.sig,
                 &owner_device_record_bytes(row),

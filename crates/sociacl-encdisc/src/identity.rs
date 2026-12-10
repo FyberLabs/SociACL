@@ -225,7 +225,7 @@ enum CredentialKind {
 impl GenesisAccount {
     /// Mint one keypair. The account id is the genesis signing pub.
     pub fn generate() -> Result<Self, EncDiscError> {
-        let signing = p256::ecdsa::SigningKey::generate();
+        let signing = p384::ecdsa::SigningKey::generate();
         let encryption = p256::SecretKey::generate();
         let mut lane = [0u8; 32];
         crate::fill_random(&mut lane);
@@ -252,13 +252,8 @@ impl GenesisAccount {
         if derived_pub != sea_pub {
             return Err(EncDiscError::PubMismatch);
         }
-        let point = uncompressed_point(
-            &p256::PublicKey::from_sec1_bytes(
-                signing.verifying_key().to_sec1_point(false).as_bytes(),
-            )
-            .map_err(|_| EncDiscError::BadKey)?,
-        )?;
-        let principal = principal_from_sec1(&point).map_err(reject)?;
+        let point = signing.verifying_key().to_sec1_point(false);
+        let principal = principal_from_sec1(point.as_bytes()).map_err(reject)?;
         if principal.as_ref() != sea_pub {
             return Err(EncDiscError::PubMismatch);
         }

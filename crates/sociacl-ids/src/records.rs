@@ -1,7 +1,7 @@
 use crate::ids::{checksum, principal_bytes};
 use crate::*;
-use p256::ecdsa::signature::Signer;
-use p256::ecdsa::{signature::Verifier, Signature, SigningKey, VerifyingKey};
+use p384::ecdsa::signature::Signer;
+use p384::ecdsa::{signature::Verifier, Signature, SigningKey, VerifyingKey};
 use serde_json::{Map, Value};
 use sha2::{Digest, Sha256};
 use sha3::Keccak256;
@@ -84,7 +84,7 @@ pub struct Rotate {
     pub prev_key: PrincipalId,
     pub next_key: PrincipalId,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub next_epub: Option<PrincipalId>,
+    pub next_epub: Option<EncryptionPublicKey>,
     pub retained_links: Vec<String>,
     #[serde(deserialize_with = "deserialize_integer")]
     pub issued_at: u64,
@@ -98,7 +98,7 @@ pub struct Rotate {
 pub struct GenesisEpub {
     pub v: u8,
     pub principal: PrincipalId,
-    pub epub: PrincipalId,
+    pub epub: EncryptionPublicKey,
     #[serde(deserialize_with = "deserialize_integer")]
     pub issued_at: u64,
     pub key_sig: String,
@@ -216,10 +216,10 @@ pub struct Resolution<T> {
 #[derive(Clone, Debug)]
 pub struct ResolvedAccount {
     pub current_key: PrincipalId,
-    pub current_epub: Option<PrincipalId>,
+    pub current_epub: Option<EncryptionPublicKey>,
     /// In-force witnessed genesis epub. None when none was attested, or the
     /// only one was issued at or after the first accepted rotation.
-    pub binding_epub: Option<PrincipalId>,
+    pub binding_epub: Option<EncryptionPublicKey>,
     pub rotations: Vec<Rotate>,
 }
 fn diagnostic(ds: &mut Vec<Diagnostic>, source: &str, index: usize, reason: Reason) {
@@ -323,8 +323,8 @@ fn record(v: &Value, unsigned: bool) -> Result<IdentityRecord, Reason> {
             ) {
                 return Err(Reason::BadRecord);
             }
-            let epub = parse_principal_id(v["epub"].as_str().ok_or(Reason::NotString)?)?;
-            if epub == principal {
+            let epub = parse_encryption_public_key(v["epub"].as_str().ok_or(Reason::NotString)?)?;
+            if epub.as_ref() == principal.as_ref() {
                 return Err(Reason::BadRecord);
             }
             Ok(IdentityRecord::GenesisEpub(GenesisEpub {
@@ -466,7 +466,7 @@ fn record(v: &Value, unsigned: bool) -> Result<IdentityRecord, Reason> {
             let prev_key = parse_principal_id(v["prevKey"].as_str().ok_or(Reason::NotString)?)?;
             let next_key = parse_principal_id(v["nextKey"].as_str().ok_or(Reason::NotString)?)?;
             let next_epub = if v.get("nextEpub").is_some() {
-                Some(parse_principal_id(
+                Some(parse_encryption_public_key(
                     v["nextEpub"].as_str().ok_or(Reason::NotString)?,
                 )?)
             } else {
@@ -605,10 +605,10 @@ pub fn link_id(r: &IdentityRecord) -> Result<String, Reason> {
     Ok(hex(&Sha256::digest(signing_bytes(r)?)))
 }
 fn key_verify(key: &PrincipalId, sig: &str, message: &[u8]) -> bool {
-    verify_p256_signature(key, sig, message, false)
+    verify_p384_signature(key, sig, message, false)
 }
 
-pub(crate) fn verify_p256_signature(
+pub(crate) fn verify_p384_signature(
     key: &PrincipalId,
     sig: &str,
     message: &[u8],
@@ -1250,28 +1250,13 @@ fn rotation_candidate(v: &Value) -> Result<IdentityRecord, Reason> {
 }
 fn reuses_epub(
     raw: &Rotate,
-    genesis: &PrincipalId,
     history: &[Rotate],
-    binding_epub: Option<&PrincipalId>,
+    binding_epub: Option<&EncryptionPublicKey>,
 ) -> bool {
-    if history
-        .iter()
-        .any(|h| h.next_epub.as_ref() == Some(&raw.next_key))
-    {
-        return true;
-    }
-    if binding_epub.is_some_and(|bound| bound == &raw.next_key) {
-        return true;
-    }
-    let Some(epub) = &raw.next_epub else {
-        return false;
-    };
-    epub == &raw.next_key
-        || epub == genesis
-        || binding_epub.is_some_and(|bound| epub == bound)
-        || history.iter().any(|h| {
-            &h.next_key == epub || &h.prev_key == epub || h.next_epub.as_ref() == Some(epub)
-        })
+    raw.next_epub.as_ref().is_some_and(|epub| {
+        binding_epub == Some(epub)
+            || history.iter().any(|row| row.next_epub.as_ref() == Some(epub))
+    })
 }
 /// Check an optional genesis-signed binding without consulting a deployment witness.
 pub(crate) fn verify_owner_genesis_epub(
@@ -1470,7 +1455,7 @@ fn draft_rotation(v: &Value) -> Result<Rotate, Reason> {
     }
     let prev_key = parse_principal_id(v["prevKey"].as_str().ok_or(Reason::NotString)?)?;
     let next_key = parse_principal_id(v["nextKey"].as_str().ok_or(Reason::NotString)?)?;
-    let next_epub = parse_principal_id(v["nextEpub"].as_str().ok_or(Reason::NotString)?)?;
+    let next_epub = parse_encryption_public_key(v["nextEpub"].as_str().ok_or(Reason::NotString)?)?;
     let retained_links = retained_ids(&v["retainedLinks"])?;
     let issued_at = if v.get("issuedAt").is_some() {
         number(&v["issuedAt"])?
@@ -1506,7 +1491,7 @@ fn same_draft(raw: &Rotate, other: &Rotate) -> bool {
 }
 struct LoadedChain {
     history: Vec<Rotate>,
-    binding_epub: Option<PrincipalId>,
+    binding_epub: Option<EncryptionPublicKey>,
 }
 fn load_chain(
     genesis: &PrincipalId,
@@ -1524,7 +1509,7 @@ fn publish_tail(
     siblings: &[Value],
     genesis: &PrincipalId,
     history: &[Rotate],
-    binding_epub: Option<&PrincipalId>,
+    binding_epub: Option<&EncryptionPublicKey>,
     ctx: &ResolutionContext<'_>,
     draft: bool,
 ) -> Result<Rotate, Reason> {
@@ -1562,7 +1547,7 @@ fn publish_tail(
         || raw.prev_key != current
         || &raw.next_key == genesis
         || history.iter().any(|row| row.next_key == raw.next_key)
-        || reuses_epub(&raw, genesis, history, binding_epub)
+        || reuses_epub(&raw, history, binding_epub)
     {
         return Err(Reason::BadSequence);
     }
@@ -1765,13 +1750,6 @@ fn check_rotate_record(
         request_time(rot.issued_at, ctx.now, ctx.policy.clock_skew_seconds)?;
     }
     if &rot.prev_key != current_key || &rot.next_key == current_key {
-        return Err(Reason::BadSequence);
-    }
-    if rot
-        .next_epub
-        .as_ref()
-        .is_some_and(|epub| epub == &rot.next_key || epub == &rot.prev_key)
-    {
         return Err(Reason::BadSequence);
     }
     if !key_verify(&rot.next_key, &rot.next_sig, &bytes(r)) {
@@ -2000,7 +1978,7 @@ pub fn resolve_current_key(
                     ..*ctx
                 };
                 let verified = (|| {
-                    let early: Vec<PrincipalId> = if history.is_empty() {
+                    let early: Vec<EncryptionPublicKey> = if history.is_empty() {
                         pending
                             .iter()
                             .filter(|(_, row)| row.issued_at < raw.issued_at)
@@ -2017,10 +1995,10 @@ pub fn resolve_current_key(
                             .map(|(_, row)| vec![row.epub.clone()])
                             .unwrap_or_default()
                     };
-                    let reused = reuses_epub(&raw, genesis, &history, None)
+                    let reused = reuses_epub(&raw, &history, None)
                         || early
                             .iter()
-                            .any(|epub| reuses_epub(&raw, genesis, &history, Some(epub)));
+                            .any(|epub| reuses_epub(&raw, &history, Some(epub)));
                     if n != seq
                         || history.last().is_some_and(|r| raw.issued_at <= r.issued_at)
                         || &raw.next_key == genesis
@@ -2484,7 +2462,7 @@ pub fn sign_with_keyring(
     message: &[u8],
     expected_key: &PrincipalId,
 ) -> Result<String, Reason> {
-    if scalar.len() != 32 {
+    if scalar.len() != 48 {
         return Err(Reason::BadKey);
     }
     let mut held = Zeroizing::new([0u8; 32]);

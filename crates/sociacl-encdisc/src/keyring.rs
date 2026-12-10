@@ -12,25 +12,25 @@
 use std::collections::BTreeSet;
 
 use sociacl_ids::{
-    parse_eip55, parse_principal_id, principal_from_sec1, user_soul, PrincipalId, Reason,
+    parse_eip55, parse_encryption_public_key, parse_principal_id, principal_from_sec1, user_soul, EncryptionPublicKey, PrincipalId, Reason,
 };
 use zeroize::{Zeroize, Zeroizing};
 
 use crate::account::{self, require_lane, EnrolledSeaPub};
 use crate::limits::KEYRING_HISTORY_MAX;
 use crate::error::EncDiscError;
-use crate::sea::{self, uncompressed_point};
+use crate::sea;
 use crate::wrap::{self, ItemDek, NamedSet, OpenedWrap, WrappedKey};
 
 /// An encryption scalar kept so ciphertext wrapped to a retired epub still opens.
 #[derive(Clone)]
 pub struct RetiredEpriv {
-    epub: PrincipalId,
+    epub: EncryptionPublicKey,
     epriv: Zeroizing<String>,
 }
 
 impl RetiredEpriv {
-    pub fn epub(&self) -> &PrincipalId {
+    pub fn epub(&self) -> &EncryptionPublicKey {
         &self.epub
     }
 
@@ -54,10 +54,10 @@ impl std::fmt::Debug for RetiredEpriv {
 #[derive(Clone)]
 pub struct AccountKeyring {
     principal: PrincipalId,
-    genesis_epub: PrincipalId,
+    genesis_epub: EncryptionPublicKey,
     current_pub: PrincipalId,
     current_priv: Zeroizing<String>,
-    current_epub: PrincipalId,
+    current_epub: EncryptionPublicKey,
     current_epriv: Zeroizing<String>,
     retired: Vec<RetiredEpriv>,
     lane_id: String,
@@ -85,7 +85,7 @@ pub struct RotationDraft {
     pub seq: u64,
     pub prev_key: PrincipalId,
     pub next_key: PrincipalId,
-    pub next_epub: PrincipalId,
+    pub next_epub: EncryptionPublicKey,
 }
 
 impl RotationDraft {
@@ -324,7 +324,7 @@ impl AccountKeyring {
         &self.principal
     }
 
-    pub fn genesis_epub(&self) -> &PrincipalId {
+    pub fn genesis_epub(&self) -> &EncryptionPublicKey {
         &self.genesis_epub
     }
 
@@ -337,7 +337,7 @@ impl AccountKeyring {
         self.current_priv.as_str()
     }
 
-    pub fn current_epub(&self) -> &PrincipalId {
+    pub fn current_epub(&self) -> &EncryptionPublicKey {
         &self.current_epub
     }
 
@@ -535,7 +535,7 @@ impl AccountKeyring {
             return Err(EncDiscError::EpochRejected);
         }
         let genesis_epub = encryption_point(genesis_epub, None)?.0;
-        if genesis_epub == principal {
+        if genesis_epub.as_ref() == principal.as_ref() {
             return Err(EncDiscError::EpubMismatch);
         }
         let (current_pub, current_priv) = signing_point(current_pub, current_priv)?;
@@ -543,7 +543,7 @@ impl AccountKeyring {
             let (point, secret) = encryption_point(current_epub, Some(current_epriv))?;
             (point, secret.ok_or(EncDiscError::EpubMismatch)?)
         };
-        if current_epub == current_pub || current_epub == principal {
+        if current_epub.as_ref() == current_pub.as_ref() || current_epub.as_ref() == principal.as_ref() {
             return Err(EncDiscError::EpubMismatch);
         }
         // The genesis epub is the current epub only while the signing key is still genesis.
@@ -614,9 +614,9 @@ impl std::fmt::Debug for AccountKeyring {
 
 /// The witnessed epub, or an error. `gun_user_epub` is never the result.
 pub fn epub_for_new_seal(
-    current_epub: Option<&PrincipalId>,
+    current_epub: Option<&EncryptionPublicKey>,
     gun_user_epub: Option<&str>,
-) -> Result<PrincipalId, EncDiscError> {
+) -> Result<EncryptionPublicKey, EncDiscError> {
     match current_epub {
         Some(epub) => {
             let _ = gun_user_epub;
@@ -631,7 +631,7 @@ pub fn mint_rotation() -> Result<RotationMint, EncDiscError> {
     use p256::elliptic_curve::Generate;
 
 
-    let signing = p256::ecdsa::SigningKey::generate();
+    let signing = p384::ecdsa::SigningKey::generate();
     let encryption = p256::SecretKey::generate();
     let mut lane = [0u8; 32];
     crate::fill_random(&mut lane);
@@ -693,7 +693,7 @@ where
         (point, secret.ok_or(EncDiscError::EpubMismatch)?)
     };
     require_lane(&minted.lane_id)?;
-    if next_epub == next_key || holds_point(keyring, &next_epub) || holds_point(keyring, &next_key)
+    if next_epub.as_ref() == next_key.as_ref() || holds_point(keyring, next_epub.as_ref()) || holds_point(keyring, next_key.as_ref())
     {
         return Err(EncDiscError::EpubReuse);
     }
@@ -709,7 +709,7 @@ where
         .rotations
         .iter()
         .any(|row| row.prev_key == next_key || row.next_key == next_key)
-        || account.binding_epub.as_ref() == Some(&next_key)
+        || account.binding_epub.as_ref().is_some_and(|epub| epub.as_ref() == next_key.as_ref())
         || account.binding_epub.as_ref() == Some(&next_epub)
     {
         return Err(EncDiscError::EpubReuse);
@@ -889,12 +889,12 @@ fn random_disjoint(banned: &[&str]) -> Result<String, EncDiscError> {
     Err(EncDiscError::BadLane)
 }
 
-fn holds_point(keyring: &AccountKeyring, point: &PrincipalId) -> bool {
-    point == &keyring.principal
-        || point == &keyring.genesis_epub
-        || point == &keyring.current_pub
-        || point == &keyring.current_epub
-        || keyring.retired.iter().any(|row| &row.epub == point)
+fn holds_point(keyring: &AccountKeyring, point: &str) -> bool {
+    point == keyring.principal.as_ref()
+        || point == keyring.genesis_epub.as_ref()
+        || point == keyring.current_pub.as_ref()
+        || point == keyring.current_epub.as_ref()
+        || keyring.retired.iter().any(|row| row.epub.as_ref() == point)
 }
 
 fn require_device(local_id: &str) -> Result<(), EncDiscError> {
@@ -916,12 +916,8 @@ fn signing_point(
     if derived != sea_pub {
         return Err(EncDiscError::PubMismatch);
     }
-    let public = p256::PublicKey::from_sec1_bytes(
-        signing.verifying_key().to_sec1_point(false).as_bytes(),
-    )
-    .map_err(|_| EncDiscError::BadKey)?;
-    let point = uncompressed_point(&public)?;
-    let principal = principal_from_sec1(&point).map_err(reject)?;
+    let point = signing.verifying_key().to_sec1_point(false);
+    let principal = principal_from_sec1(point.as_bytes()).map_err(reject)?;
     if principal.as_ref() != sea_pub {
         return Err(EncDiscError::PubMismatch);
     }
@@ -935,8 +931,8 @@ fn signing_point(
 fn encryption_point(
     epub: &str,
     epriv: Option<&str>,
-) -> Result<(PrincipalId, Option<Zeroizing<String>>), EncDiscError> {
-    let parsed = parse_principal_id(epub).map_err(reject)?;
+) -> Result<(EncryptionPublicKey, Option<Zeroizing<String>>), EncDiscError> {
+    let parsed = parse_encryption_public_key(epub).map_err(reject)?;
     if parsed.as_ref() != epub {
         return Err(EncDiscError::EpubMismatch);
     }
