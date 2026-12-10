@@ -2,7 +2,7 @@
 import { compareStrings } from '../ids/src/compare-strings.js';
 import { sha256 } from '@noble/hashes/sha2.js';
 import { parseEncryptionPublicKey, parsePrincipalId, verifySignedAt } from '../ids/src/index.js';
-import type { PrincipalId, ResolutionContext, Result } from '../ids/src/index.js';
+import type { EncryptionPublicKey, PrincipalId, ResolutionContext, Result } from '../ids/src/index.js';
 import { data, integer, lp, hex, fail, ok } from '../ids/src/util.js';
 
 export const FIRST_CONTACT_DOMAIN = 'sociacl-first-contact-request-v1';
@@ -10,7 +10,7 @@ export const FIRST_CONTACT_REPLAY_DOMAIN = 'sociacl-first-contact-replay-v1';
 export const FIRST_CONTACT_MAX_MESSAGE_BYTES = 4096;
 export type FirstContactRequest = Readonly<{
   v: 1; channelId: string; descriptorRevision: number; sender: PrincipalId;
-  replyEpub: PrincipalId; nonce: string; issuedAt: number; expiresAt: number;
+  replyEpub: EncryptionPublicKey; nonce: string; issuedAt: number; expiresAt: number;
   message: string; sig: string;
 }>;
 /** Trusted recipient configuration, obtained independently of the request. */
