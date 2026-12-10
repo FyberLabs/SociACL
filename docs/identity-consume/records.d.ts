@@ -109,10 +109,10 @@ export function prepareRetainedLinksNow(candidates: readonly unknown[], ctx: Res
  * on missing history still fails the call. Other failures omit the id.
  * @param {readonly unknown[]} copies @param {ResolutionContext} ctx @returns {Result<Map<string, WalletLink|OidcLink>>} */
 export function verifyingLinkMap(copies: readonly unknown[], ctx: ResolutionContext): Result<Map<string, WalletLink | OidcLink>>;
-/** SEA P-256 ECDSA over SHA-256. Raw r||s, base64url. High-S and low-S both verify.
+/** ES384 over SHA-384. Raw r||s, base64url. High-S and low-S both verify.
  * @param {PrincipalId} key @param {string} sig @param {Uint8Array} bytes @returns {Result<true>} */
 export function verifyKeySignature(key: PrincipalId, sig: string, bytes: Uint8Array): Result<true>;
-/** Sign ids bytes with a 32-byte SEA scalar. `expectedKey` is the resolver's current key.
+/** Sign ids bytes with a 48-byte signing scalar. `expectedKey` is the resolver's current key.
  * The working copy of the scalar is wiped. A bad scalar or a different public key is `bad-key`.
  * The result is raw r||s, base64url, the encoding verifyKeySignature accepts.
  * @param {Uint8Array} scalar @param {Uint8Array} bytes @param {PrincipalId} expectedKey @returns {Result<string>} */
