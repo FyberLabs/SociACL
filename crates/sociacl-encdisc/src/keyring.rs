@@ -1010,6 +1010,17 @@ mod tests {
     }
 
     fn scalar_sea_n(n: u16) -> (String, Zeroizing<String>) {
+        let mut bytes = [0u8; 48];
+        bytes[46..].copy_from_slice(&n.to_be_bytes());
+        let key = p384::ecdsa::SigningKey::from_slice(&bytes).unwrap();
+        bytes.zeroize();
+        (
+            crate::sea::sea_pub_from_signing(&key).unwrap(),
+            crate::sea::sea_priv_from_signing(&key).unwrap(),
+        )
+    }
+
+    fn wrapping_scalar(n: u16) -> (String, Zeroizing<String>) {
         let mut bytes = [0u8; 32];
         bytes[30] = (n >> 8) as u8;
         bytes[31] = n as u8;
@@ -1452,10 +1463,10 @@ mod tests {
         .unwrap();
         let count = fixture["count"].as_u64().unwrap() as usize;
         let (genesis, _) = scalar_sea_n(1);
-        let (genesis_epub, _) = scalar_sea_n(2);
+        let (genesis_epub, _) = wrapping_scalar(2);
         let (current, current_priv) = scalar_sea_n((count + 3) as u16);
-        let (epub, epriv) = scalar_sea_n((count + 4) as u16);
-        let retired: Vec<_> = (2..count + 2).map(|n| scalar_sea_n(n as u16)).collect();
+        let (epub, epriv) = wrapping_scalar((count + 4) as u16);
+        let retired: Vec<_> = (2..count + 2).map(|n| wrapping_scalar(n as u16)).collect();
         let retired_refs: Vec<_> = retired
             .iter()
             .map(|(p, s)| (p.as_str(), s.as_str()))
@@ -1723,11 +1734,11 @@ mod tests {
         let (genesis_pub, _genesis_priv) =
             scalar_sea(v["witnessed"]["genesisScalar"].as_u64().unwrap() as u8);
         let (genesis_epub, genesis_epriv) =
-            scalar_sea(v["witnessed"]["genesisEpubScalar"].as_u64().unwrap() as u8);
+            wrapping_scalar(v["witnessed"]["genesisEpubScalar"].as_u64().unwrap() as u16);
         let (current_pub, current_priv) =
             scalar_sea(v["witnessed"]["currentScalar"].as_u64().unwrap() as u8);
         let (current_epub, current_epriv) =
-            scalar_sea(v["witnessed"]["epubScalar"].as_u64().unwrap() as u8);
+            wrapping_scalar(v["witnessed"]["epubScalar"].as_u64().unwrap() as u16);
         let (other_pub, other_priv) = scalar_sea(8);
         assert_eq!(genesis_pub, records["context"]["genesis"].as_str().unwrap());
         assert_eq!(genesis_pub, rotation["principal"].as_str().unwrap());
@@ -2027,7 +2038,7 @@ mod tests {
         )
         .unwrap();
         let (signing_pub, signing_priv) = scalar_sea(5);
-        let (epub, epriv) = scalar_sea(4);
+        let (epub, epriv) = wrapping_scalar(4);
         let names = trusted(&v);
         let hold = witness_hold(&v);
         let ctx = witness_context(&hold);
@@ -2071,7 +2082,7 @@ mod tests {
             .unwrap()
             .clone();
         let (signing_pub, signing_priv) = scalar_sea(1);
-        let (epub, epriv) = scalar_sea(9);
+        let (epub, epriv) = wrapping_scalar(9);
         let ctx = &records["context"];
         let jwks: Jwks = serde_json::from_value(ctx["jwks"].clone()).unwrap();
         let policy: SiwePolicy = serde_json::from_value(ctx["policy"].clone()).unwrap();
@@ -2180,9 +2191,9 @@ mod tests {
             .unwrap_err(),
         );
         let (reader, reader_priv) =
-            scalar_sea(v["witnessed"]["epubScalar"].as_u64().unwrap() as u8);
+            wrapping_scalar(v["witnessed"]["epubScalar"].as_u64().unwrap() as u16);
         let (_ephemeral_pub, ephemeral_priv) =
-            scalar_sea(v["crossWrap"]["ephemeralScalar"].as_u64().unwrap() as u8);
+            wrapping_scalar(v["crossWrap"]["ephemeralScalar"].as_u64().unwrap() as u16);
         let dek_bytes =
             hexutil::decode_secret_array::<32>(v["witnessed"]["dekHex"].as_str().unwrap()).unwrap();
         let dek = ItemDek::from_bytes(*dek_bytes);
@@ -2227,7 +2238,7 @@ mod tests {
     fn builder_refuses_a_retired_set_that_is_already_full() {
         let v = ring();
         let (signing_pub, signing_priv) = scalar_sea(1);
-        let (epub, epriv) = scalar_sea(9);
+        let (epub, epriv) = wrapping_scalar(9);
         let retired_owned: Vec<_> = (20u16..1044).map(scalar_sea_n).collect();
         let retired: Vec<(&str, &str)> = retired_owned
             .iter()
@@ -2266,7 +2277,7 @@ mod tests {
         .unwrap();
         assert_eq!(imported.retired().len(), 1024);
         let (next_pub, next_priv) = scalar_sea_n(2000);
-        let (next_epub, next_epriv) = scalar_sea_n(2001);
+        let (next_epub, next_epriv) = wrapping_scalar(2001);
         let names = trusted(&v);
         expect_err(
             &v,
@@ -2298,7 +2309,7 @@ mod tests {
     fn an_unsafe_content_epoch_is_refused() {
         let v = ring();
         let (signing_pub, signing_priv) = scalar_sea(1);
-        let (epub, epriv) = scalar_sea(9);
+        let (epub, epriv) = wrapping_scalar(9);
         let hold = witness_hold(&v);
         let ctx = witness_context(&hold);
         expect_err(
@@ -2330,7 +2341,7 @@ mod tests {
         let v = ring();
         let records = records();
         let (signing_pub, signing_priv) = scalar_sea(1);
-        let (epub, epriv) = scalar_sea(9);
+        let (epub, epriv) = wrapping_scalar(9);
         let mut hold = witness_hold(&v);
         hold.binding = records["accept"]
             .as_array()
@@ -2361,7 +2372,7 @@ mod tests {
         )
         .unwrap();
         let (next_pub, next_priv) = scalar_sea_n(20);
-        let (next_epub, next_epriv) = scalar_sea_n(21);
+        let (next_epub, next_epriv) = wrapping_scalar(21);
         let names = trusted(&v);
         expect_err(
             &v,
@@ -2395,14 +2406,12 @@ mod tests {
     }
 
     fn sign_scalar(message: &[u8], n: u16) -> String {
-        use p256::ecdsa::signature::Signer;
-        let mut raw = [0u8; 32];
-        raw[30] = (n >> 8) as u8;
-        raw[31] = n as u8;
-        let secret = p256::SecretKey::from_slice(&raw).unwrap();
+        use p384::ecdsa::signature::Signer;
+        let mut raw = [0u8; 48];
+        raw[46..].copy_from_slice(&n.to_be_bytes());
+        let key = p384::ecdsa::SigningKey::from_slice(&raw).unwrap();
         raw.zeroize();
-        let key = p256::ecdsa::SigningKey::from(secret);
-        let sig: p256::ecdsa::Signature = key.sign(message);
+        let sig: p384::ecdsa::Signature = key.sign(message);
         b64url(&sig.to_bytes())
     }
 
@@ -2508,7 +2517,7 @@ mod tests {
             genesis_epub_bindings: &binding,
         };
         let (signing_pub, signing_priv) = scalar_sea(1);
-        let (epub, epriv) = scalar_sea(9);
+        let (epub, epriv) = wrapping_scalar(9);
         let lanes = [
             "11".repeat(32),
             "22".repeat(32),
@@ -2540,7 +2549,7 @@ mod tests {
             let sign_n = 20 + step as u16 * 2;
             let epub_n = 21 + step as u16 * 2;
             let (next_pub, next_priv) = scalar_sea_n(sign_n);
-            let (next_epub, next_epriv) = scalar_sea_n(epub_n);
+            let (next_epub, next_epriv) = wrapping_scalar(epub_n);
             let lane = lanes[step + 1].clone();
             let contact = format!("{:02x}", 0x91 + step).repeat(32);
             let outcome = rotate_keyring(
@@ -2595,7 +2604,7 @@ mod tests {
             current = outcome.keyring;
         }
         let (reuse_pub, reuse_priv) = scalar_sea_n(40);
-        let (reuse_epub, reuse_epriv) = scalar_sea_n(41);
+        let (reuse_epub, reuse_epriv) = wrapping_scalar(41);
         for lane in &lanes {
             expect_err(
                 &v,

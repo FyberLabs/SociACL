@@ -943,11 +943,11 @@ mod tests {
         let (genesis_pub, _genesis_priv) =
             scalar_sea(ring["witnessed"]["genesisScalar"].as_u64().unwrap() as u16);
         let (genesis_epub, genesis_epriv) =
-            scalar_sea(ring["witnessed"]["genesisEpubScalar"].as_u64().unwrap() as u16);
+            wrapping_scalar(ring["witnessed"]["genesisEpubScalar"].as_u64().unwrap() as u16);
         let (current_pub, current_priv) =
             scalar_sea(ring["witnessed"]["currentScalar"].as_u64().unwrap() as u16);
         let (current_epub, current_epriv) =
-            scalar_sea(ring["witnessed"]["epubScalar"].as_u64().unwrap() as u16);
+            wrapping_scalar(ring["witnessed"]["epubScalar"].as_u64().unwrap() as u16);
         let ctx = &records["context"];
         let jwks: Jwks = serde_json::from_value(ctx["jwks"].clone()).unwrap();
         let policy: SiwePolicy = serde_json::from_value(ctx["policy"].clone()).unwrap();
@@ -1383,6 +1383,17 @@ mod tests {
     }
 
     fn scalar_sea(n: u16) -> (String, Zeroizing<String>) {
+        let mut bytes = [0u8; 48];
+        bytes[46..].copy_from_slice(&n.to_be_bytes());
+        let key = p384::ecdsa::SigningKey::from_slice(&bytes).unwrap();
+        bytes.zeroize();
+        (
+            crate::sea::sea_pub_from_signing(&key).unwrap(),
+            crate::sea::sea_priv_from_signing(&key).unwrap(),
+        )
+    }
+
+    fn wrapping_scalar(n: u16) -> (String, Zeroizing<String>) {
         let mut bytes = [0u8; 32];
         bytes[30] = (n >> 8) as u8;
         bytes[31] = n as u8;
