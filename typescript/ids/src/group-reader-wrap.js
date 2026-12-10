@@ -4,7 +4,7 @@
 import { compareStrings } from './compare-strings.js';
 import { p256 } from '@noble/curves/nist.js';
 import { sha256 } from '@noble/hashes/sha2.js';
-import { parsePrincipalId, parseObjectId } from './ids.js';
+import { parseEncryptionPublicKey, parsePrincipalId, parseObjectId } from './ids.js';
 import { data, integer, lp, hex, unhex, unb64, b64, ok, fail } from './util.js';
 /** @import {Result} from './types.js' */
 /** @import {GroupReaderWrap, GroupWrapContext} from './group-reader-wrap-types.js' */
@@ -23,7 +23,7 @@ function binding(input) {
 }
 /** @param {unknown} value */
 function point(value) {
-  const parsed = parsePrincipalId(value); if (!parsed.ok) throw Error();
+  const parsed = parseEncryptionPublicKey(value); if (!parsed.ok) throw Error();
   return { name: parsed.value, bytes: new Uint8Array([4, ...unb64(parsed.value.slice(0, 43)), ...unb64(parsed.value.slice(44))]) };
 }
 /** Snapshot bounded arrays without invoking getters or caller-supplied methods.

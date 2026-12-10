@@ -1,5 +1,6 @@
 declare const brand: unique symbol;
 export type Brand<T, B extends string> = T & { readonly [brand]: B };
+export type EncryptionPublicKey = Brand<string, 'EncryptionPublicKey'>;
 export type PrincipalId = Brand<string, 'PrincipalId'>;
 export type PrincipalKey = Brand<string, 'PrincipalKey'>;
 export type Eip55 = Brand<string, 'Eip55'>;

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { generateKeyPairSync, verify } from 'node:crypto';
 import test from 'node:test';
 import { forumPrincipalFromKey, forumPrincipalKey, isForumSigningKey, isForumSignature, readForumSignature, signForumBytes, verifyForumBytes, signForumRecord } from '../src/forum-signatures.js';
+import { parseEncryptionPublicKey } from '../src/index.js';
 import { lp } from '../src/util.js';
 
 function signer(curve) {
@@ -49,4 +50,11 @@ test('detached transcripts require the matching P-384 signer and SHA-384', () =>
   assert.equal(verifyForumBytes(legacy.pub, signature, transcript), false);
   assert.equal(verifyForumBytes(pair.pub, signature, lp(['different', 'example'])), false);
   assert.equal(verifyForumBytes(pair.pub, 'A'.repeat(86), transcript), false);
+});
+
+test('the ECDH parser accepts valid P-256 points and refuses signing points on P-384', () => {
+  const encryption = signer('prime256v1').pair.pub;
+  assert.deepEqual(parseEncryptionPublicKey(encryption), {ok:true, value:encryption});
+  assert.equal(parseEncryptionPublicKey(signer('secp384r1').pair.pub).ok, false);
+  assert.equal(parseEncryptionPublicKey('A'.repeat(43) + '.' + 'A'.repeat(43)).ok, false);
 });

@@ -5,6 +5,7 @@ use sha2::{Digest, Sha256};
 use sha3::Keccak256;
 
 id_type!(PrincipalId, parse_principal_id);
+id_type!(EncryptionPublicKey, parse_encryption_public_key);
 id_type!(PrincipalKey, parse_principal_key);
 id_type!(Eip55, parse_eip55);
 id_type!(TenantId, parse_tenant_id);
@@ -80,7 +81,7 @@ impl<'de> Deserialize<'de> for OidcCredential {
     }
 }
 
-pub fn parse_principal_id(s: &str) -> Result<PrincipalId, Reason> {
+fn validate_p256_point(s: &str) -> Result<(), Reason> {
     text(s, 160)?;
     if s.encode_utf16().count() != 87 {
         return Err(Reason::BadLength);
@@ -97,7 +98,15 @@ pub fn parse_principal_id(s: &str) -> Result<PrincipalId, Reason> {
     point.extend(unb64(&s[..43])?);
     point.extend(unb64(&s[44..])?);
     p256::PublicKey::from_sec1_bytes(&point).map_err(|_| Reason::NotOnCurve)?;
+    Ok(())
+}
+pub fn parse_principal_id(s: &str) -> Result<PrincipalId, Reason> {
+    validate_p256_point(s)?;
     Ok(PrincipalId(s.into()))
+}
+pub fn parse_encryption_public_key(s: &str) -> Result<EncryptionPublicKey, Reason> {
+    validate_p256_point(s)?;
+    Ok(EncryptionPublicKey(s.into()))
 }
 pub(crate) fn principal_bytes(p: &PrincipalId) -> Vec<u8> {
     let mut b = vec![4];
