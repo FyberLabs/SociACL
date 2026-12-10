@@ -23,10 +23,10 @@
     "itar"
   ],
   "possession": {
-    "writer": "YP7UuiVanTHJYet0xjVtaMBJuJI7Yfps5mliLmDyn7Y.eQP-EAi4vJmkGunpVii8ZPLxsgwtfp9Rd6PClNRGIpk",
-    "writerPub": "YP7UuiVanTHJYet0xjVtaMBJuJI7Yfps5mliLmDyn7Y.eQP-EAi4vJmkGunpVii8ZPLxsgwtfp9Rd6PClNRGIpk",
-    "signature": "39fb3e63b5bb45fe3f73d8f8c2392ca750d84f3cf5dfddad5ca56ccc2d8c876c7959ad8775a0b5c80f89e7fb829bf63672524531020cd42b1bc4121fa67f8213",
-    "sha256": "3273c12ed95b83df5134492a7a97c7bfee004afae32f09e3cd160571195d5168",
-    "encodedLen": 118
+    "writer": "B8Iw0gtay4TidRJFz-psZiiSvPhIagGBJ6peFgSab92KtTJtD2m1twjrWVq07W72.VXew2zvL1KCoQwbgM272XDt5lJ-HO1s00bZo_utEFDolv-B53EvsNuguh65kJBnp",
+    "writerPub": "B8Iw0gtay4TidRJFz-psZiiSvPhIagGBJ6peFgSab92KtTJtD2m1twjrWVq07W72.VXew2zvL1KCoQwbgM272XDt5lJ-HO1s00bZo_utEFDolv-B53EvsNuguh65kJBnp",
+    "signature": "d4f3e230a9e18dd9acfb7cb5226cc18a1994e63de7f9726c01b6438a529bfc9ed12aeb1fac59a873f390a520ddc0401704ec80e7e5f2b8394f040124acd3308099bc9a6e3e8f72e3b7ef8549d108fc00db18d644b462c692de47ea1692caafaa",
+    "sha256": "fa23bfdfb8cd3be904b81ad629cb82011f00ed55ba535b478466e64f73d4bf24",
+    "encodedLen": 160
   }
 }
