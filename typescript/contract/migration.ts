@@ -177,7 +177,7 @@ function alignReceipts(input: MigrationAdmissionInput, current: readonly Current
       receipt.accessor.length === 0 ||
       seen.includes(receipt.accessor) ||
       !current.some((edge) => edge.grant.accessor === receipt.accessor) ||
-      !isHex(receipt.signature, 128)
+      !isHex(receipt.signature, 192)
     ) {
       reject();
     }

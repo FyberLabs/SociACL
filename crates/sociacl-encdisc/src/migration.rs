@@ -1279,7 +1279,7 @@ fn safe_int(value: u64) -> Result<(), EncDiscError> {
 }
 
 fn is_signature(value: &str) -> bool {
-    value.len() == 128 && is_lower_hex(value)
+    value.len() == 192 && is_lower_hex(value)
 }
 
 fn is_digest(value: &str) -> bool {

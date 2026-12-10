@@ -3,13 +3,14 @@
 import {p384} from '@noble/curves/nist.js';
 import {sha256} from '@noble/hashes/sha2.js';
 import {data,integer,hex,unb64,lp} from '../ids/src/util.js';
-import {parsePrincipalId,parseObjectId,objectPrincipal,signWithKeyring} from '../ids/src/index.js';
+import {parseEncryptionPublicKey,parsePrincipalId,parseObjectId,objectPrincipal,signWithKeyring} from '../ids/src/index.js';
 import {epochRevisionId} from './canonical.ts';
 import {epochManifestSigBytes,epochFinalizationSigBytes,epochFinalizationId,settleWindowInRange} from './epoch.ts';
 import type {ObjectId} from '../../docs/s3rch-check.js';
 function record(input:unknown,keys:string[]){const d=data(input);if(!d.ok||Reflect.ownKeys(input as object).length!==keys.length||Object.keys(d.value).length!==keys.length||!keys.every(key=>Object.hasOwn(d.value,key)))throw Error('Invalid group epoch');return d.value;}
 function number(value:unknown):number{if(!integer(value))throw Error('Invalid group number');return value as number;}
 function principal(value:unknown){const p=parsePrincipalId(value);if(!p.ok)throw Error('Invalid group identity');return p.value;}
+function encryptionKey(value:unknown){const p=parseEncryptionPublicKey(value);if(!p.ok)throw Error('Invalid group encryption key');return p.value;}
 function group(value:unknown):ObjectId{if(typeof value!=='string'||!value.startsWith('set_')||!parseObjectId(value).ok)throw Error('Invalid group');return value as ObjectId;}
 function digest(value:unknown):string{if(typeof value!=='string'||!/^[a-f0-9]{64}$/.test(value))throw Error('Invalid group digest');return value;}
 function list(input:unknown):unknown[]{
@@ -23,11 +24,11 @@ export function parseGroupKeySnapshot(input:unknown){
  if(r.predicate!=='same-group'&&r.predicate!=='named-circle')throw Error('Invalid group predicate');
  const setId=group(r.setId),setOwner=principal(r.setOwner),owner=objectPrincipal(setId);
  if(!owner.ok||owner.value!==setOwner)throw Error('Invalid group owner');
- const ownerSigningPub=principal(r.ownerSigningPub),ownerEncryptionPub=principal(r.ownerEncryptionPub),ownerIdentityHead=number(r.ownerIdentityHead);
+ const ownerSigningPub=principal(r.ownerSigningPub),ownerEncryptionPub=encryptionKey(r.ownerEncryptionPub),ownerIdentityHead=number(r.ownerIdentityHead);
  let previous='';
  const members=list(r.members).map(raw=>{
   const m=record(raw,['accessor','stated','hamState','signingPub','encryptionPub','identityHead']);
-  const accessor=principal(m.accessor),stated=number(m.stated),hamState=number(m.hamState),signingPub=principal(m.signingPub),encryptionPub=principal(m.encryptionPub),identityHead=number(m.identityHead);
+  const accessor=principal(m.accessor),stated=number(m.stated),hamState=number(m.hamState),signingPub=principal(m.signingPub),encryptionPub=encryptionKey(m.encryptionPub),identityHead=number(m.identityHead);
   if(stated>1||accessor<=previous||(accessor===setOwner&&(signingPub!==ownerSigningPub||encryptionPub!==ownerEncryptionPub||identityHead!==ownerIdentityHead)))throw Error('Invalid group member');
   previous=accessor;return {accessor,stated,hamState,signingPub,encryptionPub,identityHead};
  });
@@ -40,7 +41,7 @@ export function groupKeySnapshotId(input:unknown):string{
  return hex(sha256(lp(fields)));
 }
 function sign(scalar:Uint8Array,key:string,bytes:Uint8Array){
- if(!(scalar instanceof Uint8Array)||scalar.byteLength!==32)throw Error('Invalid group signing key');
+ if(!(scalar instanceof Uint8Array)||scalar.byteLength!==48)throw Error('Invalid group signing key');
  const copy=new Uint8Array(scalar);
  try{
   const result=signWithKeyring(copy,bytes,principal(key));if(!result.ok)throw Error('Group signing key mismatch');

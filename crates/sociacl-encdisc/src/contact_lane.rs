@@ -15,7 +15,7 @@ use aes_gcm::{Aes256Gcm, Nonce};
 use hkdf::Hkdf;
 use p256::elliptic_curve::Generate;
 use sha2_hmac::Sha256;
-use sociacl_ids::{parse_principal_id, PrincipalId};
+use sociacl_ids::{parse_encryption_public_key, parse_principal_id, PrincipalId};
 use zeroize::Zeroize;
 
 use crate::account::require_lane;
@@ -164,8 +164,8 @@ fn contact_lane_grant_aad(
 ) -> Result<Vec<u8>, EncDiscError> {
     let owner = require_principal(recipient)?;
     let from = require_principal(sender)?;
-    let epub = require_principal(sender_epub)?;
-    let ephemeral = require_principal(ephemeral_pub)?;
+    let epub = parse_encryption_public_key(sender_epub).map_err(reject)?;
+    let ephemeral = parse_encryption_public_key(ephemeral_pub).map_err(reject)?;
     let seq = canonical_decimal(rotation_seq)?;
     canonical::length_prefixed(&[
         CONTACT_LANE_GRANT_DOMAIN,
@@ -188,7 +188,7 @@ fn contact_lane_signature_message(
     require_lane(lane_id)?;
     let owner = require_principal(recipient)?;
     let from = require_principal(sender)?;
-    let epub = require_principal(sender_epub)?;
+    let epub = parse_encryption_public_key(sender_epub).map_err(reject)?;
     let seq = canonical_decimal(rotation_seq)?;
     canonical::length_prefixed(&[
         CONTACT_LANE_GRANT_SIG_DOMAIN,
@@ -263,7 +263,7 @@ fn seal_grant(
     recipient_context: &sociacl_ids::ResolutionContext<'_>,
 ) -> Result<ContactLaneGrant, EncDiscError> {
     let sender = require_principal(sender_principal)?;
-    let epub = require_principal(sender_epub)?;
+    let epub = parse_encryption_public_key(sender_epub).map_err(reject)?;
     keyring.confirm(recipient_rotations, recipient_context)?;
     let lane_id = resolve_contact_lane(keyring, sender.as_ref(), keyring.rotation_seq())?;
     let message = contact_lane_signature_message(

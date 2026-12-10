@@ -13,7 +13,7 @@ import { decodeSigningPublicKey } from '../ids/src/index.js';
  */
 import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes } from "node:crypto";
 import { p256, p384 } from "@noble/curves/nist.js";
-import { parsePrincipalId, resolveCurrentKey, type PrincipalId, type ResolutionContext } from "../ids/src/index.js";
+import { parseEncryptionPublicKey, parsePrincipalId, resolveCurrentKey, type PrincipalId, type ResolutionContext } from "../ids/src/index.js";
 import type { AccountKeyring } from "./account-keyring.ts";
 import {
   bytesToHex,
@@ -140,8 +140,8 @@ export function contactLaneGrantAad(
     CONTACT_LANE_GRANT_DOMAIN,
     requirePrincipal(recipient),
     requirePrincipal(sender),
-    requirePrincipal(senderEpub),
-    requirePrincipal(ephemeralPub),
+    requireEncryptionKey(senderEpub),
+    requireEncryptionKey(ephemeralPub),
     canonicalDecimal(rotationSeq),
   ]);
 }
@@ -160,7 +160,7 @@ export function contactLaneGrantSignatureMessage(
     laneId,
     requirePrincipal(recipient),
     requirePrincipal(sender),
-    requirePrincipal(senderEpub),
+    requireEncryptionKey(senderEpub),
     canonicalDecimal(rotationSeq),
   ]);
 }
@@ -214,7 +214,7 @@ export function sealContactLaneGrantWith(
 ): ContactLaneGrant {
   if (ephemeral.length !== 32 || nonce.length !== 12) throw new Error("bad-key");
   const sender = requirePrincipal(senderPrincipal);
-  const epub = requirePrincipal(senderEpub);
+  const epub = requireEncryptionKey(senderEpub);
   keyring.confirm(recipientRotations, recipientContext);
   const laneId = resolveContactLane(keyring, sender, keyring.rotationSeq);
   const message = contactLaneGrantSignatureMessage(laneId, keyring.principal, sender, epub, keyring.rotationSeq);
@@ -223,7 +223,7 @@ export function sealContactLaneGrantWith(
   let signing: Uint8Array | undefined;
   let plain: Uint8Array | undefined;
   try {
-    signing = unb64(keyring.currentPriv());
+    signing = unb64(keyring.currentPriv(), 64);
     const signature = bytesToHex(p384.sign(message, signing, { lowS: true, prehash: true }));
     plain = contactLaneGrantPlaintext(laneId, keyring.principal, keyring.rotationSeq, signature);
     const peer = uncompressedFromSea(epub);
@@ -390,6 +390,12 @@ function contactLaneCollides(laneId: string, keyring: AccountKeyring): boolean {
     laneId === keyring.contactLaneSecret() ||
     keyring.priorContactSecrets().includes(laneId)
   );
+}
+
+function requireEncryptionKey(value: string) {
+  const key = parseEncryptionPublicKey(value);
+  if (!key.ok) throw Error(key.reason);
+  return key.value;
 }
 
 function requirePrincipal(value: string): PrincipalId {
