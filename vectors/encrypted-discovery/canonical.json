@@ -318,7 +318,7 @@
         "crew",
         "1",
         "3",
-        "B3pB1GBv-hRkeTx-X9x9mMudORAgLc0GvqTyQNNWbaa0CLuuUCZYDQLX5ccFAMgx.yZX3ygsMQoN9C76WAqn8mYUgtByFEVql92hMDtwRHqzCSr1r5LXSmLZfKGAKLx3x",
+        "E4JRzVKskpjByKrZdzId65fnCb0LTKCspV3IrVHc_J0ViaFZfjpRIOHv1jHGPhg1.ysrimGmmLhYx6KKBgatWYW3EXZGKvAnzqw5jz3kqpNztc4e-N7ulaVSfHAKycO1n",
         "2",
         "1",
         "0",
@@ -328,7 +328,7 @@
         "5"
       ],
       "encodedLen": 243,
-      "sha256": "8ef2bf8954d4334b275091317251465bd7bfe55fa5c6bba842e98d3b55f3589d"
+      "sha256": "969b53f00d5788a15a16e9d1c5bb16f60020d6fcef96229809bdf7fb8f91ccd2"
     },
     {
       "name": "epoch-finalization-body",
