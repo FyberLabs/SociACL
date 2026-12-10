@@ -14,18 +14,24 @@ function parseP256Point(x) {
   try {
     const bytes = new Uint8Array([4, ...unb64(s.slice(0, 43)), ...unb64(s.slice(44))]);
     p256.Point.fromBytes(bytes).assertValidity();
+    return ok({ name: s, bytes });
   } catch (e) { return fail(e instanceof Error && e.message.includes('noncanonical') ? 'non-canonical' : 'not-on-curve'); }
-  return ok(s);
 }
 /** Parse the P-256 public key carried in ECDH fields. @param {unknown} x @returns {Result<EncryptionPublicKey>} */
 export function parseEncryptionPublicKey(x) {
   const point = parseP256Point(x);
-  return point.ok ? ok(/** @type {EncryptionPublicKey} */ (point.value)) : point;
+  return point.ok ? ok(/** @type {EncryptionPublicKey} */ (point.value.name)) : point;
+}
+/** Validated SEC1 point for the shared reader-wrap code. @param {unknown} x */
+export function decodeEncryptionPublicKey(x) {
+  const point = parseP256Point(x);
+  if (!point.ok) throw Error(point.reason);
+  return point.value;
 }
 /** @param {unknown} x @returns {Result<PrincipalId>} */
 export function parsePrincipalId(x) {
   const point = parseP256Point(x);
-  return point.ok ? ok(/** @type {PrincipalId} */ (point.value)) : point;
+  return point.ok ? ok(/** @type {PrincipalId} */ (point.value.name)) : point;
 }
 /** @param {string} address */
 export function checksum(address) {
