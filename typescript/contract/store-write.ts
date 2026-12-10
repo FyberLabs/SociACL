@@ -1,3 +1,4 @@
+import { decodeSigningPublicKey } from '../ids/src/ids.js';
 /**
  * Authorization for a recovery-copy or wrap-store write.
  *
@@ -20,7 +21,7 @@
  * included. The recovery store and the wrap store share one floor per
  * principal.
  */
-import { p256 } from "@noble/curves/nist.js";
+import { p384 } from "@noble/curves/nist.js";
 import {hex as portableHex, unhex as portableUnhex, unb64 as portableUnb64} from "../ids/src/util.js";
 import type { PrincipalId, StoreWriteAccount } from "../ids/src/index.js";
 import { canonicalDecimal, lengthPrefixed, sha256Hex } from "./canonical.ts";
@@ -48,7 +49,6 @@ export const STORE_CLASS_GENESIS = "genesis";
 
 export const STORE_CLASS_DELIVERY = "delivery";
 
-const SEA_PUB = /^[A-Za-z0-9_-]{43}\.[A-Za-z0-9_-]{43}$/u;
 
 /** Monotonic per-principal head floor shared by the recovery and wrap stores. */
 export class HeadFloor {
@@ -115,7 +115,7 @@ export function signStoreWrite(
     generation,
   );
   const key = unb64(seaPriv);
-  try { return bytesToHex(p256.sign(message, key, { lowS: true, prehash: true })); }
+  try { return bytesToHex(p384.sign(message, key, { lowS: true, prehash: true })); }
   finally { key.fill(0); }
 }
 
@@ -150,7 +150,7 @@ export function verifyStoreWrite(
   );
   let ok = false;
   try {
-    ok = p256.verify(hexToBytes(signature), message, uncompressedFromSea(account.currentKey), {
+    ok = p384.verify(hexToBytes(signature), message, decodeSigningPublicKey(account.currentKey), {
       lowS: true,
       prehash: true,
     });
@@ -209,16 +209,4 @@ function hexToBytes(hex: string): Uint8Array {
 
 function unb64(text: string): Uint8Array {
   return portableUnb64(text);
-}
-
-function uncompressedFromSea(sea: string): Uint8Array {
-  if (sea.length !== 87 || !SEA_PUB.test(sea)) throw new Error("store-rejected");
-  const x = unb64(sea.slice(0, 43));
-  const y = unb64(sea.slice(44));
-  if (x.length !== 32 || y.length !== 32) throw new Error("store-rejected");
-  const out = new Uint8Array(65);
-  out[0] = 4;
-  out.set(x, 1);
-  out.set(y, 33);
-  return out;
 }

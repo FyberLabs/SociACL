@@ -39,6 +39,12 @@ export function parsePrincipalId(x) {
     return ok(/** @type {PrincipalId} */ (s));
   } catch { return fail('not-on-curve'); }
 }
+/** Validated uncompressed SEC1 signing point. @param {unknown} value */
+export function decodeSigningPublicKey(value) {
+  const key = parsePrincipalId(value);
+  if (!key.ok) throw Error(key.reason);
+  return Uint8Array.of(4, ...unb64(key.value.slice(0,64)), ...unb64(key.value.slice(65)));
+}
 /** @param {string} address */
 export function checksum(address) {
   const lower = address.slice(2).toLowerCase();

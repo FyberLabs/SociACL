@@ -1,7 +1,8 @@
+import { decodeSigningPublicKey } from '../ids/src/ids.js';
 /** Browser opening of the existing confidential contact-lane grant wire format.
  * A lane permits delivery only; it does not grant access to contact objects.
  */
-import { p256 } from '@noble/curves/nist.js';
+import { p256, p384 } from '@noble/curves/nist.js';
 import { hkdf } from '@noble/hashes/hkdf.js';
 import { sha256 } from '@noble/hashes/sha2.js';
 import { parsePrincipalId, resolveCurrentKey, type ResolutionContext } from '../ids/src/index.js';
@@ -36,6 +37,10 @@ function sea(point: Uint8Array): string {
   p256.Point.fromBytes(point);
   if (point.length !== 65 || point[0] !== 4) throw Error('bad-point');
   return b64(point.subarray(1, 33)) + '.' + b64(point.subarray(33));
+}
+function signingSeaPoint(secret: Uint8Array): string {
+  const raw = p384.getPublicKey(secret, false);
+  return b64(raw.subarray(1, 49)) + '.' + b64(raw.subarray(49));
 }
 function point(value: string): Uint8Array {
   const parts = principal(value).split('.');
@@ -108,9 +113,9 @@ export async function openContactLaneGrant(
     const decoded = fields(plain);
     const [domain, laneId, owner, sequence, signature] = decoded;
     if (decoded.length !== 5 || domain !== DOMAIN || !laneId || !LANE.test(laneId) || owner !== recipient ||
-        sequence !== String(seq) || !signature || !/^[0-9a-f]{128}$/u.test(signature)) throw Error('bad-fields');
+        sequence !== String(seq) || !signature || !/^[0-9a-f]{192}$/u.test(signature)) throw Error('bad-fields');
     const message = lp([SIGNATURE_DOMAIN, laneId, recipient, sender, senderEpub, String(seq)]);
-    if (!p256.verify(unhex(signature), message, point(signingKey), { lowS: true, prehash: true })) throw Error('bad-signature');
+    if (!p384.verify(unhex(signature), message, decodeSigningPublicKey(signingKey), { lowS: true, prehash: true })) throw Error('bad-signature');
     const latest = currentState();
     if (!integer(latest.context.now) || latest.context.now < startedAt) throw Error('bad-time');
     const fresh = resolveCurrentKey(recipient, latest.rotations, latest.context);
@@ -145,7 +150,7 @@ export async function sealContactLaneGrant(senderPrincipal: string,
     if (baseLanes.includes(laneId) || secrets.includes(laneId)) throw Error('bad-lane');
     signing = unb64(privateKey);
     if (signing.length !== 32) throw Error('bad-key');
-    const signingKey = sea(p256.getPublicKey(signing, false));
+    const signingKey = signingSeaPoint(signing);
     const ownerResolution = resolveCurrentKey(owner, original.rotations, original.context);
     const ownerHistory = original.context.history(owner, startedAt, startedAt);
     if (!ownerResolution.ok || ownerResolution.value.currentKey !== signingKey ||
@@ -159,7 +164,7 @@ export async function sealContactLaneGrant(senderPrincipal: string,
     ephemeral = p256.utils.randomSecretKey();
     const ephemeralPoint = p256.getPublicKey(ephemeral, false), ephemeralPub = sea(ephemeralPoint);
     const nonce = crypto.getRandomValues(new Uint8Array(12));
-    const signature = hex(p256.sign(lp([SIGNATURE_DOMAIN, laneId, owner, sender, senderEpub, String(seq)]), signing, { lowS: true, prehash: true }));
+    const signature = hex(p384.sign(lp([SIGNATURE_DOMAIN, laneId, owner, sender, senderEpub, String(seq)]), signing, { lowS: true, prehash: true }));
     plain = lp([DOMAIN, laneId, owner, String(seq), signature]);
     shared = p256.getSharedSecret(ephemeral, point(senderEpub), false);
     material = lp([DOMAIN, hex(shared.subarray(1, 33)), owner, sender, senderEpub, ephemeralPub, String(seq)]);
