@@ -32,7 +32,7 @@ export async function collectIndependentWitnesses(request:WitnessRequest,expecte
         const parsed=data(value);if(!parsed.ok)return undefined;
         const row=parsed.value;
         if(Object.keys(row).sort(compareStrings).join()!=='observedAt,operator,sig' || row.operator!==op.id ||
-          !integer(row.observedAt) || typeof row.sig!=='string' || row.sig.length!==86)return undefined;
+          !integer(row.observedAt) || typeof row.sig!=='string' || row.sig.length!==128)return undefined;
         const at=row.observedAt as number;
         if(at<r.issuedAt || at>=r.expiresAt)return undefined;
         const bytes=witnessReceiptBytes(r,op.id,at);
