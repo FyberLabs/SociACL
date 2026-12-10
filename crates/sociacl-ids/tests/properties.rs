@@ -20,7 +20,8 @@ proptest! {
     #[test]
     fn roundtrip_injectivity_and_segments(mut seed in any::<[u8;32]>(), wallet in any::<[u8;20]>(), object in any::<[u8;16]>(), n in 1u32..1_000_001) {
         seed[0]&=0x7f;seed[31]|=1;
-        let secret=p256::SecretKey::from_slice(&seed).unwrap();
+        let mut signing_seed=[0u8;48];signing_seed[16..].copy_from_slice(&seed);
+        let secret=p384::SecretKey::from_slice(&signing_seed).unwrap();
         use p256::elliptic_curve::sec1::ToSec1Point;
         let p=principal_from_sec1(secret.public_key().to_sec1_point(false).as_bytes()).unwrap();
         let w=parse_wallet_input(&format!("0x{}",hex(&wallet))).unwrap();
@@ -40,8 +41,8 @@ proptest! {
         prop_assert_eq!(cred.to_string().parse::<OidcCredential>().unwrap(),cred.clone());
         let keys=vec![format_principal_key(&p).to_string(),format_wallet_key(&w).to_string(),format_oidc_key(&cred).to_string(),format_network_key(&net).to_string(),format_source_path_key(&source).to_string(),object_key(o).to_string()];
         prop_assert_eq!(keys.iter().collect::<HashSet<_>>().len(),keys.len());
-        let mut seed2=seed;seed2[31]^=2;
-        let second=p256::SecretKey::from_slice(&seed2).unwrap();
+        signing_seed[47]^=2;
+        let second=p384::SecretKey::from_slice(&signing_seed).unwrap();
         let p2=principal_from_sec1(second.public_key().to_sec1_point(false).as_bytes()).unwrap();
         let mut wbytes=wallet;wbytes[0]^=1;
         let w2=parse_wallet_input(&format!("0x{}",hex(&wbytes))).unwrap();

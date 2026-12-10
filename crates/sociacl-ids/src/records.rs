@@ -3066,8 +3066,8 @@ mod signing_tests {
 
     #[test]
     fn sign_with_keyring_emits_low_s() {
-        let mut scalar = [0u8; 32];
-        scalar[31] = 1;
+        let mut scalar = [0u8; 48];
+        scalar[47] = 1;
         let signing = SigningKey::from_slice(&scalar).unwrap();
         let key =
             principal_from_sec1(signing.verifying_key().to_sec1_point(false).as_bytes()).unwrap();

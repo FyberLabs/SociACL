@@ -1,16 +1,16 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { p256 } from '@noble/curves/nist.js';
+import { p384 } from '@noble/curves/nist.js';
 import * as ids from '../src/index.js';
 const fixture = JSON.parse(readFileSync(new URL('../../../vectors/ids/records.json', import.meta.url), 'utf8'));
-const secret = n => Uint8Array.from([...Array(31).fill(0), n]);
-const principal = n => ids.principalFromSec1(p256.getPublicKey(secret(n), false)).value;
+const secret = n => Uint8Array.from([...Array(47).fill(0), n]);
+const principal = n => ids.principalFromSec1(p384.getPublicKey(secret(n), false)).value;
 const owner = principal(1), agent = principal(2), now = fixture.context.now;
 const ctx = { ...fixture.context, links: new Map(), pinnedIss: new Set(fixture.context.pinnedIss),
   history: (p, at, until) => ({ ok: true, value: ids.historyState(p, [], at, until) }) };
 const b64 = b => Buffer.from(b).toString('base64url');
-const sign = (bytes, n = 1) => b64(p256.sign(bytes, secret(n), { prehash: true, lowS: true, format: 'compact' }));
+const sign = (bytes, n = 1) => b64(p384.sign(bytes, secret(n), { prehash: true, lowS: true, format: 'compact' }));
 function grant(overrides = {}) {
   const row = { v: 1, principal: owner, agent, audience: 'https://s3r.ch', scopes: ['forum:read', 'turn:allocate'],
     nonce: 'ab'.repeat(32), issuedAt: now - 10, expiresAt: now + 300, ...overrides };
