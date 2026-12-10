@@ -1,6 +1,6 @@
 import { witnessJws } from '../ids/scripts/witness-fixture.mjs';
 import assert from 'node:assert/strict';
-import {p256} from '@noble/curves/nist.js';
+import {p256,p384} from '@noble/curves/nist.js';
 import {b64,unb64} from '../ids/src/util.js';
 import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
@@ -150,7 +150,7 @@ test('pending preparation and export refuse closed origin, missing history and b
 test('activation requires the exact published new keys and consumes the pending handle once',()=>{
  const v=structuredClone(vectors.accept[1]);v.rotationNames=[];
  v.genesisBindings=records.accept.find((row:any)=>row.name==='binding-valid-no-rotation').genesisEpubBindings;
- const signing=new Uint8Array(32);signing[31]=1;const encryption=new Uint8Array(32);encryption[31]=9;
+ const signing=new Uint8Array(48);signing[47]=1;const encryption=new Uint8Array(32);encryption[31]=9;
  Object.assign(v.fields,{pub:v.fields.principal,priv:b64(signing),epub:v.fields.genesisEpub,epriv:b64(encryption),
   rotationSeq:0,contentEpoch:0,retired:[],priorLanes:[],priorContactSecrets:[]});
  const current=()=>{const s=state(v);return {...s,context:{...s.context,
@@ -163,7 +163,7 @@ test('activation requires the exact published new keys and consumes the pending 
  const unsigned={v:1,kind:'rotate',principal:f.principal,seq:f.rotationSeq,prevKey:handle.pub,
   nextKey:f.pub,nextEpub:f.epub,issuedAt,retainedLinks:[link],authorizer:{kind:'oidc-fresh-login',link}};
  const transcript=signingBytes(unsigned as any);assert(transcript.ok);
- const nextSig=b64(p256.sign(transcript.value,unb64(f.priv),{lowS:false}));
+ const nextSig=b64(p384.sign(transcript.value,unb64(f.priv),{lowS:false,prehash:true}));
  const claims={typ:'sociacl-rotate-attest-v3',principal:f.principal,nextKey:f.pub,nextEpub:f.epub,
   seq:f.rotationSeq,iat:issuedAt,exp:issuedAt+600,auth:'oidc-fresh-login',linkId:link,retainedLinks:[link]};
  const attest=witnessJws(claims);
