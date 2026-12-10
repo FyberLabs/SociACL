@@ -89,7 +89,7 @@ export async function openKeyringContent(handle: ImportedKeyring, wrap: unknown,
 }
 
 
-function boundedString(value:unknown,maximum=87):string {
+function boundedString(value:unknown,maximum=129):string {
   if(typeof value!=='string'||value.length<1||value.length>maximum)rejected();
   return value;
 }
@@ -110,13 +110,13 @@ export function admitKeyring(material:KeyringMaterial,expected:KeyringIdentity,c
   try {
     const parsed=data(material);if(!parsed.ok)rejected();const m=parsed.value;
     if(Object.keys(m).sort(compareStrings).join()!=='contactLaneSecret,contentEpoch,epriv,epub,genesisEpub,laneId,principal,priorContactSecrets,priorLanes,priv,pub,retired,rotationSeq')rejected();
-    const f:KeyringFields={principal:boundedString(m.principal),genesisEpub:boundedString(m.genesisEpub),
-      pub:boundedString(m.pub),priv:boundedString(m.priv,43),epub:boundedString(m.epub),epriv:boundedString(m.epriv,43),
+    const f:KeyringFields={principal:boundedString(m.principal),genesisEpub:boundedString(m.genesisEpub,87),
+      pub:boundedString(m.pub),priv:boundedString(m.priv,64),epub:boundedString(m.epub,87),epriv:boundedString(m.epriv,43),
       laneId:boundedString(m.laneId,64),contactLaneSecret:boundedString(m.contactLaneSecret,64),
       priorLanes:boundedArray(m.priorLanes,v=>boundedString(v,64)),
       priorContactSecrets:boundedArray(m.priorContactSecrets,v=>boundedString(v,64)),
       retired:boundedArray(m.retired,v=>{const r=data(v);if(!r.ok||Object.keys(r.value).sort(compareStrings).join()!=='epriv,epub')rejected();
-        return {epub:boundedString(r.value.epub),epriv:boundedString(r.value.epriv,43)};}),
+        return {epub:boundedString(r.value.epub,87),epriv:boundedString(r.value.epriv,43)};}),
       contentEpoch:m.contentEpoch as number,rotationSeq:m.rotationSeq as number};
     const validated=validateKeyringFields(f);
     bytes=encodeKeyring(source(validated));
