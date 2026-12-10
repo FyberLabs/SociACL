@@ -4,8 +4,8 @@
   "accept": [
     {
       "name": "principal-key",
-      "input": "p_6b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c2964fe342e2fe1a7f9b8ee7eb4a7c0f9e162bce33576b315ececbb6406837bf51f5",
-      "canonical": "p_6b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c2964fe342e2fe1a7f9b8ee7eb4a7c0f9e162bce33576b315ececbb6406837bf51f5",
+      "input": "p_aa87ca22be8b05378eb1c71ef320ad746e1d3b628ba79b9859f741e082542a385502f25dbf55296c3a545e3872760ab73617de4a96262c6f5d9e98bf9292dc29f8f41dbd289a147ce9da3113b5f0b8c00a60b1ce1d7e819d7a431d7c90ea0e5f",
+      "canonical": "p_aa87ca22be8b05378eb1c71ef320ad746e1d3b628ba79b9859f741e082542a385502f25dbf55296c3a545e3872760ab73617de4a96262c6f5d9e98bf9292dc29f8f41dbd289a147ce9da3113b5f0b8c00a60b1ce1d7e819d7a431d7c90ea0e5f",
       "operation": "principal-key"
     },
     {
@@ -16,32 +16,32 @@
     },
     {
       "name": "sec1-compressed",
-      "input": "036b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c296",
-      "canonical": "axfR8uEsQkf4vOblY6RA8ncDfYEt6zOg9KE5RdiYwpY.T-NC4v4af5uO5-tKfA-eFivOM1drMV7Oy7ZAaDe_UfU",
+      "input": "03aa87ca22be8b05378eb1c71ef320ad746e1d3b628ba79b9859f741e082542a385502f25dbf55296c3a545e3872760ab7",
+      "canonical": "qofKIr6LBTeOscce8yCtdG4dO2KLp5uYWfdB4IJUKjhVAvJdv1UpbDpUXjhydgq3.NhfeSpYmLG9dnpi_kpLcKfj0Hb0omhR86doxE7XwuMAKYLHOHX6BnXpDHXyQ6g5f",
       "operation": "sec1"
     },
     {
       "name": "sec1-uncompressed",
-      "input": "046b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c2964fe342e2fe1a7f9b8ee7eb4a7c0f9e162bce33576b315ececbb6406837bf51f5",
-      "canonical": "axfR8uEsQkf4vOblY6RA8ncDfYEt6zOg9KE5RdiYwpY.T-NC4v4af5uO5-tKfA-eFivOM1drMV7Oy7ZAaDe_UfU",
+      "input": "04aa87ca22be8b05378eb1c71ef320ad746e1d3b628ba79b9859f741e082542a385502f25dbf55296c3a545e3872760ab73617de4a96262c6f5d9e98bf9292dc29f8f41dbd289a147ce9da3113b5f0b8c00a60b1ce1d7e819d7a431d7c90ea0e5f",
+      "canonical": "qofKIr6LBTeOscce8yCtdG4dO2KLp5uYWfdB4IJUKjhVAvJdv1UpbDpUXjhydgq3.NhfeSpYmLG9dnpi_kpLcKfj0Hb0omhR86doxE7XwuMAKYLHOHX6BnXpDHXyQ6g5f",
       "operation": "sec1"
     },
     {
       "name": "json-record",
-      "input": "{\"v\":1,\"kind\":\"wallet\",\"principal\":\"axfR8uEsQkf4vOblY6RA8ncDfYEt6zOg9KE5RdiYwpY.T-NC4v4af5uO5-tKfA-eFivOM1drMV7Oy7ZAaDe_UfU\",\"address\":\"0x1efF47bc3a10a45D4B230B5d10E37751FE6AA718\",\"issuedAt\":1700000000,\"nonce\":\"fixtureNonce123\",\"keySig\":\"iGXFYXbObvjtpzvvcJNRvvtTUMBsAmGZTGE7-ad8z7nRrW3jpyOLjUEBtoWqBWcx-jQ9QFDI7q9mA87wjAx9Og\",\"siwe\":{\"message\":\"s3r.ch wants you to sign in with your Ethereum account:\\n0x1efF47bc3a10a45D4B230B5d10E37751FE6AA718\\n\\nSociACL link: a90854a50712c3e090e4076385bec9d30c6831d5f04838c0589442ca23e74b1b\\n\\nURI: https://s3r.ch/identity/link\\nVersion: 1\\nChain ID: 1\\nNonce: fixtureNonce123\\nIssued At: 2023-11-14T22:13:20Z\",\"signature\":\"0x84f6351b818c4597a06fbd9ae610321829dd7f9772701523c81e0023ee3738de53b9ea0083ce42b57e0bb525e6760b07cfc370a3e1d52f021f235b1acdfc0da31c\"},\"attest\":\"eyJhbGciOiJFUzM4NCIsImtpZCI6ImZpeHR1cmUtMSIsInR5cCI6IkpXVCJ9.eyJ0eXAiOiJzb2NpYWNsLXdhbGxldC1hdHRlc3QtdjEiLCJwcmluY2lwYWwiOiJheGZSOHVFc1FrZjR2T2JsWTZSQThuY0RmWUV0NnpPZzlLRTVSZGlZd3BZLlQtTkM0djRhZjV1TzUtdEtmQS1lRml2T00xZHJNVjdPeTdaQWFEZV9VZlUiLCJsaW5rSWQiOiJhOTA4NTRhNTA3MTJjM2UwOTBlNDA3NjM4NWJlYzlkMzBjNjgzMWQ1ZjA0ODM4YzA1ODk0NDJjYTIzZTc0YjFiIiwiaWF0IjoxNzAwMDAwMDAwLCJleHAiOjE3MDAwMDA2MDB9.LZhA83TZOLIYQcsmP_5gXm3jHvl2bN67gHyJ61gX7g4wiAHfObmEKeji3iE5jBFGT0XkexCnbT6L-nSpwDgZa15gAhlUZ5vLasngZbrZDgXdI6xh-2LYaDPDnbI_5Jn2\"}",
+      "input": "{\"v\":1,\"kind\":\"wallet\",\"principal\":\"qofKIr6LBTeOscce8yCtdG4dO2KLp5uYWfdB4IJUKjhVAvJdv1UpbDpUXjhydgq3.NhfeSpYmLG9dnpi_kpLcKfj0Hb0omhR86doxE7XwuMAKYLHOHX6BnXpDHXyQ6g5f\",\"address\":\"0x1efF47bc3a10a45D4B230B5d10E37751FE6AA718\",\"issuedAt\":1700000000,\"nonce\":\"fixtureNonce123\",\"keySig\":\"5rmeXjVYrR-QhV_DDfv4JOL7THRtaPMHvNLVh6irU1TbKXpn_N_UU3ua1B9mpG2d2zuGG9H302SNjH_uAlANphBXZ_8xIqhIrHDMeIEgLxvt4U61OuPd398kKPlydEDW\",\"siwe\":{\"message\":\"s3r.ch wants you to sign in with your Ethereum account:\\n0x1efF47bc3a10a45D4B230B5d10E37751FE6AA718\\n\\nSociACL link: 5906d80b036744336296308411bfc5075e6b3db937c478210f840a4c05c32fee\\n\\nURI: https://s3r.ch/identity/link\\nVersion: 1\\nChain ID: 1\\nNonce: fixtureNonce123\\nIssued At: 2023-11-14T22:13:20Z\",\"signature\":\"0xfc3d124378554a58f46d76eb5dca4b08e7fb8f03b44b597487eca6c728a741865880c67aa1e41129376604b60d4ead62bd9776ca4e385256e41d1c36106ea99d1b\"},\"attest\":\"eyJhbGciOiJFUzM4NCIsImtpZCI6ImZpeHR1cmUtMSIsInR5cCI6IkpXVCJ9.eyJ0eXAiOiJzb2NpYWNsLXdhbGxldC1hdHRlc3QtdjEiLCJwcmluY2lwYWwiOiJxb2ZLSXI2TEJUZU9zY2NlOHlDdGRHNGRPMktMcDV1WVdmZEI0SUpVS2poVkF2SmR2MVVwYkRwVVhqaHlkZ3EzLk5oZmVTcFltTEc5ZG5waV9rcExjS2ZqMEhiMG9taFI4NmRveEU3WHd1TUFLWUxIT0hYNkJuWHBESFh5UTZnNWYiLCJsaW5rSWQiOiI1OTA2ZDgwYjAzNjc0NDMzNjI5NjMwODQxMWJmYzUwNzVlNmIzZGI5MzdjNDc4MjEwZjg0MGE0YzA1YzMyZmVlIiwiaWF0IjoxNzAwMDAwMDAwLCJleHAiOjE3MDAwMDA2MDB9.DfAcs37EPlDu-m4ddGUDacJioo4YxFSLkf2ACK5sSIB5CU1KpqdrRHQNmpsG3pxLYBiUPV6YrYWK5MMv7PLA1u4xmuiebfsDLVpsi4d72uIx1ZdDh2mynyCpcgFcladi\"}",
       "canonical": {
         "v": 1,
         "kind": "wallet",
-        "principal": "axfR8uEsQkf4vOblY6RA8ncDfYEt6zOg9KE5RdiYwpY.T-NC4v4af5uO5-tKfA-eFivOM1drMV7Oy7ZAaDe_UfU",
+        "principal": "qofKIr6LBTeOscce8yCtdG4dO2KLp5uYWfdB4IJUKjhVAvJdv1UpbDpUXjhydgq3.NhfeSpYmLG9dnpi_kpLcKfj0Hb0omhR86doxE7XwuMAKYLHOHX6BnXpDHXyQ6g5f",
         "address": "0x1efF47bc3a10a45D4B230B5d10E37751FE6AA718",
         "issuedAt": 1700000000,
         "nonce": "fixtureNonce123",
-        "keySig": "iGXFYXbObvjtpzvvcJNRvvtTUMBsAmGZTGE7-ad8z7nRrW3jpyOLjUEBtoWqBWcx-jQ9QFDI7q9mA87wjAx9Og",
+        "keySig": "5rmeXjVYrR-QhV_DDfv4JOL7THRtaPMHvNLVh6irU1TbKXpn_N_UU3ua1B9mpG2d2zuGG9H302SNjH_uAlANphBXZ_8xIqhIrHDMeIEgLxvt4U61OuPd398kKPlydEDW",
         "siwe": {
-          "message": "s3r.ch wants you to sign in with your Ethereum account:\n0x1efF47bc3a10a45D4B230B5d10E37751FE6AA718\n\nSociACL link: a90854a50712c3e090e4076385bec9d30c6831d5f04838c0589442ca23e74b1b\n\nURI: https://s3r.ch/identity/link\nVersion: 1\nChain ID: 1\nNonce: fixtureNonce123\nIssued At: 2023-11-14T22:13:20Z",
-          "signature": "0x84f6351b818c4597a06fbd9ae610321829dd7f9772701523c81e0023ee3738de53b9ea0083ce42b57e0bb525e6760b07cfc370a3e1d52f021f235b1acdfc0da31c"
+          "message": "s3r.ch wants you to sign in with your Ethereum account:\n0x1efF47bc3a10a45D4B230B5d10E37751FE6AA718\n\nSociACL link: 5906d80b036744336296308411bfc5075e6b3db937c478210f840a4c05c32fee\n\nURI: https://s3r.ch/identity/link\nVersion: 1\nChain ID: 1\nNonce: fixtureNonce123\nIssued At: 2023-11-14T22:13:20Z",
+          "signature": "0xfc3d124378554a58f46d76eb5dca4b08e7fb8f03b44b597487eca6c728a741865880c67aa1e41129376604b60d4ead62bd9776ca4e385256e41d1c36106ea99d1b"
         },
-        "attest": "eyJhbGciOiJFUzM4NCIsImtpZCI6ImZpeHR1cmUtMSIsInR5cCI6IkpXVCJ9.eyJ0eXAiOiJzb2NpYWNsLXdhbGxldC1hdHRlc3QtdjEiLCJwcmluY2lwYWwiOiJheGZSOHVFc1FrZjR2T2JsWTZSQThuY0RmWUV0NnpPZzlLRTVSZGlZd3BZLlQtTkM0djRhZjV1TzUtdEtmQS1lRml2T00xZHJNVjdPeTdaQWFEZV9VZlUiLCJsaW5rSWQiOiJhOTA4NTRhNTA3MTJjM2UwOTBlNDA3NjM4NWJlYzlkMzBjNjgzMWQ1ZjA0ODM4YzA1ODk0NDJjYTIzZTc0YjFiIiwiaWF0IjoxNzAwMDAwMDAwLCJleHAiOjE3MDAwMDA2MDB9.LZhA83TZOLIYQcsmP_5gXm3jHvl2bN67gHyJ61gX7g4wiAHfObmEKeji3iE5jBFGT0XkexCnbT6L-nSpwDgZa15gAhlUZ5vLasngZbrZDgXdI6xh-2LYaDPDnbI_5Jn2"
+        "attest": "eyJhbGciOiJFUzM4NCIsImtpZCI6ImZpeHR1cmUtMSIsInR5cCI6IkpXVCJ9.eyJ0eXAiOiJzb2NpYWNsLXdhbGxldC1hdHRlc3QtdjEiLCJwcmluY2lwYWwiOiJxb2ZLSXI2TEJUZU9zY2NlOHlDdGRHNGRPMktMcDV1WVdmZEI0SUpVS2poVkF2SmR2MVVwYkRwVVhqaHlkZ3EzLk5oZmVTcFltTEc5ZG5waV9rcExjS2ZqMEhiMG9taFI4NmRveEU3WHd1TUFLWUxIT0hYNkJuWHBESFh5UTZnNWYiLCJsaW5rSWQiOiI1OTA2ZDgwYjAzNjc0NDMzNjI5NjMwODQxMWJmYzUwNzVlNmIzZGI5MzdjNDc4MjEwZjg0MGE0YzA1YzMyZmVlIiwiaWF0IjoxNzAwMDAwMDAwLCJleHAiOjE3MDAwMDA2MDB9.DfAcs37EPlDu-m4ddGUDacJioo4YxFSLkf2ACK5sSIB5CU1KpqdrRHQNmpsG3pxLYBiUPV6YrYWK5MMv7PLA1u4xmuiebfsDLVpsi4d72uIx1ZdDh2mynyCpcgFcladi"
       },
       "operation": "json"
     },

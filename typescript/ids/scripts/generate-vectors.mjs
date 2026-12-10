@@ -598,7 +598,7 @@ const {attest:_unattestedAttest,...unattestedRot3}=rot3;
 accept('records','r2-publish-signed-unattested-candidate',{candidate:unattestedRot3,siblings:[],prior:[]},p,{operation:'publish-check',now:at+30});
 bad('r2-rotation-request-bad-signature',{...unattestedRot3,nextSig:'AA'},'bad-signature','rotation-request',{now:at+30});
 const skewPolicy={...context.policy,clockSkewSeconds:60};
-const backdated=(()=>{ const row=rotationV3('wallet',p3,3,1,p,at+15,[wid],principal(8)); const {attest:_a,...req}=row; return req; })();
+const backdated=(()=>{ const row=rotationV3('wallet',p3,3,1,p,at+15,[wid],encryptionPoint(8)); const {attest:_a,...req}=row; return req; })();
 bad('r3-request-backdated-before-revoke',backdated,'rotation-conflict','rotation-request',{now:at+60,policy:skewPolicy,revocations:[rev]});
 bad('r3-publish-backdated-before-revoke',{candidate:backdated,siblings:[],prior:[]},'rotation-conflict','publish-check',{now:at+60,policy:skewPolicy,revocations:[rev]});
 bad('r3-request-stale',unattestedRot3,'expired','rotation-request',{now:at+100000});
@@ -608,7 +608,7 @@ bad('r3-publish-offline-revoke',{candidate:unattestedRot3,siblings:[],prior:[]},
 const {attest:_v2attest,...v2request}=rot;
 bad('r3-request-v2',v2request,'bad-record','rotation-request',{now:at+30});
 bad('r3-request-forged-attest',{...unattestedRot3,attest:'aa.bb.cc'},'bad-record','rotation-request',{now:at+30});
-const seq5=(()=>{ const row=rotationV3('wallet',p3,3,5,p,at+30,[wid],principal(8)); const {attest:_a,...req}=row; return req; })();
+const seq5=(()=>{ const row=rotationV3('wallet',p3,3,5,p,at+30,[wid],encryptionPoint(8)); const {attest:_a,...req}=row; return req; })();
 accept('records','r3-request-seq-not-local',seq5,p,{operation:'rotation-request',now:at+30});
 bad('r3-publish-seq-not-local',{candidate:seq5,siblings:[],prior:[]},'bad-sequence','publish-check',{now:at+30});
 const {authorizer:_missingAuthorizer,...missingAuthorizer}=unattestedRot3;
@@ -751,8 +751,8 @@ for (const seq of [1, 2]) {
   const { nextSig, authorizer, attest, ...draft } = candidate;
   for (const [version, sibling] of [
     ['v2', rotation('wallet', principal(8), 8, seq, current, at + 40)],
-    ['v3', rotationV3('wallet', principal(8), 8, seq, current, at + 40, [wid], principal(11))],
-    ['v4', rotationV4(principal(8), 8, seq, current, at + 40, [wid], principal(11))],
+    ['v3', rotationV3('wallet', principal(8), 8, seq, current, at + 40, [wid], encryptionPoint(11))],
+    ['v4', rotationV4(principal(8), 8, seq, current, at + 40, [wid], encryptionPoint(11))],
   ]) {
     const changed = { ...sibling, prevKey: principal(9) };
     const unrelated = { ...changed, nextSig: keySig(changed, 8) };
