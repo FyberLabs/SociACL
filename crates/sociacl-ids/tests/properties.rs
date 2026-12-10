@@ -59,7 +59,7 @@ proptest! {
         let ext=derive_external_id(&source,&format!("provider/{n}")).unwrap();
         prop_assert_eq!(parse_object_id(claim.as_ref()).unwrap(),claim.clone());
         prop_assert_eq!(parse_object_id(ext.as_ref()).unwrap(),ext.clone());
-        prop_assert_ne!(claim,derive_claim_id(&format!("ens:{}",hex(&seed2))).unwrap());
+        prop_assert_ne!(claim,derive_claim_id(&format!("ens:{}",hex(&signing_seed[16..]))).unwrap());
         prop_assert_ne!(ext,derive_external_id(&s2,&format!("provider/{n}")).unwrap());
 
         for key in &keys{prop_assert!(key.len()<=180&&key.bytes().all(|c|c.is_ascii_alphanumeric()||b"_:-".contains(&c)));prop_assert_eq!(key.parse::<PathKey>().unwrap().to_string(),key.clone());}
