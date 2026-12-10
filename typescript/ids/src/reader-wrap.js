@@ -4,8 +4,9 @@
 import { compareStrings } from './compare-strings.js';
 import { p256 } from '@noble/curves/nist.js';
 import { sha256 } from '@noble/hashes/sha2.js';
-import { parsePrincipalId, parseObjectId } from './ids.js';
+import { decodeEncryptionPublicKey, parseObjectId } from './ids.js';
 import { data, integer, lp, hex, unhex, unb64, b64, ok, fail } from './util.js';
+import { readerWrapRecipients } from './reader-wrap-recipients.js';
 /** @import {Result, ItemReaderWrap, ItemWrapContext} from './types.js' */
 const ERROR = 'bad-record';
 const DOMAIN = 's3rch-wrapped-key-v1';
@@ -19,26 +20,6 @@ function binding(input) {
   if (typeof epoch !== 'number' || !integer(epoch) || typeof object !== 'string' || !parseObjectId(object).ok ||
       typeof revisionId !== 'string' || !/^[a-f0-9]{64}$/.test(revisionId)) throw Error();
   return Object.freeze({ epoch, object, revisionId });
-}
-/** @param {unknown} value */
-function point(value) {
-  const parsed = parsePrincipalId(value); if (!parsed.ok) throw Error();
-  return { name: parsed.value, bytes: new Uint8Array([4, ...unb64(parsed.value.slice(0, 43)), ...unb64(parsed.value.slice(44))]) };
-}
-/** Snapshot bounded arrays without invoking getters or caller-supplied methods.
- * @param {unknown} value @returns {unknown[]} */
-function list(value) {
-  if (!Array.isArray(value)) throw Error();
-  const descriptors = Object.getOwnPropertyDescriptors(/** @type {object} */ (value)), length = descriptors.length;
-  if (!length || !('value' in length) || typeof length.value !== 'number' || !Number.isSafeInteger(length.value) || length.value < 0 || length.value > 64 ||
-      Reflect.ownKeys(descriptors).length !== length.value + 1) throw Error();
-  const output = [];
-  for (let index = 0; index < length.value; index++) {
-    const entry = descriptors[String(index)];
-    if (!entry || !('value' in entry)) throw Error();
-    output.push(entry.value);
-  }
-  return output;
 }
 /** @param {ItemWrapContext} context @param {string} epub */
 const prefix = (context, epub) => lp([DOMAIN, 'item-dek', String(context.epoch), 'reader-epub', epub, context.object, '', context.revisionId]);
@@ -62,17 +43,7 @@ export async function wrapItemDekToReaders(dek, context, readers, named) {
     key = new Uint8Array(dek);
     if (key.byteLength !== 32) throw Error();
     const scope = binding(context);
-    const readerList = list(readers), namedList = list(named);
-    const authorized = new Set(namedList.map(value => { const p = parsePrincipalId(value); if (!p.ok) throw Error(); return p.value; }));
-    if (authorized.size !== namedList.length) throw Error();
-    const seen = new Set();
-    const targets = readerList.map(raw => {
-      const d = data(raw); if (!d.ok || Object.keys(d.value).sort(compareStrings).join() !== 'account,epub,identityPub,pub') throw Error();
-      const { account, pub, epub, identityPub } = d.value;
-      const owner = parsePrincipalId(account), signer = parsePrincipalId(pub);
-      if (!owner.ok || !signer.ok || identityPub !== signer.value || !authorized.has(owner.value) || seen.has(owner.value)) throw Error();
-      seen.add(owner.value); return point(epub);
-    });
+    const targets = readerWrapRecipients(readers, named);
     /** @type {ItemReaderWrap[]} */ const output = [];
     for (const target of targets) {
       const secret = p256.utils.randomSecretKey();
@@ -99,7 +70,7 @@ export async function openItemDekReaderWrap(input, epriv, epub, expected) {
   /** @type {Uint8Array | undefined} */ let secret;
   /** @type {Uint8Array | undefined} */ let plain;
   try {
-    const scope = binding(expected), target = point(epub), d = data(input);
+    const scope = binding(expected), target = decodeEncryptionPublicKey(epub), d = data(input);
     if (!d.ok || Object.keys(d.value).sort(compareStrings).join() !== 'epoch,object,revisionId,scope,target,targetId,wrappedKey') throw Error();
     const wrap = d.value;
     if (!integer(wrap.epoch) || wrap.scope !== 'item-dek' || wrap.target !== 'reader-epub' || wrap.targetId !== target.name ||

@@ -1,4 +1,4 @@
-import { parsePrincipalId } from './ids.js';
+import { parseEncryptionPublicKey, parsePrincipalId } from './ids.js';
 
 /** @typedef {{channelId:string,revision:number,encryptionEpub:string,expiresAt:number,maxLifetimeSeconds:number,maxMessageBytes:number}} Descriptor */
 /** @typedef {{replayKey:string,requestId:string,replayUntil:number,expiresAt:number,envelope:Uint8Array}} Reservation */
@@ -44,7 +44,7 @@ export async function openFirstContactStore(options) {
   function time() { const t = now(); if (!integer(t)) throw Error('Invalid clock'); return t; }
   /** @param {Omit<Descriptor,"channelId"|"revision">} input @param {number} t */
   function policy(input, t) {
-    if (!input || !parsePrincipalId(input.encryptionEpub).ok ||
+    if (!input || !parseEncryptionPublicKey(input.encryptionEpub).ok ||
         !integer(input.expiresAt) || input.expiresAt <= t || input.expiresAt - t > MAX_SECONDS ||
         !integer(input.maxLifetimeSeconds) || input.maxLifetimeSeconds < 1 || input.maxLifetimeSeconds > MAX_SECONDS ||
         !integer(input.maxMessageBytes) || input.maxMessageBytes < 1 || input.maxMessageBytes > 4096) throw Error('Invalid descriptor policy');

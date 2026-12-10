@@ -1,4 +1,10 @@
-/** @import {PrincipalId, PrincipalKey, Eip55, TenantId, OidcCredential, ObjectId, MintedObjectId, NetworkId, SourceKey, PathKey, Soul, Result, Collection, ParsedSoul, MembershipPredicate} from './types.js' */
+/** Parse the P-256 public key carried in ECDH fields. @param {unknown} x @returns {Result<EncryptionPublicKey>} */
+export function parseEncryptionPublicKey(x: unknown): Result<EncryptionPublicKey>;
+/** Validated SEC1 point for the shared reader-wrap code. @param {unknown} x */
+export function decodeEncryptionPublicKey(x: unknown): {
+    name: string;
+    bytes: Uint8Array<ArrayBuffer>;
+};
 /** @param {unknown} x @returns {Result<PrincipalId>} */
 export function parsePrincipalId(x: unknown): Result<PrincipalId>;
 /** @param {string} address */
@@ -52,8 +58,9 @@ export function userSoul(p: PrincipalId): Soul;
 export function aclSoul(p: PrincipalId): Soul;
 export function grantSoul(owner: PrincipalId, object: ObjectId, accessor: PrincipalId): Soul;
 export function postSoul(owner: PrincipalId, object: ObjectId, accessor: PrincipalId): Soul;
-import type { PrincipalId } from './types.js';
+import type { EncryptionPublicKey } from './types.js';
 import type { Result } from './types.js';
+import type { PrincipalId } from './types.js';
 import type { Eip55 } from './types.js';
 import type { TenantId } from './types.js';
 import type { OidcCredential } from './types.js';

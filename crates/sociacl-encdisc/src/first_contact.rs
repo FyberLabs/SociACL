@@ -21,7 +21,7 @@ pub struct FirstContactSealDescriptor {
 fn bad<T>(_: T) -> Reason { Reason::BadRecord }
 fn aad(d: &FirstContactSealDescriptor, point: &p256::PublicKey) -> Result<Vec<u8>, Reason> {
     let p = &d.policy;
-    sociacl_ids::parse_principal_id(&d.encryption_epub)?;
+    sociacl_ids::parse_encryption_public_key(&d.encryption_epub)?;
     if p.channel_id.len() != 64 || !p.channel_id.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
         || p.revision == 0 || p.revision > 9_007_199_254_740_991 { return Err(Reason::BadRecord); }
     canonical::length_prefixed(&[FIRST_CONTACT_SEAL_DOMAIN, "1", &p.channel_id,

@@ -1,5 +1,5 @@
 export type * from './types.js';
-export { parsePrincipalId, parsePrincipalKey, parsePathKey, principalFromSec1, parseEip55, parseWalletInput, parseTenantId, parseOidcCredential,
+export { parseEncryptionPublicKey, parsePrincipalId, parsePrincipalKey, parsePathKey, principalFromSec1, parseEip55, parseWalletInput, parseTenantId, parseOidcCredential,
   parseObjectId, objectPrincipal, parseNetworkId, parseSourceKey, parseSoul,
   formatPrincipalKey, formatWalletKey, formatOidcKey, formatNetworkKey, formatSourcePathKey,
   objectKey, objectSoul, userSoul, aclSoul, grantSoul, postSoul, membershipSoul, objectSetSoul,

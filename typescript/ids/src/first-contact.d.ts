@@ -1,6 +1,6 @@
-import type {PrincipalId,ResolutionContext,Result} from './index.js';
+import type {EncryptionPublicKey,PrincipalId,ResolutionContext,Result} from './index.js';
 import type {FirstContactStore} from './first-contact-store.js';
-export type FirstContactRequest=Readonly<{v:1;channelId:string;descriptorRevision:number;sender:PrincipalId;replyEpub:PrincipalId;nonce:string;issuedAt:number;expiresAt:number;message:string;sig:string}>;
+export type FirstContactRequest=Readonly<{v:1;channelId:string;descriptorRevision:number;sender:PrincipalId;replyEpub:EncryptionPublicKey;nonce:string;issuedAt:number;expiresAt:number;message:string;sig:string}>;
 export type FirstContactDescriptor=Readonly<{channelId:string;revision:number;expiresAt:number;maxLifetimeSeconds:number;maxMessageBytes:number}>;
 export type FirstContactSealDescriptor=FirstContactDescriptor & Readonly<{encryptionEpub:string}>;
 export type VerifiedFirstContact=Readonly<{request:FirstContactRequest;requestId:string;replayKey:string;replayUntil:number}>;

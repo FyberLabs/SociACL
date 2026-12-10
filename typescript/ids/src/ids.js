@@ -3,10 +3,10 @@ import { p256 } from '@noble/curves/nist.js';
 import { sha256 } from '@noble/hashes/sha2.js';
 import { keccak_256 } from '@noble/hashes/sha3.js';
 import { ok, fail, text, data, b64, unb64, hex, unhex, utf8, lp } from './util.js';
-/** @import {PrincipalId, PrincipalKey, Eip55, TenantId, OidcCredential, ObjectId, MintedObjectId, NetworkId, SourceKey, PathKey, Soul, Result, Collection, ParsedSoul, MembershipPredicate} from './types.js' */
+/** @import {EncryptionPublicKey, PrincipalId, PrincipalKey, Eip55, TenantId, OidcCredential, ObjectId, MintedObjectId, NetworkId, SourceKey, PathKey, Soul, Result, Collection, ParsedSoul, MembershipPredicate} from './types.js' */
 
-/** @param {unknown} x @returns {Result<PrincipalId>} */
-export function parsePrincipalId(x) {
+/** @param {unknown} x */
+function parseP256Point(x) {
   const t = text(x, 160); if (!t.ok) return t;
   const s = t.value;
   if (s.length !== 87) return fail('bad-length');
@@ -14,8 +14,24 @@ export function parsePrincipalId(x) {
   try {
     const bytes = new Uint8Array([4, ...unb64(s.slice(0, 43)), ...unb64(s.slice(44))]);
     p256.Point.fromBytes(bytes).assertValidity();
+    return ok({ name: s, bytes });
   } catch (e) { return fail(e instanceof Error && e.message.includes('noncanonical') ? 'non-canonical' : 'not-on-curve'); }
-  return ok(/** @type {PrincipalId} */ (s));
+}
+/** Parse the P-256 public key carried in ECDH fields. @param {unknown} x @returns {Result<EncryptionPublicKey>} */
+export function parseEncryptionPublicKey(x) {
+  const point = parseP256Point(x);
+  return point.ok ? ok(/** @type {EncryptionPublicKey} */ (point.value.name)) : point;
+}
+/** Validated SEC1 point for the shared reader-wrap code. @param {unknown} x */
+export function decodeEncryptionPublicKey(x) {
+  const point = parseP256Point(x);
+  if (!point.ok) throw Error(point.reason);
+  return point.value;
+}
+/** @param {unknown} x @returns {Result<PrincipalId>} */
+export function parsePrincipalId(x) {
+  const point = parseP256Point(x);
+  return point.ok ? ok(/** @type {PrincipalId} */ (point.value.name)) : point;
 }
 /** @param {string} address */
 export function checksum(address) {
