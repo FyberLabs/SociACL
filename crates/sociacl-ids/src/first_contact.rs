@@ -1,6 +1,7 @@
 //! Signed inner first-contact payload. Transport encryption and replay storage
 //! are caller responsibilities; verification never creates a lane or a grant.
-use crate::{length_prefixed, parse_principal_id, verify_signed_at, PrincipalId, Reason, ResolutionContext};
+use crate::{length_prefixed, parse_encryption_public_key, parse_principal_id, verify_signed_at,
+    EncryptionPublicKey, PrincipalId, Reason, ResolutionContext};
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 
@@ -14,7 +15,7 @@ pub struct FirstContactRequest {
     pub channel_id: String,
     pub descriptor_revision: u64,
     pub sender: PrincipalId,
-    pub reply_epub: PrincipalId,
+    pub reply_epub: EncryptionPublicKey,
     pub nonce: String,
     pub issued_at: u64,
     pub expires_at: u64,
@@ -82,7 +83,7 @@ pub fn parse_first_contact_request(row: &Value) -> Result<FirstContactRequest, R
         return Err(Reason::BadRecord);
     }
     let sender = parse_principal_id(row["sender"].as_str().ok_or(Reason::NotString)?)?;
-    let reply_epub = parse_principal_id(row["replyEpub"].as_str().ok_or(Reason::NotString)?)?;
+    let reply_epub = parse_encryption_public_key(row["replyEpub"].as_str().ok_or(Reason::NotString)?)?;
     let sig = string(&row["sig"])?;
     let message = string(&row["message"])?;
     if sig.len() != 86 || !sig.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-')
