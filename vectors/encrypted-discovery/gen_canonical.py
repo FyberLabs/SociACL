@@ -15,30 +15,20 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 
-SIGN_PRIV = "C9AFA9D845BA75166B5C215767B1D6934E50C3DB36E89B127B8A622B120F6721"
-SIGN_PUB = "YP7UuiVanTHJYet0xjVtaMBJuJI7Yfps5mliLmDyn7Y.eQP-EAi4vJmkGunpVii8ZPLxsgwtfp9Rd6PClNRGIpk"
-SIGN_PRIV_SEA = "ya-p2EW6dRZrXCFXZ7HWk05Qw9s26JsSe4piKxIPZyE"
+SIGN_PRIV = "00000000000000000000000000000000C9AFA9D845BA75166B5C215767B1D6934E50C3DB36E89B127B8A622B120F6721"
+SIGN_PUB = "B8Iw0gtay4TidRJFz-psZiiSvPhIagGBJ6peFgSab92KtTJtD2m1twjrWVq07W72.VXew2zvL1KCoQwbgM272XDt5lJ-HO1s00bZo_utEFDolv-B53EvsNuguh65kJBnp"
+SIGN_PRIV_SEA = "AAAAAAAAAAAAAAAAAAAAAMmvqdhFunUWa1whV2ex1pNOUMPbNuibEnuKYisSD2ch"
 EPRIV = "6EXhKuFCyTddo7uvYddNjXON5iKEMV7v8bCol7XOHt8"
 EPUB = "EMvdmXTv89JPyMx5n3blU3L_D70U-6JoVaVzTvSzgYg.B_b0CP3o9X3I7tWrxA_F1VhXpjeMuIJCtQWnOh7LN5c"
 # Minted chat id for the ids principal whose SEA pair is ALICE. Nonce is 16 bytes of 0x11.
-OBJECT = (
-    "chat_p_6b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c296"
-    "4fe342e2fe1a7f9b8ee7eb4a7c0f9e162bce33576b315ececbb6406837bf51f5_"
-    + "11" * 16
-)
-ALICE = "axfR8uEsQkf4vOblY6RA8ncDfYEt6zOg9KE5RdiYwpY.T-NC4v4af5uO5-tKfA-eFivOM1drMV7Oy7ZAaDe_UfU"
-BOB = "fPJ7GI0DT36KUjgDBLUaw8CJaeJ38hs1pgtI_EdmmXg.B3dVENuO0EApPZrGn3Qw27p9reY86YIpngS3nSJ4c9E"
-ADA = "4lNKNTLQj7ugLd5lnuYr0AMf4tt4VZbvUJMCRGsDCFI.4PFXWkxjPMcZ3-5f2oYtdk78lsPzDuAFXELCPxhO2MY"
+OBJECT = "chat_p_aa87ca22be8b05378eb1c71ef320ad746e1d3b628ba79b9859f741e082542a385502f25dbf55296c3a545e3872760ab73617de4a96262c6f5d9e98bf9292dc29f8f41dbd289a147ce9da3113b5f0b8c00a60b1ce1d7e819d7a431d7c90ea0e5f_" + "11" * 16
+ALICE = "qofKIr6LBTeOscce8yCtdG4dO2KLp5uYWfdB4IJUKjhVAvJdv1UpbDpUXjhydgq3.NhfeSpYmLG9dnpi_kpLcKfj0Hb0omhR86doxE7XwuMAKYLHOHX6BnXpDHXyQ6g5f"
+BOB = "CNmZBXuj0tlpJgBFxVuX8IkCWVmm9DTWUdIH0Z-5bp5P4Ohuvg5k-FuWqcdSld9h.joDx-lsbPO23v-jf_W26dLJ12HW8bMQ-kE5QXyVqtCVf_UPpTTniLWFQHnAKlA6A"
+ADA = "B3pB1GBv-hRkeTx-X9x9mMudORAgLc0GvqTyQNNWbaa0CLuuUCZYDQLX5ccFAMgx.yZX3ygsMQoN9C76WAqn8mYUgtByFEVql92hMDtwRHqzCSr1r5LXSmLZfKGAKLx3x"
 
-# RFC 6979 A.2.5 signs "sample". s in that appendix is high. Low-s is n - s.
-SAMPLE_SIG_HIGH_S = (
-    "efd48b2aacb6a8fd1140dd9cd45e81d69d2c877b56aaf991c34d0ea84eaf3716"
-    "f7cb1c942d657c41d436c7a1b6e29f65f3e900dbb9aff4064dc4ab2f843acda8"
-)
-SAMPLE_SIG_LOW_S = (
-    "efd48b2aacb6a8fd1140dd9cd45e81d69d2c877b56aaf991c34d0ea84eaf3716"
-    "0834e36ad29a83bf2bc9385e491d6099c8fdf9d1ed67aa7ea5f51f93782857a9"
-)
+# Deterministic RFC 6979 P-384 signature of "sample".
+SAMPLE_SIG_HIGH_S = "ce71c021e3eaa2b85a7f39fd7eedd1ad860eb086d0fb29ff75a6471eb1f7f7ea0cd916eabb4c0cfaf0be31abc50c6fabafc132846f10172392ff3d3fd4e3565979ee8fb18c6aa980fb4885dc4cd607f22cdad65e4f112ceffa4a42f7bec50490"
+SAMPLE_SIG_LOW_S = "ce71c021e3eaa2b85a7f39fd7eedd1ad860eb086d0fb29ff75a6471eb1f7f7ea0cd916eabb4c0cfaf0be31abc50c6fab503ecd7b90efe8dc6d00c2c02b1ca9a68611704e7395567ecc1ac7a5a76125ed2b3f3753f99f7a8af2a1d6730e0024e3"
 
 
 def length_prefixed(fields: list[str]) -> bytes:
@@ -432,7 +422,7 @@ def main() -> None:
         "label": "Public test keys for the encrypted-discovery vectors. Not a live account.",
         "laneId": lane,
         "signing": {
-            "note": "RFC 6979 appendix A.2.5 P-256 SHA-256 key.",
+            "note": "Deterministic P-384 SHA-384 signing key for interoperability.",
             "scalarHex": SIGN_PRIV,
             "priv": SIGN_PRIV_SEA,
             "pub": SIGN_PUB,
@@ -447,6 +437,7 @@ def main() -> None:
         },
         "revisionId": revision,
         "plaintextHello": hello,
+        "wrappingEphemeral": {'epriv': 'ya-p2EW6dRZrXCFXZ7HWk05Qw9s26JsSe4piKxIPZyE', 'scalarHex': 'C9AFA9D845BA75166B5C215767B1D6934E50C3DB36E89B127B8A622B120F6721'},
     }
     (HERE / "sea-fixture.json").write_text(
         json.dumps(fixture, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
