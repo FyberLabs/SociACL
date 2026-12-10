@@ -19,6 +19,7 @@ import {
   parsePrincipalId,
   userSoul,
   type PrincipalId,
+  type EncryptionPublicKey,
   type ResolutionContext,
 } from "../ids/src/index.js";
 import { importGenesis, type GenesisAccount } from "./account-key.ts";
@@ -28,7 +29,7 @@ import { openReaderWrap, sealReaderWrap } from "./content-wrap.ts";
 export { KEYRING_HISTORY_MAX };
 
 export type RetiredEpriv = {
-  readonly epub: PrincipalId;
+  readonly epub: EncryptionPublicKey;
   readonly epriv: string;
 };
 
@@ -47,16 +48,16 @@ export type KeyringRotation = {
   readonly lostLocalId: string;
 };
 
-type RetiredSecret = { epub: PrincipalId; epriv: string };
+type RetiredSecret = { epub: EncryptionPublicKey; epriv: string };
 
 /** Module seal. The constructor is not an import path; it rejects any other caller. */
 const keyringSeal: unique symbol = Symbol("account-keyring");
 
 export class AccountKeyring {
   readonly principal: PrincipalId;
-  readonly genesisEpub: PrincipalId;
+  readonly genesisEpub: EncryptionPublicKey;
   readonly pub: PrincipalId;
-  readonly epub: PrincipalId;
+  readonly epub: EncryptionPublicKey;
   readonly contentEpoch: number;
   readonly rotationSeq: number;
   readonly #priv: string;
@@ -74,10 +75,10 @@ export class AccountKeyring {
    */
   constructor(
     principal: PrincipalId,
-    genesisEpub: PrincipalId,
+    genesisEpub: EncryptionPublicKey,
     currentPub: PrincipalId,
     currentPriv: string,
-    currentEpub: PrincipalId,
+    currentEpub: EncryptionPublicKey,
     currentEpriv: string,
     retired: readonly RetiredSecret[],
     laneId: string,
@@ -239,9 +240,9 @@ export class AccountKeyring {
   /** Public fields only. Secrets stay off this projection. */
   toJSON(): {
     principal: PrincipalId;
-    genesisEpub: PrincipalId;
+    genesisEpub: EncryptionPublicKey;
     pub: PrincipalId;
-    epub: PrincipalId;
+    epub: EncryptionPublicKey;
     contentEpoch: number;
     rotationSeq: number;
   } {
@@ -261,7 +262,7 @@ export class AccountKeyring {
     return `{"soul":${jsonString(soul)},"account":${jsonString(this.principal)},"pub":${jsonString(this.pub)},"epub":${jsonString(this.epub)}}`;
   }
 
-  confirm(rotations: readonly unknown[], context: ResolutionContext): PrincipalId {
+  confirm(rotations: readonly unknown[], context: ResolutionContext): EncryptionPublicKey {
     return confirmKeyring(this, rotations, context);
   }
 
@@ -295,7 +296,7 @@ export class AccountKeyring {
 }
 
 /** The witnessed epub, or an error. `gunUserEpub` is never the result. */
-export function epubForNewSeal(currentEpub: PrincipalId | null, gunUserEpub: string | null): PrincipalId {
+export function epubForNewSeal(currentEpub: EncryptionPublicKey | null, gunUserEpub: string | null): EncryptionPublicKey {
   if (currentEpub == null) throw new Error("epub-unknown");
   void gunUserEpub;
   return currentEpub;
@@ -321,8 +322,8 @@ export function rotateKeyring(
   mint: () => RotationMint = mintRotation,
 ): KeyringRotation {
   const {fields:f,draft}=prepareKeyringRotationFields(keyring,trusted,lost,rotations,context,mint,randomDisjoint);
-  const rotated = new AccountKeyring(f.principal as PrincipalId,f.genesisEpub as PrincipalId,f.pub as PrincipalId,
-    f.priv,f.epub as PrincipalId,f.epriv,f.retired as RetiredSecret[],f.laneId,f.priorLanes,
+  const rotated = new AccountKeyring(f.principal as PrincipalId,f.genesisEpub as EncryptionPublicKey,f.pub as PrincipalId,
+    f.priv,f.epub as EncryptionPublicKey,f.epriv,f.retired as RetiredSecret[],f.laneId,f.priorLanes,
     f.contactLaneSecret,f.priorContactSecrets,f.contentEpoch,f.rotationSeq,keyringSeal);
   const devices:KeyringDevice[]=trusted.filter(localId=>localId!==lost).map(localId=>({
     localId,keyring:rotated,grantsSee:false,gunDocument:()=>rotated.gunDocument(),
@@ -353,8 +354,8 @@ function hold(
     pub: currentPubText, priv: currentPriv, epub: currentEpubText, epriv: currentEpriv,
     retired: [...retired], laneId, priorLanes: [...priorLanes], contactLaneSecret,
     priorContactSecrets: [...priorContactSecrets], contentEpoch, rotationSeq});
-  return new AccountKeyring(principal, fields.genesisEpub as PrincipalId, fields.pub as PrincipalId,
-    currentPriv, fields.epub as PrincipalId, currentEpriv, fields.retired as RetiredSecret[], laneId,
+  return new AccountKeyring(principal, fields.genesisEpub as EncryptionPublicKey, fields.pub as PrincipalId,
+    currentPriv, fields.epub as EncryptionPublicKey, currentEpriv, fields.retired as RetiredSecret[], laneId,
     fields.priorLanes, contactLaneSecret, fields.priorContactSecrets, contentEpoch, rotationSeq, keyringSeal);
 }
 

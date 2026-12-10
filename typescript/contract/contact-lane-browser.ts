@@ -1,4 +1,4 @@
-import { decodeSigningPublicKey } from '../ids/src/ids.js';
+import { decodeSigningPublicKey } from '../ids/src/index.js';
 /** Browser opening of the existing confidential contact-lane grant wire format.
  * A lane permits delivery only; it does not grant access to contact objects.
  */

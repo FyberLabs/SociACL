@@ -1,4 +1,4 @@
-import { decodeSigningPublicKey } from '../ids/src/ids.js';
+import { decodeSigningPublicKey } from '../ids/src/index.js';
 /**
  * Encrypted-discovery consume checks from docs/s3rch-check.d.ts.
  *

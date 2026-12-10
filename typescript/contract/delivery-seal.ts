@@ -1,4 +1,4 @@
-import { decodeSigningPublicKey } from '../ids/src/ids.js';
+import { decodeSigningPublicKey } from '../ids/src/index.js';
 /**
  * Device delivery of an account keyring through the #63 sealed wrap.
  * Caller-chosen ephemerals are wrapped for tests in

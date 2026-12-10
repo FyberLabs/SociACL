@@ -1,4 +1,5 @@
-import { parseEncryptionPublicKey, decodeSigningPublicKey } from '../ids/src/ids.js';
+import { b64 } from '../ids/src/util.js';
+import { parseEncryptionPublicKey, decodeSigningPublicKey } from '../ids/src/index.js';
 /**
  * Genesis account key. The account is its sociacl-ids PrincipalId.
  * Devices inherit that one SEA keypair. priv and epriv stay off Gun.

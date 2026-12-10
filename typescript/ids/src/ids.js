@@ -210,7 +210,7 @@ function mintedSetId(id) {
 }
 /** @param {unknown} x @returns {Result<ParsedSoul>} */
 export function parseSoul(x) {
-  const t = text(x, 509); if (!t.ok) return t;
+  const t = text(x, 768); if (!t.ok) return t;
   if (t.value.startsWith('~')) {
     const p = parsePrincipalId(t.value.slice(1)); return p.ok ? ok({ template: 'user', ids: [p.value] }) : p;
   }

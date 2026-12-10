@@ -42,6 +42,8 @@ import {
   resolveCurrentKey,
   type Jwks,
   type PrincipalId,
+  type EncryptionPublicKey,
+  parseEncryptionPublicKey,
   type ResolutionContext,
 } from "../ids/src/index.js";
 
@@ -762,7 +764,7 @@ function dummyEnvelope(
   principal: PrincipalId,
   rotationSeq: number,
   signingPub: PrincipalId,
-  epub: PrincipalId,
+  epub: EncryptionPublicKey,
 ): RecoveryEnvelope {
   const bytes = new Uint8Array(33 + 16 + 12 + 16);
   const view = new DataView(bytes.buffer);
@@ -846,9 +848,9 @@ function putWrap(
   store.put({ principal, wrapId, epub: ring.genesis.epub }, wrap, signature);
 }
 
-function mintPubs(): { signingPub: PrincipalId; epub: PrincipalId } {
+function mintPubs(): { signingPub: PrincipalId; epub: EncryptionPublicKey } {
   const signing = parsePrincipalId(ring.mint.signingPub);
-  const epub = parsePrincipalId(ring.mint.epub);
+  const epub = parseEncryptionPublicKey(ring.mint.epub);
   if (!signing.ok || !epub.ok) throw new Error("mint pubs");
   return { signingPub: signing.value, epub: epub.value };
 }

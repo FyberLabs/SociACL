@@ -1,4 +1,4 @@
-import { decodeSigningPublicKey } from '../ids/src/ids.js';
+import { decodeSigningPublicKey } from '../ids/src/index.js';
 /**
  * Authorization for a recovery-copy or wrap-store write.
  *

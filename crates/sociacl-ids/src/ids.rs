@@ -595,7 +595,7 @@ fn minted_set_id(s: &str) -> Result<ObjectId, Reason> {
     Ok(id)
 }
 pub fn parse_soul(s: &str) -> Result<ParsedSoul, Reason> {
-    text(s, 509)?;
+    text(s, 768)?;
     if let Some(p) = s.strip_prefix('~') {
         return Ok(ParsedSoul {
             template: "user",

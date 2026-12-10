@@ -1,7 +1,7 @@
 // Author vectors/mesh/v2/post.json. Public test scalars only. Not part of CI.
 import { witnessJwks as jwks, witnessJws as jws } from './witness-fixture.mjs';
 import { writeFileSync } from 'node:fs';
-import { p256 } from '@noble/curves/nist.js';
+import { p384 } from '@noble/curves/nist.js';
 import { secp256k1 } from '@noble/curves/secp256k1.js';
 import { sha256 } from '@noble/hashes/sha2.js';
 import { keccak_256 } from '@noble/hashes/sha3.js';
@@ -10,25 +10,25 @@ import { runPostCase } from '../../src/post.js';
 import { b64, hex, utf8 } from './vector-util.mjs';
 
 const val = (r) => { if (!r.ok) throw Error(r.reason); return r.value; };
-const secret = (n) => { const b = new Uint8Array(32); b[31] = n; return b; };
+const secret = (n) => { const b = new Uint8Array(48); b[47] = n; return b; };
 const principal = (n) => {
-  const pub = p256.getPublicKey(secret(n), false);
-  return val(ids.parsePrincipalId(b64(pub.slice(1, 33)) + '.' + b64(pub.slice(33))));
+  const pub = p384.getPublicKey(secret(n), false);
+  return val(ids.parsePrincipalId(b64(pub.slice(1, 49)) + '.' + b64(pub.slice(49))));
 };
 const p = principal(1);
 const p2 = principal(2);
 const p3 = principal(3);
-const wallet = val(ids.parseWalletInput('0x' + hex(keccak_256(secp256k1.getPublicKey(secret(4), false).slice(1))).slice(-40)));
+const wallet = val(ids.parseWalletInput('0x' + hex(keccak_256(secp256k1.getPublicKey(secret(4).subarray(16), false).slice(1))).slice(-40)));
 const at = 1700000000;
 const now = at + 60;
 const retiredAt = at + 10;
 const date = (n) => new Date(n * 1000).toISOString().replace('.000Z', 'Z');
 const bytesOf = (r) => val(ids.signingBytes(r));
-const keySig = (r, n = 1) => b64(p256.sign(bytesOf(r), secret(n), { lowS: false }));
+const keySig = (r, n = 1) => b64(p384.sign(bytesOf(r), secret(n), { lowS: false }));
 const signMessage = (message) => {
   const raw = utf8.encode(message);
   const digest = keccak_256(new Uint8Array([...utf8.encode('\x19Ethereum Signed Message:\n' + raw.length), ...raw]));
-  const sig = secp256k1.sign(digest, secret(4), { prehash: false, format: 'recovered' });
+  const sig = secp256k1.sign(digest, secret(4).subarray(16), { prehash: false, format: 'recovered' });
   return { message, signature: '0x' + hex(new Uint8Array([...sig.slice(1), sig[0] + 27])) };
 };
 const siwe = (r) => signMessage(`s3r.ch wants you to sign in with your Ethereum account:\n${wallet}\n\nSociACL link: ${hex(sha256(bytesOf(r)))}\n\nURI: https://s3r.ch/identity/link\nVersion: 1\nChain ID: 1\nNonce: ${r.nonce ?? 'rotation1234'}\nIssued At: ${date(r.issuedAt)}`);

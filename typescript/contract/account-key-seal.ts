@@ -4,7 +4,7 @@
  * typescript/tests/support/account-key-deterministic.ts.
  */
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
-import { p256 } from "@noble/curves/nist.js";
+import { p256, p384 } from "@noble/curves/nist.js";
 import { parseObjectId, resolveCurrentKey, type ObjectId, type PrincipalId, type ResolutionContext } from "../ids/src/index.js";
 import type { EncryptedAccountWrap, GenesisAccount, KeyWrapStore } from "./account-key.ts";
 import { canonicalDecimal, lengthPrefixed } from "./canonical.ts";
@@ -78,7 +78,7 @@ export function encryptAccountBackup(
   const eprivHex = bytesToHex(unb64(account.epriv));
   if (ciphertextHex.includes(privHex) || ciphertextHex.includes(eprivHex)) throw new Error("wrap-rejected");
   const message = backupSignatureMessage(blob, transportPub, wrapId);
-  const signature = bytesToHex(p256.sign(message, unb64(account.priv), { lowS: true, prehash: true }));
+  const signature = bytesToHex(p384.sign(message, unb64(account.priv, 64), { lowS: true, prehash: true }));
   const wrap: EncryptedAccountWrap = {
     principal: account.principal,
     wrapId,
@@ -288,8 +288,8 @@ function b64(bytes: Uint8Array): string {
   return btoa(binary).replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "");
 }
 
-export function unb64(text: string): Uint8Array {
-  if (text.length !== 43 || !/^[A-Za-z0-9_-]{43}$/u.test(text)) throw new Error("base64url");
+export function unb64(text: string, length = 43): Uint8Array {
+  if (text.length !== length || !/^[A-Za-z0-9_-]+$/u.test(text)) throw new Error("base64url");
   const bytes = Uint8Array.from(atob(text.replaceAll("-", "+").replaceAll("_", "/")), (c) => c.charCodeAt(0));
   if (b64(bytes) !== text) throw new Error("noncanonical base64url");
   return bytes;

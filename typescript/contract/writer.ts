@@ -16,6 +16,7 @@
  * hop_forbidden reads.
  */
 
+import { p384 } from "@noble/curves/nist.js";
 import { createPublicKey, verify } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { writerChannelBytes } from "./canonical.ts";
@@ -23,8 +24,7 @@ import { writerChannelBytes } from "./canonical.ts";
 const writerChannelBrand = Symbol("s3rch-writer-channel");
 const writerChannelInstances = new WeakSet<AuthenticatedWriterChannel>();
 
-const P256_HALF_N =
-  0x7fffffff800000007fffffffffffffffde737d56d38bcf4279dce5617e3192a8n;
+const P384_HALF_N = p384.Point.Fn.ORDER / 2n;
 
 type ForbiddenNames = {
   exact: string[];
@@ -50,23 +50,23 @@ function hopForbidden(name: string): boolean {
 }
 
 function verifyPossession(writer: string, writerPub: string, signature: string): boolean {
-  if (!/^[0-9a-f]{128}$/.test(signature)) {
+  if (!/^[0-9a-f]{192}$/.test(signature)) {
     return false;
   }
-  const s = BigInt(`0x${signature.slice(64)}`);
-  if (s === 0n || s > P256_HALF_N) {
+  const s = BigInt(`0x${signature.slice(96)}`);
+  if (s === 0n || s > P384_HALF_N) {
     return false;
   }
   const parts = writerPub.split(".");
   const x = parts[0];
   const y = parts[1];
-  if (parts.length !== 2 || x === undefined || y === undefined || x.length !== 43 || y.length !== 43) {
+  if (parts.length !== 2 || x === undefined || y === undefined || x.length !== 64 || y.length !== 64) {
     return false;
   }
   let key;
   try {
     key = createPublicKey({
-      key: { kty: "EC", crv: "P-256", x, y },
+      key: { kty: "EC", crv: "P-384", x, y },
       format: "jwk",
     });
   } catch {
@@ -74,7 +74,7 @@ function verifyPossession(writer: string, writerPub: string, signature: string):
   }
   try {
     return verify(
-      "sha256",
+      "sha384",
       writerChannelBytes(writer),
       { key, dsaEncoding: "ieee-p1363" },
       Buffer.from(signature, "hex"),

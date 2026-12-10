@@ -1,4 +1,4 @@
-import { decodeSigningPublicKey } from '../ids/src/ids.js';
+import { decodeSigningPublicKey } from '../ids/src/index.js';
 /**
  * Per-contact inbox lane derivation and the confidential grant.
  *

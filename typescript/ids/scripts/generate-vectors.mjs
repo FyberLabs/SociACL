@@ -2,17 +2,21 @@
 import { witnessJwks as jwks, witnessJws as jws, rawWitnessJws as jwsRaw } from './witness-fixture.mjs';
 import { compareStrings } from '../src/compare-strings.js';
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { p256 } from '@noble/curves/nist.js';
+import { p256, p384 } from '@noble/curves/nist.js';
 import { secp256k1 } from '@noble/curves/secp256k1.js';
 import { sha256 } from '@noble/hashes/sha2.js';
 import { keccak_256 } from '@noble/hashes/sha3.js';
 import * as ids from '../src/index.js';
 import { b64, hex, utf8, checksum, pct } from './vector-util.mjs';
 const val = r => { if (!r.ok) throw Error(r.reason); return r.value; };
-const secret = n => { const b = new Uint8Array(32); b[31] = n; return b; };
-const principal = n => { const b = p256.getPublicKey(secret(n), false); return val(ids.parsePrincipalId(b64(b.slice(1, 33)) + '.' + b64(b.slice(33)))); };
+const secret = n => { const b = new Uint8Array(48); b[47] = n; return b; };
+const encryptionPoint = n => {
+  const point = p256.getPublicKey(secret(n).subarray(16), false);
+  return b64(point.slice(1, 33)) + '.' + b64(point.slice(33));
+};
+const principal = n => { const b = p384.getPublicKey(secret(n), false); return val(ids.parsePrincipalId(b64(b.slice(1, 49)) + '.' + b64(b.slice(49)))); };
 const p = principal(1), p2 = principal(2), p3 = principal(3);
-const wallet = val(ids.parseWalletInput('0x' + hex(keccak_256(secp256k1.getPublicKey(secret(4), false).slice(1))).slice(-40)));
+const wallet = val(ids.parseWalletInput('0x' + hex(keccak_256(secp256k1.getPublicKey(secret(4).subarray(16), false).slice(1))).slice(-40)));
 const tenant = val(ids.parseTenantId('01234567-89ab-cdef-0123-456789abcdef'));
 const obj = val(ids.mintObjectId('room', p, () => new Uint8Array(16).fill(1)));
 const unboundObject = 'room_' + '01'.repeat(16);
@@ -22,11 +26,11 @@ const cred = { iss: 'https://id.fyberlabs.com/realms/test', tenant, sub: 'Case-S
 const at = 1700000000, now = at + 60;
 const date = n => new Date(n * 1000).toISOString().replace('.000Z', 'Z');
 const bytes = r => val(ids.signingBytes(r));
-const keySig = (r, n = 1) => b64(p256.sign(bytes(r), secret(n), { lowS: false }));
+const keySig = (r, n = 1) => b64(p384.sign(bytes(r), secret(n), { lowS: false }));
 const signMessage = message => {
   const raw = utf8.encode(message);
   const digest = keccak_256(new Uint8Array([...utf8.encode('\x19Ethereum Signed Message:\n' + raw.length), ...raw]));
-  const sig = secp256k1.sign(digest, secret(4), { prehash: false, format: 'recovered' });
+  const sig = secp256k1.sign(digest, secret(4).subarray(16), { prehash: false, format: 'recovered' });
   return { message, signature: '0x' + hex(new Uint8Array([...sig.slice(1), sig[0] + 27])) };
 };
 const siwe = (r, options = '') => signMessage(`s3r.ch wants you to sign in with your Ethereum account:\n${wallet}\n\nSociACL link: ${hex(sha256(bytes(r)))}\n\nURI: https://s3r.ch/identity/link\nVersion: 1\nChain ID: 1\nNonce: ${r.nonce ?? 'rotation1234'}\nIssued At: ${date(r.issuedAt)}${options}`);
@@ -44,7 +48,7 @@ const rotation = (kind = 'wallet', next = p2, n = 2, seq = 1, prev = p, issuedAt
   const r = { v: 1, kind: 'rotate', principal: p, seq, prevKey: prev, nextKey: next, issuedAt, retainedLinks, authorizer:{kind,link:kind==='wallet'?wid:oid} };
   return { ...r, nextSig: keySig(r, n), authorizer: kind === 'wallet' ? {...r.authorizer,siwe:siwe(r)} : r.authorizer, attest: jws({ typ: 'sociacl-rotate-attest-v2', principal: p, nextKey: next, seq, iat: issuedAt, exp: issuedAt + 600, auth: kind, linkId:r.authorizer.link, retainedLinks }) };
 };
-const rotationV3 = (kind = 'wallet', next = p2, n = 2, seq = 1, prev = p, issuedAt = at + 30, retainedLinks = kind==='wallet'?[wid]:[oid], nextEpub = principal(6)) => {
+const rotationV3 = (kind = 'wallet', next = p2, n = 2, seq = 1, prev = p, issuedAt = at + 30, retainedLinks = kind==='wallet'?[wid]:[oid], nextEpub = encryptionPoint(6)) => {
   const r = { v: 1, kind: 'rotate', principal: p, seq, prevKey: prev, nextKey: next, nextEpub, issuedAt, retainedLinks, authorizer:{kind,link:kind==='wallet'?wid:oid} };
   const authorizer = kind === 'wallet' ? {...r.authorizer,siwe:siwe(r)} : r.authorizer;
   const signed = { ...r, nextSig: keySig(r, n), authorizer };
@@ -61,14 +65,14 @@ const accept = (f, name, input, canonical = input, extra = {}) => family(f).acce
 const reject = (f, name, input, reason, extra = {}) => family(f).reject.push({ name, input, reason, ...extra });
 accept('principal', 'genesis-1', p, p, { pathKey: ids.formatPrincipalKey(p) });
 accept('principal', 'genesis-2', p2, p2, { pathKey: ids.formatPrincipalKey(p2) });
-for (const n of [86,88]) reject('principal', `length-${n}`, n === 86 ? p.slice(0, -1) : p + 'A', 'bad-length');
+for (const n of [128,130]) reject('principal', `length-${n}`, n === 128 ? p.slice(0, -1) : p + 'A', 'bad-length');
 reject('principal', 'missing-dot', p.replace('.', 'A'), 'bad-alphabet');
 reject('principal', 'two-dots', '.' + p.slice(1), 'bad-alphabet');
 reject('principal', 'padding', '=' + p.slice(1), 'bad-alphabet');
-reject('principal', 'last-bits', p.slice(0, -1) + 'B', 'non-canonical');
+reject('principal', 'legacy-p256', encryptionPoint(1), 'bad-length');
 reject('principal', 'standard-plus', '+' + p.slice(1), 'bad-alphabet');
 reject('principal', 'standard-slash', '/' + p.slice(1), 'bad-alphabet');
-reject('principal', 'off-curve', 'A'.repeat(43) + '.' + 'A'.repeat(43), 'not-on-curve');
+reject('principal', 'off-curve', 'A'.repeat(64) + '.' + 'A'.repeat(64), 'not-on-curve');
 for (const [name, input, reason] of [
   ['gun-chain-1', "0xattacker.get('s3rch').get('users').get('0xvictim')", 'gun-chain'],
   ['gun-chain-2', "gun.get('s3rch').get('users').get('0xbob')", 'gun-chain'],
@@ -115,12 +119,12 @@ accept('object','deterministic-mint',{kind:'room',creator:p,bytes:Array(16).fill
 accept('object','bound-creator',minted,minted,{pathKey:minted});
 accept('object','bound-principal',minted,p,{operation:'object-principal'});
 reject('object','unbound-principal',unboundObject,'bad-alphabet',{operation:'object-principal'});
-reject('object','bound-off-curve','room_p_'+'00'.repeat(64)+'_'+'11'.repeat(16),'not-on-curve');
+reject('object','bound-off-curve','room_p_'+'00'.repeat(96)+'_'+'11'.repeat(16),'not-on-curve');
 reject('object','bound-uppercase',minted.slice(0,6)+minted.slice(6).toUpperCase(),'non-canonical');
 reject('object','bound-uppercase-p-tag',minted.replace('_p_','_P_'),'non-canonical');
 reject('object','s3rch-room','s3rch:room:0x52908400098527886E0F7030069857D2E4169EE7:1:'+'ab'.repeat(8),'bad-alphabet');
 reject('object','s3rch-forum','s3rch:forum:0x52908400098527886E0F7030069857D2E4169EE7','bad-alphabet');
-reject('object','bound-too-long','a'.repeat(181),'too-long');
+reject('object','bound-too-long','a'.repeat(257),'too-long');
 reject('object','bound-reserved-kind','post_'+ids.formatPrincipalKey(p)+'_'+'11'.repeat(16),'reserved-kind');
 const maxBound = 'abcdefghijklmnop_'+ids.formatPrincipalKey(p)+'_'+'22'.repeat(16);
 accept('object','bound-max-length',maxBound,maxBound,{pathKey:maxBound});
@@ -155,7 +159,7 @@ reject('soul','objset-set-not-a-set',ids.objectSetSoul(p,soulObject,'same-group'
 reject('soul','objset-owner-mismatch',ids.objectSetSoul(p,foreignObject,'same-group',soulSet),'bad-template');
 reject('soul','membership-set-not-a-set',ids.membershipSoul(p,'same-group',obj,p2),'bad-template');
 reject('soul','membership-owner-mismatch',ids.membershipSoul(p2,'same-group',soulSet,p),'bad-template');
-reject('soul','soul-510-too-long','s3rch/acl/'+'a'.repeat(500),'too-long');
+reject('soul','soul-769-too-long','s3rch/acl/'+'a'.repeat(759),'too-long');
 reject('soul','build-objset-bad-predicate',[p,soulObject,'nope',soulSet],'bad-template',{operation:'build-objset'});
 reject('soul','extra-segment',ids.grantSoul(p,obj,p2)+'/x','bad-template');
 reject('soul','unknown-collection','s3rch/users/'+obj,'bad-template');
@@ -233,11 +237,11 @@ bad('revoke-wrong-key',{...rev,keySig:keySig(rev,2)},'bad-signature','revoke');
 // Both P-256 S encodings must verify and retain the same record identity.
 const flipS = (encoded, order) => {
   const raw = Uint8Array.from(Buffer.from(encoded, 'base64url'));
-  const scalar = BigInt('0x' + hex(raw.slice(32)));
-  raw.set(Buffer.from((order - scalar).toString(16).padStart(64, '0'), 'hex'), 32);
+  const scalar = BigInt('0x' + hex(raw.slice(48)));
+  raw.set(Buffer.from((order - scalar).toString(16).padStart(96, '0'), 'hex'), 48);
   return b64(raw);
 };
-const pOrder = 0xffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551n;
+const pOrder = p384.Point.Fn.ORDER;
 const opposite = {...w,keySig:flipS(w.keySig,pOrder)};
 accept('records','p256-opposite-s',opposite,p,{operation:'wallet-link'});
 accept('signing-bytes','signature-independent-id',opposite,hex(bytes(w)),{linkId:wid});
@@ -327,8 +331,8 @@ bad('clock-skew-bounded',w,'bad-record','wallet-link',{policy:{...context.policy
 bad('clock-skew-expiry-boundary',w,'expired','wallet-link',{now:at+660,policy:{...context.policy,clockSkewSeconds:60}});
 accept('edges','principal-key',ids.formatPrincipalKey(p),ids.formatPrincipalKey(p),{operation:'principal-key'});
 accept('edges','path-key',ids.formatWalletKey(wallet),ids.formatWalletKey(wallet),{operation:'path-key'});
-accept('edges','sec1-compressed',hex(p256.getPublicKey(secret(1),true)),p,{operation:'sec1'});
-accept('edges','sec1-uncompressed',hex(p256.getPublicKey(secret(1),false)),p,{operation:'sec1'});
+accept('edges','sec1-compressed',hex(p384.getPublicKey(secret(1),true)),p,{operation:'sec1'});
+accept('edges','sec1-uncompressed',hex(p384.getPublicKey(secret(1),false)),p,{operation:'sec1'});
 reject('edges','path-key-invalid','p_00','bad-alphabet',{operation:'path-key'});
 reject('edges','sec1-invalid','00','not-on-curve',{operation:'sec1'});
 accept('edges','json-record',JSON.stringify(w),w,{operation:'json'});
@@ -344,7 +348,7 @@ bad('direct-wallet-unretained',w,'unretained-link','wallet-link',{directState:{k
 bad('direct-oidc-unretained',oidc,'unretained-link','oidc-link',{directState:{key:p,currentKey:p2,retainedLinks:[]}});
 
 // Round 2: indexed garbage cannot demand authentication context or freeze a valid account.
-const p7=principal(7), zero=b64(new Uint8Array(64));
+const p7=principal(7), zero=b64(new Uint8Array(96));
 const poison={...w,principal:p7,keySig:zero};
 const poisonId=val(ids.linkId(poison));
 const otherAddress=val(ids.parseWalletInput('0x'+'12'.repeat(20)));
@@ -515,7 +519,7 @@ accept('records','build-rotation-excluding-offline-revoked-oidc',[rot],p2,{opera
 bad('excluded-offline-revoked-oidc-remains-unusable',oidc,'unretained-link','oidc-link',{directState:{key:p,currentKey:p2,retainedLinks:[wid]}});
 
 // Rotate v3: nextEpub is in the signed bytes and the attestation. v2 records above stay unchanged.
-const epub = principal(6), epub2 = principal(8);
+const epub = encryptionPoint(6), epub2 = encryptionPoint(8);
 const rot3 = rotationV3();
 accept('signing-bytes','rotate-v3',rot3,hex(bytes(rot3)),{linkId:val(ids.linkId(rot3))});
 bad('rotate-v3-wallet',{...rot3,attest:jws({typ:'sociacl-rotate-attest-v3',principal:p,nextKey:rot3.nextKey,nextEpub:rot3.nextEpub,seq:rot3.seq,iat:rot3.issuedAt,exp:rot3.issuedAt+600,auth:'wallet',linkId:wid,retainedLinks:rot3.retainedLinks})},'bad-attestation','rotate');
@@ -523,27 +527,20 @@ accept('records','rotate-v3-resolve',[rot3],p2,{operation:'resolve',currentEpub:
 const rot3second = rotationV3('wallet',p3,3,2,p2,at+40,[wid],epub2);
 accept('records','rotate-v3-after-v2',[rot,rot3second],p3,{operation:'resolve',currentEpub:epub2});
 accept('records','v2-after-v3-clears-epub',[rot3,rotation('wallet',p3,3,2,p2,at+40)],p3,{operation:'resolve'});
-bad('rotate-v3-next-epub-tampered',{...rot3,nextEpub:p3},'bad-signature','rotate');
+bad('rotate-v3-next-epub-tampered',{...rot3,nextEpub:p3},'bad-length','rotate');
 bad('rotate-v3-next-epub-missing',{...rot3,attest:jws({typ:'sociacl-rotate-attest-v3',principal:p,nextKey:p2,seq:1,iat:rot3.issuedAt,exp:rot3.issuedAt+600,auth:'wallet',linkId:wid,retainedLinks:rot3.retainedLinks})},'bad-attestation','rotate');
 bad('rotate-v3-next-epub-malformed',{...rot3,nextEpub:'A'.repeat(43)+'.'+'A'.repeat(43)},'not-on-curve','rotate');
 const v2Unsigned = { v:1, kind:'rotate', principal:p, seq:rot3.seq, prevKey:p, nextKey:p2, issuedAt:rot3.issuedAt, retainedLinks:rot3.retainedLinks, authorizer:{kind:'wallet',link:wid} };
 bad('rotate-v3-signed-bytes-mismatch',{...rot3,nextSig:keySig(v2Unsigned,2)},'bad-signature','rotate');
-accept('records','rotate-v3-tampered-does-not-resolve',[{...rot3,nextEpub:p3}],p,{operation:'resolve',diagnosticReasons:['bad-signature']});
+accept('records','rotate-v3-tampered-does-not-resolve',[{...rot3,nextEpub:p3}],p,{operation:'resolve',diagnosticReasons:['bad-length']});
 bad('rotate-v3-revoked-recovery',[rot3],'rotation-conflict','resolve',{diagnosticReasons:['rotation-conflict'],revocations:[rev]});
 bad('rotate-v3-attest-epub-mismatch',{...rot3,attest:jws({typ:'sociacl-rotate-attest-v3',principal:p,nextKey:p2,nextEpub:epub2,seq:1,iat:rot3.issuedAt,exp:rot3.issuedAt+600,auth:'wallet',linkId:wid,retainedLinks:rot3.retainedLinks})},'bad-attestation','rotate');
-bad('rotate-v3-epub-equals-nextkey',rotationV3('wallet',p2,2,1,p,at+30,[wid],p2),'bad-sequence','rotate');
-bad('rotate-v3-epub-equals-prevkey',rotationV3('wallet',p2,2,1,p,at+30,[wid],p),'bad-sequence','rotate');
 accept('records','rotate-v3-epub-reuses-prior-epub',[rot3,rotationV3('wallet',p3,3,2,p2,at+40,[wid],epub)],p2,{operation:'resolve',currentEpub:epub,diagnosticReasons:['bad-sequence']});
-accept('records','rotate-v3-epub-reuses-earlier-signing-key',[rot3,rotationV3('wallet',p3,3,2,p2,at+40,[wid],epub2),rotationV3('wallet',principal(4),4,3,p3,at+50,[wid],p2)],p3,{operation:'resolve',currentEpub:epub2,diagnosticReasons:['bad-sequence']});
-accept('records','rotate-v3-nextkey-reuses-prior-epub',[rot3,rotationV3('wallet',epub,6,2,p2,at+40,[wid],epub2)],p2,{operation:'resolve',currentEpub:epub,diagnosticReasons:['bad-sequence']});
 
 // Rotate v3 probes. Epub reuse is bad-sequence. A v2 rotation after a v3 clears currentEpub.
 const v3claims = (r, over={}) => ({typ:'sociacl-rotate-attest-v3',principal:p,nextKey:r.nextKey,nextEpub:r.nextEpub,seq:r.seq,iat:r.issuedAt,exp:r.issuedAt+600,auth:r.authorizer.kind,linkId:r.authorizer.link,retainedLinks:r.retainedLinks,...over});
 const v2claims = (r, over={}) => ({typ:'sociacl-rotate-attest-v2',principal:p,nextKey:r.nextKey,seq:r.seq,iat:r.issuedAt,exp:r.issuedAt+600,auth:r.authorizer.kind,linkId:r.authorizer.link,retainedLinks:r.retainedLinks,...over});
-bad('probe-epub-equals-nextkey',rotationV3('wallet',p2,2,1,p,at+30,[wid],p2),'bad-sequence','rotate');
-bad('probe-epub-equals-genesis',rotationV3('wallet',p2,2,1,p,at+30,[wid],p),'bad-sequence','rotate');
 accept('records','probe-epub-reuse-across-rotations',[rot3,rotationV3('wallet',p3,3,2,p2,at+40,[wid],epub)],p2,{operation:'resolve',currentEpub:epub,diagnosticReasons:['bad-sequence']});
-accept('records','probe-epub-equals-prior-signing-key',[rot3,rotationV3('wallet',p3,3,2,p2,at+40,[wid],p2)],p2,{operation:'resolve',currentEpub:epub,diagnosticReasons:['bad-sequence']});
 bad('probe-v2-and-v3-copy-same-transition-fork',[rot,rot3],'rotation-fork','resolve');
 bad('probe-v3-record-v2-attest',{...rot3,attest:jws(v2claims(rot3))},'bad-attestation','rotate');
 bad('probe-v3-record-v2-attest-with-epub',{...rot3,attest:jws(v2claims(rot3,{nextEpub:epub}))},'bad-attestation','rotate');
@@ -566,15 +563,14 @@ accept('records','probe-v3-oidc',rot3Oidc,p,{operation:'rotate',links:[[oid,oidc
 bad('probe-v3-oidc-wallet-active',rot3Oidc,'wallet-required','rotate');
 accept('records','probe-v3-damaged-copy-plus-good',[{...rot3,authorizer:{kind:'wallet',link:wid}},rot3],p2,{operation:'resolve',currentEpub:epub});
 accept('records','probe-v3-then-v2-clears-epub',[rot3,rotation('wallet',p3,3,2,p2,at+40)],p3,{operation:'resolve'});
-accept('records','probe-v3-then-v3',[rot3,rotationV3('wallet',p3,3,2,p2,at+40,[wid],principal(7))],p3,{operation:'resolve',currentEpub:principal(7)});
+accept('records','probe-v3-then-v3',[rot3,rotationV3('wallet',p3,3,2,p2,at+40,[wid],encryptionPoint(7))],p3,{operation:'resolve',currentEpub:encryptionPoint(7)});
 accept('records','probe-v2-only-epub-null',[rot],p2,{operation:'resolve'});
 accept('records','probe-no-rotations-epub-null',[],p,{operation:'resolve'});
-accept('records','probe-v2-nextkey-reuses-prior-epub',[rot3,rotation('wallet',epub,6,2,p2,at+40)],p2,{operation:'resolve',currentEpub:epub,diagnosticReasons:['bad-sequence']});
 accept('records','probe-v3-v2-v3-reuses-first-epub',[rot3,rotation('wallet',p3,3,2,p2,at+40),rotationV3('wallet',principal(4),4,3,p3,at+50,[wid],epub)],p3,{operation:'resolve',diagnosticReasons:['bad-sequence']});
 accept('records','publish-v3',{candidate:rot3,siblings:[],prior:[]},p,{operation:'publish-check'});
 bad('publish-v2-refused',{candidate:rot,siblings:[],prior:[]},'bad-record','publish-check');
 bad('publish-both-versions',{candidate:rot3,siblings:[rot],prior:[]},'rotation-fork','publish-check');
-const boundPoint = principal(9);
+const boundPoint = encryptionPoint(9);
 const genesisBinding = (epub = boundPoint, issuedAt = at, principalId = p, n = 1, claims = {}) => {
   const r = { v: 1, kind: 'genesis-epub', principal: principalId, epub, issuedAt };
   return { ...r, keySig: keySig(r, n), attest: jws({ typ: 'sociacl-genesis-epub-attest-v1', principal: principalId, epub, iat: issuedAt, exp: issuedAt + 600, ...claims }) };
@@ -586,17 +582,17 @@ accept('records','binding-bad-signature',[],p,{operation:'resolve',diagnosticRea
 accept('records','binding-bad-attestation',[],p,{operation:'resolve',diagnosticReasons:['bad-attestation'],genesisEpubBindings:[{...binding,attest:'aa.bb.cc'}]});
 accept('records','binding-iat-mismatch',[],p,{operation:'resolve',diagnosticReasons:['bad-attestation'],genesisEpubBindings:[genesisBinding(boundPoint, at, p, 1, { iat: at - 1 })]});
 accept('records','binding-after-first-rotation',[rot3,rotationV3('wallet',p3,3,2,p2,at+40,[wid],boundPoint)],p3,{operation:'resolve',currentEpub:boundPoint,diagnosticReasons:['bad-sequence'],genesisEpubBindings:[genesisBinding(boundPoint, at + 50)]});
-bad('binding-two-freeze',[],'rotation-fork','resolve',{diagnosticReasons:['rotation-fork'],genesisEpubBindings:[binding,genesisBinding(principal(10), at + 1)]});
+bad('binding-two-freeze',[],'rotation-fork','resolve',{diagnosticReasons:['rotation-fork'],genesisEpubBindings:[binding,genesisBinding(encryptionPoint(10), at + 1)]});
 accept('records','binding-epub-equals-genesis',[],p,{operation:'resolve',diagnosticReasons:['bad-record'],genesisEpubBindings:[{v:1,kind:'genesis-epub',principal:p,epub:p,issuedAt:at,keySig:'AA',attest:'aa.bb.cc'}]});
 accept('records','binding-reused-by-later-next-epub',[rot3,rotationV3('wallet',p3,3,2,p2,at+40,[wid],boundPoint)],p2,{operation:'resolve',currentEpub:epub,diagnosticReasons:['bad-sequence'],genesisEpubBindings:[binding]});
 accept('records','probe-genesis-epub-at-seq-2',[rot3,rotationV3('wallet',p3,3,2,p2,at+40,[wid],boundPoint)],p2,{operation:'resolve',currentEpub:epub,diagnosticReasons:['bad-sequence'],genesisEpubBindings:[binding]});
 accept('records','unwitnessed-genesis-epub-ignored',[rot3],p2,{operation:'resolve',currentEpub:epub,genesisEpub:epub});
 accept('records','publish-junk-sibling',{candidate:rot3,siblings:[{kind:'nope'}],prior:[]},p,{operation:'publish-check'});
-accept('records','publish-forged-sibling',{candidate:rot3,siblings:[{...rotationV3('wallet',principal(8),8,1,p,at+30,[wid],principal(11)),attest:'aa.bb.cc'}],prior:[]},p,{operation:'publish-check'});
-accept('records','publish-bad-prior-skipped',{candidate:rotationV3('wallet',p3,3,2,p2,at+40,[wid],principal(7)),siblings:[],prior:[{...rot3,nextSig:'AA'},rot3]},p,{operation:'publish-check'});
+accept('records','publish-forged-sibling',{candidate:rot3,siblings:[{...rotationV3('wallet',principal(8),8,1,p,at+30,[wid],encryptionPoint(11)),attest:'aa.bb.cc'}],prior:[]},p,{operation:'publish-check'});
+accept('records','publish-bad-prior-skipped',{candidate:rotationV3('wallet',p3,3,2,p2,at+40,[wid],encryptionPoint(7)),siblings:[],prior:[{...rot3,nextSig:'AA'},rot3]},p,{operation:'publish-check'});
 bad('publish-seq2-reuses-genesis-epub',{candidate:rotationV3('wallet',p3,3,2,p2,at+40,[wid],boundPoint),siblings:[],prior:[rot3]},'bad-sequence','publish-check',{genesisEpubBindings:[binding]});
 accept('records','junk-binding-skipped',[rot3],p2,{operation:'resolve',currentEpub:epub,diagnosticReasons:['bad-record'],genesisEpubBindings:[{kind:'nope'}]});
-accept('records','r2-late-second-binding-skipped',[rot3],p2,{operation:'resolve',currentEpub:epub,diagnosticReasons:['bad-sequence'],genesisEpubBindings:[binding,genesisBinding(principal(10),at+50)]});
+accept('records','r2-late-second-binding-skipped',[rot3],p2,{operation:'resolve',currentEpub:epub,diagnosticReasons:['bad-sequence'],genesisEpubBindings:[binding,genesisBinding(encryptionPoint(10),at+50)]});
 accept('records','binding-clock-skew',[],p,{operation:'resolve',currentEpub:boundPoint,now:at-30,policy:{...context.policy,clockSkewSeconds:60},genesisEpubBindings:[binding]});
 const {attest:_unattestedAttest,...unattestedRot3}=rot3;
 accept('records','r2-publish-signed-unattested-candidate',{candidate:unattestedRot3,siblings:[],prior:[]},p,{operation:'publish-check',now:at+30});
@@ -619,7 +615,7 @@ const {authorizer:_missingAuthorizer,...missingAuthorizer}=unattestedRot3;
 bad('r3-request-missing-authorizer',missingAuthorizer,'bad-record','rotation-request',{now:at+30});
 bad('r3-publish-request-missing-authorizer',{candidate:missingAuthorizer,siblings:[],prior:[]},'bad-record','publish-check',{now:at+30});
 accept('records','r3-binding-valid-after-expiry',[],p,{operation:'resolve',currentEpub:boundPoint,now:at+2000,genesisEpubBindings:[binding]});
-const lateSibling=(()=>{ const row=rotationV3('wallet',principal(8),8,1,p,at+1500,[wid],principal(11)); const {attest:_a,...req}=row; return req; })();
+const lateSibling=(()=>{ const row=rotationV3('wallet',principal(8),8,1,p,at+1500,[wid],encryptionPoint(11)); const {attest:_a,...req}=row; return req; })();
 bad('r3-publish-expired-sibling-forks',{candidate:lateSibling,siblings:[rot3],prior:[]},'rotation-fork','publish-check',{now:at+1500});
 const {attest:_bindingAttest,...bindingRequest}=binding;
 accept('records','r3-genesis-epub-request',bindingRequest,p,{operation:'genesis-epub-request',now:at});
@@ -663,7 +659,7 @@ bad('r5-request-oidc-wallet-within-skew',oidcBackdated,'wallet-required','rotati
 bad('r5-publish-oidc-wallet-within-skew',{candidate:oidcBackdated,siblings:[],prior:[]},'wallet-required','publish-check',{now:at+60,policy:skew60,links:withinLinks});
 accept('records','r5-request-oidc-wallet-beyond-horizon',oidcBackdated,p,{operation:'rotation-request',now:at+60,policy:skew60,links:beyondLinks});
 
-const rotationV4 = (next = p2, n = 2, seq = 1, prev = p, issuedAt = at + 30, retainedLinks = [wid], nextEpub = principal(6)) => {
+const rotationV4 = (next = p2, n = 2, seq = 1, prev = p, issuedAt = at + 30, retainedLinks = [wid], nextEpub = encryptionPoint(6)) => {
   const r = { v: 1, kind: 'rotate', principal: p, seq, prevKey: prev, nextKey: next, nextEpub, issuedAt, retainedLinks, authorizer: { kind: 'wallet', link: wid } };
   const signed = { ...r, nextSig: keySig(r, n), authorizer: { ...r.authorizer, siwe: siwe(r) } };
   const siweHash = siweHashOf(signed.authorizer.siwe);
@@ -691,7 +687,7 @@ for (const [version, base] of [['v2', rotation()], ['v4', rotationV4()]]) {
   }
 }
 const rot4 = rotationV4();
-accept('records','rotate-v4-wallet',rot4,p,{operation:'rotate',nextEpub:principal(6)});
+accept('records','rotate-v4-wallet',rot4,p,{operation:'rotate',nextEpub:encryptionPoint(6)});
 accept('records','rotate-v4-resolve',[rot4],p2,{operation:'resolve',currentEpub:principal(6)});
 accept('records','publish-v4',{candidate:rot4,siblings:[],prior:[]},p,{operation:'publish-check'});
 const tamperedV4 = { ...rot4, authorizer: { ...rot4.authorizer, siwe: { ...rot4.authorizer.siwe, message: rot4.authorizer.siwe.message.replace('Chain ID: 1', 'Chain ID: 5') } } };
@@ -751,7 +747,7 @@ for (const [name,patch,reason] of [['next-signature',{nextSig:zero},'bad-signatu
 for (const seq of [1, 2]) {
   const current = seq === 1 ? p : p2;
   const prior = seq === 1 ? [] : [rot4];
-  const candidate = rotationV4(p3, 3, seq, current, at + 40, [wid], principal(7));
+  const candidate = rotationV4(p3, 3, seq, current, at + 40, [wid], encryptionPoint(7));
   const { nextSig, authorizer, attest, ...draft } = candidate;
   for (const [version, sibling] of [
     ['v2', rotation('wallet', principal(8), 8, seq, current, at + 40)],

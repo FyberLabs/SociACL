@@ -557,7 +557,7 @@ impl AccountKeyring {
             let secret = secret.ok_or(EncDiscError::EpubMismatch)?;
             // The genesis epub is retired once the signing key moves. It is
             // not a second current epub, and it is not repeated.
-            if seen.iter().any(|held| held == &point) || point == current_pub || point == principal
+            if seen.iter().any(|held| held == &point)
             {
                 return Err(EncDiscError::EpubReuse);
             }
