@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { p256 } from "@noble/curves/nist.js";
+import { p384 } from "@noble/curves/nist.js";
 import type { EpochManifestBody } from "../../docs/s3rch-check.js";
 import { bytesToHex, unb64 } from "../contract/account-key-seal.ts";
 import { epochRevisionBytes, epochRevisionId, lengthPrefixed, sha256Hex } from "../contract/canonical.ts";
@@ -112,7 +112,7 @@ function fresh(
 
 function signHead(head: AccountKeyLogHead): { providerPub: string; headSignature: string } {
   const headSignature = bytesToHex(
-    p256.sign(accountKeyHeadBytes(head), unb64(signing.priv), { lowS: true, prehash: true }),
+    p384.sign(accountKeyHeadBytes(head), unb64(signing.priv, 64), { lowS: true, prehash: true }),
   );
   return { providerPub: signing.pub, headSignature };
 }

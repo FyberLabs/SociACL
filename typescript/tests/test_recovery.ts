@@ -653,7 +653,7 @@ test("delivered keyring matches the shared vector and does not mint", async () =
   const message = backupSignatureMessage(blob, transportPub, unsignedGarbage.wrapId, "sociacl-keyring-delivery-sig-v1");
   const signedGarbage = {
     ...unsignedGarbage,
-    signature: bytesToHex(p256.sign(message, unb64(keyring.currentPriv()), { lowS: true, prehash: true })),
+    signature: bytesToHex(p384.sign(message, unb64(keyring.currentPriv(), 64), { lowS: true, prehash: true })),
   };
   assert.equal(
     messageSync(() => delivery.openDeliveredKeyring(recoveryVector.delivery.transportScalarHex, signedGarbage, keyring.principal, 0, [], context)),
