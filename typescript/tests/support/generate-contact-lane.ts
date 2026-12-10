@@ -10,7 +10,7 @@
  * so both language suites match these bytes.
  */
 import { readFileSync, writeFileSync } from "node:fs";
-import { p256 } from "@noble/curves/nist.js";
+import { p384 } from "@noble/curves/nist.js";
 import { bytesToHex, hexToBytes, seaPoint } from "../../contract/account-key-seal.ts";
 import { importGenesis } from "../../contract/account-key.ts";
 import { AccountKeyring } from "../../contract/account-keyring.ts";
@@ -53,9 +53,10 @@ const records = JSON.parse(readFileSync(new URL("vectors/ids/records.json", root
 };
 
 function scalarPub(n: number): string {
-  const bytes = new Uint8Array(32);
-  bytes[31] = n & 0xff;
-  const pub = seaPoint(bytes);
+  const bytes = new Uint8Array(48);
+  bytes[47] = n & 0xff;
+  const point = Buffer.from(p384.getPublicKey(bytes, false));
+  const pub = point.subarray(1, 49).toString("base64url") + "." + point.subarray(49).toString("base64url");
   bytes.fill(0);
   return pub;
 }
@@ -97,7 +98,7 @@ nonce.fill(0);
 const ephemeralPub = seaPoint(ephemeral);
 const signing = new Uint8Array(Buffer.from(ring.genesis.signingPriv, "base64url"));
 const signatureHex = bytesToHex(
-  p256.sign(contactLaneGrantSignatureMessage(laneId, recipient, sender, ring.mint.epub, 0), signing, {
+  p384.sign(contactLaneGrantSignatureMessage(laneId, recipient, sender, ring.mint.epub, 0), signing, {
     lowS: true,
     prehash: true,
   }),
