@@ -1,6 +1,6 @@
 {
   "name": "sociacl",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "description": "Portable SociACL light plane. s3r.ch still copies docs/s3rch-check.d.ts and does not import this package.",

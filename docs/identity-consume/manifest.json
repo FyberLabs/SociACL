@@ -23,7 +23,7 @@
     "docs/identity-consume/witness-checkpoint.d.ts": "e9ed1334f014be74b4c8391e3fa933fe253ff3e76e6f8b768df5d20d924d225f",
     "docs/identity-consume/witness-policy.d.ts": "08a7d788fdb0e2c91149091b4c7f80a0b1269e595cde1c7268eda070de65e8fc",
     "docs/s3rch-check.d.ts": "0e2465a3c8fa03bdb8c5c5eed4b93fc1636335f5eacfe07c35d9f7e8bafd3a6f",
-    "vectors/agent-delegation/v1.json": "aecdd9e66846dec8dcb63168d2a075787a8b91eed2c73bff375068befb9396cc",
+    "vectors/agent-delegation/v1.json": "5ea0476d5b0edc049c9ad5b86fa79fed311f3dad91a9f8558bd9c7a1b838e7b2",
     "vectors/encrypted-discovery/browser-keyring.json": "af15c25fc08186236e6108c4569bab2baf46da07dd93f9704308c5be393100ef",
     "vectors/encrypted-discovery/sea-fixture.json": "77fc87f6156a0e3f6be083e836c91147078087b8ebdc78328f423a9e1c1b8e45",
     "vectors/encrypted-discovery/wrap.json": "8ebb0f5a28b85a7466cdd220d16988078721188a65f77c12e4dc1f26acdd468e",
@@ -57,6 +57,6 @@
     "vectors/mesh/v2/request.json": "967f0e0492d95e411b3a0454bd732e2b582b75646d1ffcc6ac80ea4d3218d69c",
     "vectors/mesh/v2/see.json": "634b00d0874e27defbf044ee1da119b6dbe1c9cb03ca15d196cd7a20b7ecaeec",
     "vectors/network-history.json": "3cb2776c639772a3f6bbb2e7f7f3e1624a8d9172131753c03b7218174f75506f",
-    "vectors/owner-device.json": "d72ccdebef8011547aab93c633b4a642aef60047ac258f198612a99db7173682"
+    "vectors/owner-device.json": "8811134b89d2dabcc0f4056a52806843a98863ff06e4001e9256d3cdf4320a4f"
   }
 }
