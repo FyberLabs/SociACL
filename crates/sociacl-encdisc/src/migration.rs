@@ -483,7 +483,7 @@ pub fn open_migrated_item(
     owner_pub: &str,
     object: &str,
 ) -> Result<Vec<u8>, EncDiscError> {
-    if object.is_empty() || owner_pub.is_empty() || sea::parse_sea_point(owner_pub).is_err() {
+    if object.is_empty() || owner_pub.is_empty() || sociacl_ids::parse_principal_id(owner_pub).is_err() {
         return Err(EncDiscError::MigrationRejected);
     }
     let opened = open_item_fields(blob, dek)?;
@@ -864,7 +864,7 @@ fn align_enrolled(
             || enrolled.sea_pub.is_empty()
             || enrolled.identity_pub != enrolled.sea_pub
             || sea::parse_sea_point(&enrolled.epub).is_err()
-            || sea::parse_sea_point(&enrolled.sea_pub).is_err()
+            || sociacl_ids::parse_principal_id(&enrolled.sea_pub).is_err()
         {
             return Err(EncDiscError::MigrationRejected);
         }

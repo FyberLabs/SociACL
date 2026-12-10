@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { decodeLengthPrefixed, seaPoint } from '../contract/account-key-seal.ts';
 import { vaultSyncHeadSigningBytes,vaultSyncHeadFloor,verifyVaultSyncHead,openVaultSyncHeadStore,type VaultSyncHead } from '../contract/vault-sync-head.ts';
 const {IDBFactory}=createRequire(new URL('../ids/package.json',import.meta.url))('fake-indexeddb');
-const key=new Uint8Array(32);key[31]=1;
+const key=new Uint8Array(48);key[47]=1;
 const principal=parsePrincipalId(seaPoint(key));if(!principal.ok)throw Error(principal.reason);
 const owner=principal.value,vaultId='12'.repeat(32);
 const context:ResolutionContext={now:20,jwks:{keys:[]},links:new Map(),pinnedIss:new Set(),
@@ -15,7 +15,7 @@ const context:ResolutionContext={now:20,jwks:{keys:[]},links:new Map(),pinnedIss
 const current=()=>({rotations:[],context});
 function signed(change:Partial<VaultSyncHead>={}):VaultSyncHead {
   const r:VaultSyncHead={v:1,owner,vaultId,revision:1,previousDigest:'00'.repeat(32),keybagDigest:'23'.repeat(32),
-    indexDigest:'34'.repeat(32),minimumProfile:1,issuedAt:10,sig:'A'.repeat(86),...change};
+    indexDigest:'34'.repeat(32),minimumProfile:1,issuedAt:10,sig:'A'.repeat(128),...change};
   const s=signWithKeyring(key,vaultSyncHeadSigningBytes(r),owner);if(!s.ok)throw Error(s.reason);
   return {...r,sig:s.value};
 }
@@ -25,7 +25,7 @@ const successor=(r:VaultSyncHead,change:Partial<VaultSyncHead>={})=>signed({revi
 test('vault sync signatures bind owner, namespace, ciphertext and profile without granting reads',()=>{
   const r=signed();assert.deepEqual(verifyVaultSyncHead(r,owner,vaultId,[],context),r);
   assert.equal('allowed' in verifyVaultSyncHead(r,owner,vaultId,[],context),false);
-  for(const changed of [{indexDigest:'45'.repeat(32)},{keybagDigest:'45'.repeat(32)},{minimumProfile:2},{sig:'A'.repeat(86)}]){
+  for(const changed of [{indexDigest:'45'.repeat(32)},{keybagDigest:'45'.repeat(32)},{minimumProfile:2},{sig:'A'.repeat(128)}]){
     assert.throws(()=>verifyVaultSyncHead({...r,...changed},owner,vaultId,[],context));
   }
   assert.throws(()=>verifyVaultSyncHead(r,owner,'56'.repeat(32),[],context));
@@ -43,7 +43,7 @@ test('vault head retained across reopen refuses forks, skips, downgrade and lost
   let store=await openVaultSyncHeadStore({...opts,create:true});
   const next=successor(initial,{minimumProfile:2});
   assert.deepEqual(await store.verifyCurrent(initial,current),initial);
-  await assert.rejects(store.advance(initial,{...next,sig:'A'.repeat(86)},current));
+  await assert.rejects(store.advance(initial,{...next,sig:'A'.repeat(128)},current));
   assert.deepEqual(await store.read(),vaultSyncHeadFloor(initial));
   await store.advance(initial,next,current);store.close();store=await openVaultSyncHeadStore(opts);
   assert.deepEqual(await store.verifyCurrent(next,current),next);

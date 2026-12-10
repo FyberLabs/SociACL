@@ -57,7 +57,7 @@ mod tests {
         let fixture: Value = serde_json::from_str(include_str!("../../../vectors/vault/sync-head.json")).unwrap();
         let mut head = parse_vault_sync_head(&fixture["head"]).unwrap();
         let owner = parse_principal_id(&head.owner).unwrap();
-        let mut scalar = [0u8; 32]; scalar[31] = 1;
+        let mut scalar = [0u8; 48]; scalar[47] = 1;
         head.sig = sign_with_keyring(&scalar, &vault_sync_head_signing_bytes(&head).unwrap(), &owner).unwrap();
         let floor = vault_sync_head_floor(&head).unwrap();
         let jwks = Jwks { keys: vec![] }; let links = Default::default(); let issuers = Default::default();
