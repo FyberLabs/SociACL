@@ -583,7 +583,7 @@ accept('records','binding-bad-attestation',[],p,{operation:'resolve',diagnosticR
 accept('records','binding-iat-mismatch',[],p,{operation:'resolve',diagnosticReasons:['bad-attestation'],genesisEpubBindings:[genesisBinding(boundPoint, at, p, 1, { iat: at - 1 })]});
 accept('records','binding-after-first-rotation',[rot3,rotationV3('wallet',p3,3,2,p2,at+40,[wid],boundPoint)],p3,{operation:'resolve',currentEpub:boundPoint,diagnosticReasons:['bad-sequence'],genesisEpubBindings:[genesisBinding(boundPoint, at + 50)]});
 bad('binding-two-freeze',[],'rotation-fork','resolve',{diagnosticReasons:['rotation-fork'],genesisEpubBindings:[binding,genesisBinding(encryptionPoint(10), at + 1)]});
-accept('records','binding-epub-equals-genesis',[],p,{operation:'resolve',diagnosticReasons:['bad-record'],genesisEpubBindings:[{v:1,kind:'genesis-epub',principal:p,epub:p,issuedAt:at,keySig:'AA',attest:'aa.bb.cc'}]});
+accept('records','binding-rejects-signing-key-as-epub',[],p,{operation:'resolve',diagnosticReasons:['bad-length'],genesisEpubBindings:[{v:1,kind:'genesis-epub',principal:p,epub:p,issuedAt:at,keySig:'AA',attest:'aa.bb.cc'}]});
 accept('records','binding-reused-by-later-next-epub',[rot3,rotationV3('wallet',p3,3,2,p2,at+40,[wid],boundPoint)],p2,{operation:'resolve',currentEpub:epub,diagnosticReasons:['bad-sequence'],genesisEpubBindings:[binding]});
 accept('records','probe-genesis-epub-at-seq-2',[rot3,rotationV3('wallet',p3,3,2,p2,at+40,[wid],boundPoint)],p2,{operation:'resolve',currentEpub:epub,diagnosticReasons:['bad-sequence'],genesisEpubBindings:[binding]});
 accept('records','unwitnessed-genesis-epub-ignored',[rot3],p2,{operation:'resolve',currentEpub:epub,genesisEpub:epub});
