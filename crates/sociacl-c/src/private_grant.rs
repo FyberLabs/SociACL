@@ -59,7 +59,7 @@ fn verify(proof: &[u8], expected: &[u8]) -> bool {
     };
     let Ok(payload) = decode_grant_bytes(&proof.grant_bytes) else { return false; };
     if payload != expected_payload { return false; }
-    // The Rust reference owns the transcript and P-256 verification.
+    // The Rust reference owns the transcript and P-384 verification.
     let Ok(message) = grant_payload_bytes(&payload.body()) else { return false; };
     verify_sea(&expected.owner_pub, &message, &proof.signature).is_ok()
 }

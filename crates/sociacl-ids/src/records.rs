@@ -2445,7 +2445,7 @@ pub fn verifying_link_map(
     Ok(kept)
 }
 
-/// SEA P-256 ECDSA over SHA-256. Raw r||s, base64url. High-S and low-S both verify.
+/// P-384 ECDSA over SHA-384. Raw r||s, base64url. High-S and low-S both verify.
 pub fn verify_key_signature(key: &PrincipalId, sig: &str, message: &[u8]) -> Result<(), Reason> {
     let sig = text(sig, 128)?;
     if key_verify(key, sig, message) {
