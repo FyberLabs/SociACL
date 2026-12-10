@@ -303,7 +303,7 @@
       "issuedAt": 1700000000000,
       "maxAgeMs": 60000,
       "entryHash": "7c52e49c2ec1806da5af5ce8e14be7e23f6ef237da19bfaf16f30aaafb6b1703",
-      "headSignature": "0d7f8469be3ed22cbf1dbbc0d660087e69545941a292b99599de5c77ba46b3692285b61cbe5fd3a4dcc41a18263e3cb51093861eed9f7007f907af47d756a493",
+      "headSignature": "23448c7d0d5a2079e0d2146fd04ba528331bac210393068b5c1b5e378a3435d4cfb83f30f7bef9cb78da21c7321d1e5c2da739be1fa82d99618cf0eda27fc6ad88e2cce9f35e6f42bb581972bd836432f3453028efd4def352cdf5c3089b5b57",
       "expectedAccount": "provider:acct",
       "statementKeyPub": "sea-1024",
       "decision": "accept",
