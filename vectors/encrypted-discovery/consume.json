@@ -395,7 +395,7 @@
         "issuedAt": 1700000000000,
         "maxAgeMs": 60000
       },
-      "headSignature": "ea8af9c96d538d53a53aa0435f2bfcbe3d1f2ad5302ec2fa1fc2ed785bb0d5efe493af432687625c62504034e999094176b457b8c3f63469810842ff3a3ceaf9e8fd7abe860496642ec364334674199b35ee65035cc902a8a75c1d10f73fa859",
+      "headSignature": "dce47dad0b8238a21ea0fa8e648e080c4526c223381d62abdc500e83e0e5de737b47169455849f6e6dc4ca1a049bcf95c855590f7f53b0397666c3a84a265a62",
       "expectedAccount": "provider:acct",
       "statementKeyPub": "YP7UuiVanTHJYet0xjVtaMBJuJI7Yfps5mliLmDyn7Y.eQP-EAi4vJmkGunpVii8ZPLxsgwtfp9Rd6PClNRGIpk",
       "decision": "head-mismatch"
