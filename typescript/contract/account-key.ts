@@ -309,7 +309,7 @@ Object.freeze(LinkedCredential.prototype);
 Object.freeze(LinkedCredential);
 
 function signingSeaPoint(secret: string): string {
-  const raw = unb64(secret);
+  const raw = unb64(secret, 64);
   try {
     const point = p384.getPublicKey(raw, false);
     return b64(point.subarray(1, 49)) + '.' + b64(point.subarray(49));

@@ -977,7 +977,7 @@ function signOidcRotation(input: {
   if (!messageBytes.ok) throw new Error(messageBytes.reason);
   const scalar = new Uint8Array(32);
   scalar[31] = input.nextScalar;
-  const nextSig = Buffer.from(p256.sign(messageBytes.value, scalar, { lowS: false })).toString("base64url");
+  const nextSig = Buffer.from(p384.sign(messageBytes.value, scalar, { lowS: false, prehash: true })).toString("base64url");
   scalar.fill(0);
   const claims = {
     typ: "sociacl-rotate-attest-v3",

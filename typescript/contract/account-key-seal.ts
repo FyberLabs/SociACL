@@ -74,7 +74,7 @@ export function encryptAccountBackup(
   blob.set(ct, 1 + point.length + nonce.length);
   if (blob.length > MAX_BACKUP_BYTES) throw new Error("wrap-rejected");
   const ciphertextHex = bytesToHex(blob);
-  const privHex = bytesToHex(unb64(account.priv));
+  const privHex = bytesToHex(unb64(account.priv, 64));
   const eprivHex = bytesToHex(unb64(account.epriv));
   if (ciphertextHex.includes(privHex) || ciphertextHex.includes(eprivHex)) throw new Error("wrap-rejected");
   const message = backupSignatureMessage(blob, transportPub, wrapId);
