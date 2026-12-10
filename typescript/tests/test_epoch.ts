@@ -284,10 +284,10 @@ test("epoch canonical bodies match the shared fixture", () => {
   );
   const tie = groupEpochConfigDigest(ALICE, "crew", "named-circle", SETTLE_WINDOW_DEFAULT_MS, 2);
   assert.equal(tie, vector("group-epoch-config-tie").sha256);
-  assert.ok(vector("group-epoch-config").sha256 < tie);
+  assert.ok(vector("group-epoch-config").sha256 > tie);
   assert.throws(() =>
     aclSnapshotId({
-      entries: [directEntry(BOB, 1, 1), directEntry(AMY, 1, 1)],
+      entries: [directEntry(AMY, 1, 1), directEntry(BOB, 1, 1)],
     }),
   );
   // U+E000 and U+10000 are not principals. The shared fields and the Rust suite lock this order.

@@ -241,7 +241,7 @@ fn canonical_epoch_bodies_match_the_shared_fixture() {
     let mut unsorted = direct.clone();
     unsorted
         .entries
-        .push(direct_entry("amy", 1, GrantStated::Live));
+        .push(direct_entry("0-amy", 1, GrantStated::Live));
     let low_accessor = "\u{E000}";
     let high_accessor = "\u{10000}";
     assert!(low_accessor.as_bytes() < high_accessor.as_bytes());
