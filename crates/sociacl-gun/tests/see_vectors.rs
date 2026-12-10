@@ -58,9 +58,9 @@ fn rotations_of(ctx: &Value, step: &Value) -> Option<Vec<Value>> {
     )
 }
 
-fn scalar_of(n: u64) -> [u8; 32] {
-    let mut bytes = [0u8; 32];
-    bytes[31] = u8::try_from(n).unwrap_or(0);
+fn scalar_of(n: u64) -> [u8; 48] {
+    let mut bytes = [0u8; 48];
+    bytes[47] = u8::try_from(n).unwrap_or(0);
     bytes
 }
 
