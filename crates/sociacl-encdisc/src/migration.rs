@@ -1301,7 +1301,7 @@ mod tests {
     fn an_invalid_principal_is_not_admitted_as_an_empty_soul() {
         let (public, _) = crate::sea::test_keys::signing_pair(1);
         let owner = sociacl_ids::parse_principal_id(&public).unwrap();
-        let object = sociacl_ids::mint_object_id("item", &owner).unwrap();
+        let object = sociacl_ids::mint_object_id("item", &owner).unwrap().into_object_id();
         let migration = ProtocolMigration {
             object: object.clone(),
             from_version: 1,

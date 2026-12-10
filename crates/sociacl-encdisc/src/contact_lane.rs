@@ -559,7 +559,6 @@ mod tests {
         Rotate, SiwePolicy,
     };
     use std::collections::{BTreeMap, BTreeSet};
-    use zeroize::Zeroizing;
 
     const VECTOR: &str = include_str!("../../../vectors/encrypted-discovery/contact-lane.json");
     const RING: &str = include_str!("../../../vectors/encrypted-discovery/account-keyring.json");
