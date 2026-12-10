@@ -899,7 +899,7 @@ mod tests {
             &[EnrolledSeaPub::from_account(&alice)],
             &granted,
             &[DetachedEphemeral {
-                epriv: fixture["signing"]["priv"].as_str().unwrap().to_string(),
+                epriv: fixture["wrappingEphemeral"]["epriv"].as_str().unwrap().to_string(),
                 nonce: [0x22; 12],
             }],
         )

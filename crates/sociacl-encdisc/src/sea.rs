@@ -184,7 +184,7 @@ pub(crate) mod test_keys {
 #[cfg(test)]
 mod tests {
     use super::{
-        decode_b64, decode_scalar, parse_sea_point, sea_priv_from_signing, sign_sea, signing_key,
+        decode_b64, decode_b64_component, parse_sea_point, sea_priv_from_signing, sign_sea, signing_key,
         verify_sea, SEA_COMPONENT_B64_LEN,
     };
     use serde::Deserialize;
@@ -193,7 +193,11 @@ mod tests {
     #[derive(Deserialize)]
     struct Fixture {
         signing: Signing,
+        encryption: Encryption,
     }
+
+    #[derive(Deserialize)]
+    struct Encryption { epub: String }
 
     #[derive(Deserialize)]
     struct Signing {
@@ -238,15 +242,12 @@ mod tests {
             "../../../vectors/encrypted-discovery/sea-fixture.json"
         ))
         .unwrap();
-        let scalar = decode_scalar(&fixture.signing.sea_priv).unwrap();
-        let held: &Zeroizing<[u8; 32]> = &scalar;
-        assert_eq!(held.len(), 32);
-        assert_ne!(held.as_slice(), &[0u8; 32]);
+        let scalar = decode_b64_component(&fixture.signing.sea_priv, 64).unwrap();
+        let held: &Zeroizing<Vec<u8>> = &scalar;
+        assert_eq!(held.len(), 48);
+        assert_ne!(held.as_slice(), &[0u8; 48]);
         let signing = signing_key(&fixture.signing.sea_priv).unwrap();
         assert_eq!(signing.to_bytes().as_slice(), held.as_slice());
-        let decoded = decode_b64(&fixture.signing.sea_priv).unwrap();
-        let _: &Zeroizing<Vec<u8>> = &decoded;
-        assert_eq!(decoded.as_slice(), held.as_slice());
     }
 
     #[test]
@@ -258,7 +259,7 @@ mod tests {
         let signing = signing_key(&fixture.signing.sea_priv).unwrap();
         let encoded = sea_priv_from_signing(&signing).unwrap();
         let held: &Zeroizing<String> = &encoded;
-        assert_eq!(held.len(), SEA_COMPONENT_B64_LEN);
+        assert_eq!(held.len(), 64);
         assert_eq!(held.as_str(), fixture.signing.sea_priv);
     }
 
@@ -268,10 +269,10 @@ mod tests {
             "../../../vectors/encrypted-discovery/sea-fixture.json"
         ))
         .unwrap();
-        let (x_text, y_text) = fixture.signing.sea_pub.split_once('.').unwrap();
+        let (x_text, y_text) = fixture.encryption.epub.split_once('.').unwrap();
         assert_eq!(x_text.len(), SEA_COMPONENT_B64_LEN);
         assert_eq!(y_text.len(), SEA_COMPONENT_B64_LEN);
-        assert!(parse_sea_point(&fixture.signing.sea_pub).is_ok());
+        assert!(parse_sea_point(&fixture.encryption.epub).is_ok());
         assert!(decode_b64(&"A".repeat(SEA_COMPONENT_B64_LEN - 1)).is_err());
         assert!(decode_b64(&"A".repeat(SEA_COMPONENT_B64_LEN + 1)).is_err());
         assert!(decode_b64(&"A".repeat(1_000_000)).is_err());
