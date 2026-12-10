@@ -675,7 +675,7 @@ test("delivered keyring matches the shared vector and does not mint", async () =
     await errorMessage(() =>
       delivery.openDeliveredKeyring(
         recoveryVector.delivery.transportScalarHex,
-        { ...wrap, wrapId: parseWrapObject("wrap_p_60fed4ba255a9d31c961eb74c6356d68c049b8923b61fa6ce669622e60f29fb67903fe1008b8bc99a41ae9e95628bc64f2f1b20c2d7e9f5177a3c294d4462299_00112233445566778899aabbccddee00") },
+        { ...wrap, wrapId: mintedWrap(keyring.principal, 0x1000) },
         keyring.principal,
         0,
         [],
@@ -711,7 +711,7 @@ test("delivery oversize is rejected before decrypt", () => {
     epub: ring.genesis.epub,
     class: "delivery" as const,
     ciphertextHex: "aa".repeat(row.blobBytes),
-    signature: "ab".repeat(64),
+    signature: "ab".repeat(96),
   };
   const started = Date.now();
   assert.throws(
@@ -837,7 +837,7 @@ function putWrap(
     epub: ring.genesis.epub,
     class: wrapClass,
     ciphertextHex,
-    signature: "ab".repeat(64),
+    signature: "ab".repeat(96),
   };
   const hash = wrapRowHash(wrap);
   const account = store.publishedAccount(principal);
@@ -1074,9 +1074,9 @@ test("two devices and the genesis backup share the store", () => {
     ring.genesis.epub,
     ring.genesis.epriv,
   );
-  const genesisId = parseWrapObject("wrap_p_60fed4ba255a9d31c961eb74c6356d68c049b8923b61fa6ce669622e60f29fb67903fe1008b8bc99a41ae9e95628bc64f2f1b20c2d7e9f5177a3c294d4462299_00112233445566778899aabbccddee01");
+  const genesisId = mintedWrap(account.principal, 0x1001);
   const firstId = parseWrapObject(recoveryVector.delivery.wrapId);
-  const secondId = parseWrapObject("wrap_p_60fed4ba255a9d31c961eb74c6356d68c049b8923b61fa6ce669622e60f29fb67903fe1008b8bc99a41ae9e95628bc64f2f1b20c2d7e9f5177a3c294d4462299_00112233445566778899aabbccddee02");
+  const secondId = mintedWrap(keyring.principal, 0x1002);
   const genesis = sealAccountBackup(account, recoveryVector.delivery.transportPub, genesisId, store, [], context);
   const first = deliverKeyringWith(
     keyring,
@@ -1154,7 +1154,7 @@ test("wrap rows are capped and a class sticks to its id", () => {
     () =>
       store.put(
         { principal, wrapId: extra, epub: ring.genesis.epub },
-        { principal, wrapId: extra, epub: ring.genesis.epub, class: "delivery", ciphertextHex: "ee", signature: "ab".repeat(64) },
+        { principal, wrapId: extra, epub: ring.genesis.epub, class: "delivery", ciphertextHex: "ee", signature: "ab".repeat(96) },
         "00",
       ),
     (error: unknown) => error instanceof Error && error.message === "store-rejected",
@@ -1218,7 +1218,7 @@ test("a rotated delivery needs its chain and a stale seq wins", () => {
     transport.pub,
     hexToBytes(scalarHex(7)),
     new Uint8Array(12).fill(9),
-    parseWrapObject("wrap_p_60fed4ba255a9d31c961eb74c6356d68c049b8923b61fa6ce669622e60f29fb67903fe1008b8bc99a41ae9e95628bc64f2f1b20c2d7e9f5177a3c294d4462299_00112233445566778899aabbccddee03"),
+    mintedWrap(keyring.principal, 0x1003),
     [rotation.input],
     context,
     store,
@@ -1265,7 +1265,7 @@ function forgedDelivery(principal: PrincipalId, epub: string, plain: Uint8Array,
   const point = p256.getPublicKey(ephemeral, false);
   const ephemeralPub = seaPoint(ephemeral);
   const shared = sharedX(ephemeral, uncompressedFromSea(transportPub));
-  const wrapId = parseWrapObject("wrap_p_60fed4ba255a9d31c961eb74c6356d68c049b8923b61fa6ce669622e60f29fb67903fe1008b8bc99a41ae9e95628bc64f2f1b20c2d7e9f5177a3c294d4462299_00112233445566778899aabbccddee09");
+  const wrapId = mintedWrap(principal, 0x1009);
   const key = backupKdf(shared, principal, wrapId, transportPub, ephemeralPub, "sociacl-keyring-delivery-v1");
   shared.fill(0);
   const aad = backupAad(principal, wrapId, transportPub, ephemeralPub, "sociacl-keyring-delivery-v1");
@@ -1572,14 +1572,14 @@ test("a resolved head raises the shared floor", () => {
   assert.equal(recoveryStore.writeGeneration(principal), 0);
 
   const wraps = new MemoryKeyWrapStore(watch([], context), floor);
-  const wrapId = parseWrapObject("wrap_p_60fed4ba255a9d31c961eb74c6356d68c049b8923b61fa6ce669622e60f29fb67903fe1008b8bc99a41ae9e95628bc64f2f1b20c2d7e9f5177a3c294d4462299_00112233445566778899aabbccddee11");
+  const wrapId = mintedWrap(principal, 0x1011);
   const wrap = {
     principal,
     wrapId,
     epub: ring.genesis.epub,
     class: "delivery" as const,
     ciphertextHex: "aa",
-    signature: "ab".repeat(64),
+    signature: "ab".repeat(96),
   };
   const staleSignature = signStoreWrite(
     k0.priv,
@@ -1627,7 +1627,7 @@ test("a retired key cannot fill or relabel wraps", () => {
     );
   }
   assert.equal(store.list(principal).length, 0);
-  const wrapId = parseWrapObject("wrap_p_60fed4ba255a9d31c961eb74c6356d68c049b8923b61fa6ce669622e60f29fb67903fe1008b8bc99a41ae9e95628bc64f2f1b20c2d7e9f5177a3c294d4462299_00112233445566778899aabbccddee11");
+  const wrapId = mintedWrap(principal, 0x1011);
   putWrap(store, principal, wrapId, "delivery", "aa", k2.priv, context);
   assert.equal(store.list(principal).length, 1);
   assert.equal(
@@ -1643,7 +1643,7 @@ test("a retired key cannot fill or relabel wraps", () => {
     epub: ring.genesis.epub,
     class: "delivery" as const,
     ciphertextHex: "aa",
-    signature: "ab".repeat(64),
+    signature: "ab".repeat(96),
   };
   const hash = wrapRowHash(deliveryRow);
   const signature = signStoreWrite(
@@ -1670,7 +1670,7 @@ test("a retired key cannot fill or relabel wraps", () => {
   assert.equal(labeled.get(principal, wrapId), undefined);
   for (const changed of [
     { ...deliveryRow, epub: ring.mint.epub },
-    { ...deliveryRow, signature: "cd".repeat(64) },
+    { ...deliveryRow, signature: "cd".repeat(96) },
   ]) {
     assert.equal(messageSync(() => labeled.put(
       { principal, wrapId, epub: changed.epub }, changed, signature,
@@ -1881,7 +1881,7 @@ test("signed store retries re-read both commitments and detect lost responses", 
         bytes[bytes.length - 1] = marker;
         return { ...envelope, bytes };
       }
-      return { principal, wrapId, epub: keyring.epub, class: "delivery", ciphertextHex: marker.toString(16).padStart(2, "0"), signature: "ab".repeat(64) };
+      return { principal, wrapId, epub: keyring.epub, class: "delivery", ciphertextHex: marker.toString(16).padStart(2, "0"), signature: "ab".repeat(96) };
     };
     const hash = (value: RecoveryEnvelope | EncryptedAccountWrap) => kind === "recovery"
       ? recoveryEnvelopeHash(value as RecoveryEnvelope) : wrapRowHash(value as EncryptedAccountWrap);
