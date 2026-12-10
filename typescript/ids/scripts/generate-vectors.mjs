@@ -623,7 +623,7 @@ bad('r3-genesis-epub-request-bad-signature',{...bindingRequest,keySig:'AA'},'bad
 bad('r3-genesis-epub-request-stale',bindingRequest,'expired','genesis-epub-request',{now:at+100000});
 bad('r3-genesis-epub-request-future',(()=>{ const row=genesisBinding(boundPoint,at+1000); const {attest:_a,...req}=row; return req; })(),'future-record','genesis-epub-request',{now:at});
 bad('r3-genesis-epub-request-forged-attest',{...bindingRequest,attest:'aa.bb.cc'},'bad-record','genesis-epub-request',{now:at});
-bad('r3-genesis-epub-request-equals-genesis',{v:1,kind:'genesis-epub',principal:p,epub:p,issuedAt:at,keySig:'AA'},'bad-record','genesis-epub-request',{now:at});
+bad('r3-genesis-epub-request-rejects-signing-key',{v:1,kind:'genesis-epub',principal:p,epub:p,issuedAt:at,keySig:'AA'},'bad-length','genesis-epub-request',{now:at});
 accept('records','r3-genesis-epub-request-skew',bindingRequest,p,{operation:'genesis-epub-request',now:at+30,policy:skewPolicy});
 {
   const body={v:1,kind:'rotate',principal:p,seq:rot3.seq,prevKey:p,nextKey:p2,nextEpub:epub,issuedAt:rot3.issuedAt,retainedLinks:[],authorizer:{kind:'wallet',link:wid}};

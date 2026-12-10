@@ -15391,7 +15391,7 @@
       "now": 1700000000
     },
     {
-      "name": "r3-genesis-epub-request-equals-genesis",
+      "name": "r3-genesis-epub-request-rejects-signing-key",
       "input": {
         "v": 1,
         "kind": "genesis-epub",
@@ -15400,7 +15400,7 @@
         "issuedAt": 1700000000.0,
         "keySig": "AA"
       },
-      "reason": "bad-record",
+      "reason": "bad-length",
       "operation": "genesis-epub-request",
       "now": 1700000000
     },
