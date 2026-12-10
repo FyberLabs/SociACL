@@ -1088,7 +1088,7 @@ test("two devices and the genesis backup share the store", () => {
     context,
     store,
   );
-  const secondPub = scalarSea(4).pub;
+  const secondPub = scalarSea(4, true).pub;
   const second = deliverKeyringWith(
     keyring,
     secondPub,
