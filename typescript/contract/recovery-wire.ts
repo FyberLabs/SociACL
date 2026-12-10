@@ -1,6 +1,6 @@
 /** Shared recovery wire parsing, KDF and AAD. No Node crypto or store operations. */
 import {argon2id} from 'hash-wasm';
-import {parsePrincipalId} from '../ids/src/index.js';
+import {parseEncryptionPublicKey, parsePrincipalId} from '../ids/src/index.js';
 import {canonicalDecimal,lengthPrefixed} from './canonical.ts';
 import {ARGON2ID_LIMITS,KEYRING_SERIAL_MAX,RECOVERY_HEADER_LEN,RECOVERY_NONCE_LEN,RECOVERY_TAG_LEN} from './keyring-limits.ts';
 import {assigned,passphraseWhitespace} from './unicode16.ts';
@@ -202,7 +202,7 @@ export function recoveryAad(
   if (!parsed.ok || parsed.value !== principal) throw new Error("recovery-rejected");
   const signing = parsePrincipalId(signingPub);
   if (!signing.ok || signing.value !== signingPub) throw new Error("recovery-rejected");
-  const encryption = parsePrincipalId(epub);
+  const encryption = parseEncryptionPublicKey(epub);
   if (!encryption.ok || encryption.value !== epub) throw new Error("recovery-rejected");
   return lengthPrefixed([
     unlock === RECOVERY_CODE ? DOMAIN_RECOVERY_CODE : DOMAIN_RECOVERY,

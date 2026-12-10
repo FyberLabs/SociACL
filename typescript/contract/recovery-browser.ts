@@ -1,6 +1,6 @@
 import { compareStrings } from '../ids/src/compare-strings.js';
 import {nextStoreGeneration,signStoreWrite,recoveryEnvelopeHash,REPLACED_NONE} from './store-write.ts';
-import {parsePrincipalId} from '../ids/src/index.js';
+import {parseEncryptionPublicKey, parsePrincipalId} from '../ids/src/index.js';
 /** Browser opening of existing recovery copies. No new key generation, storage,
  * session issuance, passphrase strengthening, or rotation is implicit in open. */
 import {data,hex} from '../ids/src/util.js';
@@ -155,7 +155,7 @@ function snapshotEnvelope(input:BrowserRecoveryEnvelope,principal:string,maxSeq:
    if(!item.ok||Object.keys(item.value).sort(compareStrings).join()!=='bytes,epub,principal,rotationSeq,signingPub')return rejected();
    const e=item.value;
    if(!(e.bytes instanceof Uint8Array)||e.bytes.length>RECOVERY_ABSOLUTE_MAX||e.principal!==principal||
-    !parsePrincipalId(e.signingPub).ok||!parsePrincipalId(e.epub).ok||!Number.isSafeInteger(e.rotationSeq)||
+    !parsePrincipalId(e.signingPub).ok||!parseEncryptionPublicKey(e.epub).ok||!Number.isSafeInteger(e.rotationSeq)||
     (e.rotationSeq as number)<0||(e.rotationSeq as number)>maxSeq)return rejected();
    const bytes=new Uint8Array(e.bytes);
    if(parseHeader(bytes).rotationSeq!==e.rotationSeq)return rejected();

@@ -1,12 +1,12 @@
 /** Decrypted first-contact payload only. No network endpoint or grant authority. */
-import type { PrincipalId, ResolutionContext, Result } from './identity-consume/types.js';
+import type { EncryptionPublicKey, PrincipalId, ResolutionContext, Result } from './identity-consume/types.js';
 export const FIRST_CONTACT_DOMAIN: 'sociacl-first-contact-request-v1';
 export const FIRST_CONTACT_REPLAY_DOMAIN: 'sociacl-first-contact-replay-v1';
 export const FIRST_CONTACT_MAX_MESSAGE_BYTES: 4096;
 export type FirstContactRequest = Readonly<{
   v: 1; channelId: string; descriptorRevision: number; sender: PrincipalId;
   /** Dedicated ephemeral P-256 encryption point, not an identity assertion. */
-  replyEpub: PrincipalId; nonce: string; issuedAt: number; expiresAt: number;
+  replyEpub: EncryptionPublicKey; nonce: string; issuedAt: number; expiresAt: number;
   message: string; sig: string;
 }>;
 /** Recipient-owned policy, never sourced from the request itself. */

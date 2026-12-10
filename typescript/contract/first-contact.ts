@@ -1,8 +1,8 @@
 /** Signed plaintext INSIDE a confidential first-contact envelope; never a grant. */
 import { compareStrings } from '../ids/src/compare-strings.js';
 import { sha256 } from '@noble/hashes/sha2.js';
-import { parsePrincipalId, verifySignedAt } from '../ids/src/index.js';
-import type { PrincipalId, ResolutionContext, Result } from '../ids/src/index.js';
+import { parseEncryptionPublicKey, parsePrincipalId, verifySignedAt } from '../ids/src/index.js';
+import type { EncryptionPublicKey, PrincipalId, ResolutionContext, Result } from '../ids/src/index.js';
 import { data, integer, lp, hex, fail, ok } from '../ids/src/util.js';
 
 export const FIRST_CONTACT_DOMAIN = 'sociacl-first-contact-request-v1';
@@ -10,7 +10,7 @@ export const FIRST_CONTACT_REPLAY_DOMAIN = 'sociacl-first-contact-replay-v1';
 export const FIRST_CONTACT_MAX_MESSAGE_BYTES = 4096;
 export type FirstContactRequest = Readonly<{
   v: 1; channelId: string; descriptorRevision: number; sender: PrincipalId;
-  replyEpub: PrincipalId; nonce: string; issuedAt: number; expiresAt: number;
+  replyEpub: EncryptionPublicKey; nonce: string; issuedAt: number; expiresAt: number;
   message: string; sig: string;
 }>;
 /** Trusted recipient configuration, obtained independently of the request. */
@@ -38,7 +38,7 @@ export function parseFirstContactRequest(input: unknown): Result<FirstContactReq
       r.v !== 1 || !hex32(r.channelId) || !hex32(r.nonce) ||
       !integer(r.descriptorRevision) || (r.descriptorRevision as number) < 1 ||
       !integer(r.issuedAt) || !integer(r.expiresAt) || (r.expiresAt as number) <= (r.issuedAt as number)) return fail('bad-record');
-  const sender = parsePrincipalId(r.sender), reply = parsePrincipalId(r.replyEpub);
+  const sender = parsePrincipalId(r.sender), reply = parseEncryptionPublicKey(r.replyEpub);
   if (!sender.ok) return sender; if (!reply.ok) return reply;
   if (typeof r.sig !== 'string' || r.sig.length !== 86 || !/^[A-Za-z0-9_-]{86}$/.test(r.sig) ||
       typeof r.message !== 'string' || r.message.length > FIRST_CONTACT_MAX_MESSAGE_BYTES ||

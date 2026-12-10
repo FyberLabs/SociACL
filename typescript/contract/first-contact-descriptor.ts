@@ -1,6 +1,6 @@
 /** Authenticated public descriptor. Publishing it intentionally advertises a request channel. */
 import { compareStrings } from '../ids/src/compare-strings.js';
-import { parsePrincipalId, verifySignedAt, signWithKeyring } from '../ids/src/index.js';
+import { parseEncryptionPublicKey, parsePrincipalId, verifySignedAt, signWithKeyring } from '../ids/src/index.js';
 import type { PrincipalId, ResolutionContext, Result } from '../ids/src/index.js';
 import { data, integer, lp, fail, ok } from '../ids/src/util.js';
 import type { FirstContactSealDescriptor } from './first-contact-seal.ts';
@@ -19,7 +19,7 @@ export function firstContactDescriptorBytes(r: Omit<SignedFirstContactDescriptor
 function parse(input:unknown):Result<SignedFirstContactDescriptor> {
   const root=data(input);if(!root.ok)return root;
   const r=root.value,d=data(r.descriptor);if(!d.ok)return d;
-  const p=d.value,owner=parsePrincipalId(r.owner),epub=parsePrincipalId(p.encryptionEpub);
+  const p=d.value,owner=parsePrincipalId(r.owner),epub=parseEncryptionPublicKey(p.encryptionEpub);
   if(!owner.ok)return owner;if(!epub.ok)return epub;
   if(Object.keys(r).sort(compareStrings).join()!=='descriptor,issuedAt,owner,sig,v' ||
     Object.keys(p).sort(compareStrings).join()!=='channelId,encryptionEpub,expiresAt,maxLifetimeSeconds,maxMessageBytes,revision' ||
