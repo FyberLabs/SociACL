@@ -1,7 +1,7 @@
 /** Confidential first-contact reference envelope. Opening never grants a lane. */
 import { createCipheriv, createDecipheriv, hkdfSync, randomBytes } from 'node:crypto';
 import { p256 } from '@noble/curves/nist.js';
-import { parsePrincipalId, type ResolutionContext, type Result } from '../ids/src/index.js';
+import { parseEncryptionPublicKey, type ResolutionContext, type Result } from '../ids/src/index.js';
 import { fail } from '../ids/src/util.js';
 import { seaPoint, sharedX, unb64, uncompressedFromSea } from './account-key-seal.ts';
 import { lengthPrefixed } from './canonical.ts';
@@ -15,7 +15,7 @@ export const FIRST_CONTACT_ENVELOPE_MAX_BYTES = 8192;
 export type FirstContactSealDescriptor = FirstContactDescriptor & Readonly<{ encryptionEpub: string }>;
 
 function aadFor(d: FirstContactSealDescriptor, ephemeral: Uint8Array): Uint8Array {
-  const key = parsePrincipalId(d.encryptionEpub);
+  const key = parseEncryptionPublicKey(d.encryptionEpub);
   if (!key.ok || key.value !== d.encryptionEpub ||
       d.channelId.length !== 64 || !/^[0-9a-f]{64}$/.test(d.channelId) ||
       !Number.isSafeInteger(d.revision) || d.revision < 1) throw Error('bad-record');

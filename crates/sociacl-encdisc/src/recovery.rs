@@ -16,7 +16,7 @@ use aes_gcm::{Aes256Gcm, Nonce};
 use argon2::{Algorithm, Argon2, Params, Version};
 
 
-use sociacl_ids::{parse_principal_id, PrincipalId};
+use sociacl_ids::{parse_encryption_public_key, parse_principal_id, PrincipalId};
 use zeroize::{Zeroize, Zeroizing};
 
 use crate::canonical::{self, JS_SAFE_INTEGER_MAX};
@@ -1338,7 +1338,7 @@ fn recovery_aad(
     if signing.as_ref() != signing_pub {
         return Err(EncDiscError::RecoveryRejected);
     }
-    let encryption = parse_principal_id(epub).map_err(|_| EncDiscError::RecoveryRejected)?;
+    let encryption = parse_encryption_public_key(epub).map_err(|_| EncDiscError::RecoveryRejected)?;
     if encryption.as_ref() != epub {
         return Err(EncDiscError::RecoveryRejected);
     }
