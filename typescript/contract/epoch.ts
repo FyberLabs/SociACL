@@ -56,7 +56,7 @@ function isRevisionId(value: string): boolean {
 }
 
 function isSignatureHex(value: string): boolean {
-  return /^[0-9a-f]{128}$/.test(value);
+  return /^[0-9a-f]{192}$/.test(value);
 }
 
 export function settleWindowInRange(window: number): boolean {

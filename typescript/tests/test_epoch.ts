@@ -142,7 +142,7 @@ function finalization(
       previousFinalizationId,
       candidates,
     ),
-    signature: "ab".repeat(64),
+    signature: "ab".repeat(96),
   };
 }
 
@@ -170,7 +170,7 @@ function proof(signedAt: number): EpochStatusProof {
     stated: 0,
     signedAt,
     maxAgeMs: 60_000,
-    signature: "ab".repeat(64),
+    signature: "ab".repeat(96),
     zookie: { object: OBJECT, objectVersion: 3, snapshotHash: OTHER },
   };
 }
@@ -428,7 +428,7 @@ test("status freshness uses the tighter max age and the skew allowance", () => {
   assert.equal(statusIsFresh(row, signedAt - 4_000, 5_000, 120_000), true);
   assert.equal(statusIsFresh(row, signedAt - 6_000, 5_000, 120_000), false);
   assert.equal(statusIsFresh(row, 1.5, 0, 0), false);
-  assert.equal(row.signature.length, 128);
+  assert.equal(row.signature.length, 192);
 });
 
 test("rotateOnRevoke accepts both cipher modes and fails closed", () => {
@@ -503,7 +503,7 @@ test("rotateOnRevoke accepts both cipher modes and fails closed", () => {
           grantRevision: 5,
           itemCiphertextDigest: "",
         },
-        signature: "cd".repeat(64),
+        signature: "cd".repeat(96),
         status: { ...proof(1_000), grantRevision: 5 },
       },
     ],
