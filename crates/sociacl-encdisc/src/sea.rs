@@ -1,18 +1,8 @@
-//! SEA-compatible P-256 keys.
-//!
-//! `pub` and `epub` are the SEA JWK coordinate form: base64url (no
-//! padding) of the 32-byte big-endian x coordinate, `.`, then the same
-//! for y. `priv` and `epriv` are base64url of the 32-byte scalar.
-//!
-//! Signatures are P-256 ECDSA over SHA-256 of the caller-supplied
-//! bytes. The hash runs once, inside ECDSA. This is not SEA.sign's
-//! JSON envelope and not a second pre-hash. The signature string is
-//! lowercase hex of IEEE P1363 `r || s` (64 bytes), low-s. A DER
-//! encoding or a high-s encoding does not verify.
+//! P-384 ECDSA signing and P-256 ECDH wrapping keys.
 
 use base64ct::{Base64UrlUnpadded, Encoding};
-use p256::ecdsa::signature::{Signer, Verifier};
-use p256::ecdsa::{Signature, SigningKey, VerifyingKey};
+use p384::ecdsa::signature::{Signer, Verifier};
+use p384::ecdsa::{Signature, SigningKey, VerifyingKey};
 use p256::elliptic_curve::sec1::ToSec1Point;
 use p256::{PublicKey, SecretKey};
 use zeroize::{Zeroize, Zeroizing};
@@ -31,7 +21,7 @@ pub fn sign_sea(sea_priv: &str, message: &[u8]) -> Result<String, EncDiscError> 
 }
 
 pub fn verify_sea(sea_pub: &str, message: &[u8], signature_hex: &str) -> Result<(), EncDiscError> {
-    if signature_hex.len() != 128 {
+    if signature_hex.len() != 192 {
         return Err(EncDiscError::SignatureRejected);
     }
     let bytes =
@@ -47,7 +37,10 @@ pub fn verify_sea(sea_pub: &str, message: &[u8], signature_hex: &str) -> Result<
 }
 
 pub fn sea_pub_from_signing(signing: &SigningKey) -> Result<String, EncDiscError> {
-    point_to_sea(&signing.verifying_key().to_sec1_point(false))
+    let point = signing.verifying_key().to_sec1_point(false);
+    let x = encode_b64(point.x().ok_or(EncDiscError::BadKey)?)?;
+    let y = encode_b64(point.y().ok_or(EncDiscError::BadKey)?)?;
+    Ok(format!("{}.{}", x.as_str(), y.as_str()))
 }
 
 pub fn sea_priv_from_signing(signing: &SigningKey) -> Result<Zeroizing<String>, EncDiscError> {
@@ -73,7 +66,7 @@ pub fn sea_priv_from_secret(secret: &SecretKey) -> Result<Zeroizing<String>, Enc
 }
 
 pub fn signing_key(sea_priv: &str) -> Result<SigningKey, EncDiscError> {
-    let scalar = decode_scalar(sea_priv)?;
+    let scalar = decode_b64_component(sea_priv, 64)?;
     SigningKey::from_slice(scalar.as_slice()).map_err(|_| EncDiscError::BadKey)
 }
 
@@ -120,9 +113,12 @@ pub fn uncompressed_point(public: &PublicKey) -> Result<[u8; 65], EncDiscError> 
 }
 
 fn verifying_key(sea_pub: &str) -> Result<VerifyingKey, EncDiscError> {
-    let public = parse_sea_point(sea_pub)?;
-    VerifyingKey::from_sec1_bytes(public.to_sec1_point(false).as_bytes())
-        .map_err(|_| EncDiscError::BadKey)
+    let key = sociacl_ids::parse_principal_id(sea_pub).map_err(|_| EncDiscError::BadKey)?;
+    let (x, y) = key.as_ref().split_once('.').ok_or(EncDiscError::BadKey)?;
+    let mut point = vec![4];
+    point.extend(decode_b64_component(x, 64)?.iter().copied());
+    point.extend(decode_b64_component(y, 64)?.iter().copied());
+    VerifyingKey::from_sec1_bytes(&point).map_err(|_| EncDiscError::BadKey)
 }
 
 fn point_to_sea(encoded: &p256::Sec1Point) -> Result<String, EncDiscError> {
@@ -163,9 +159,32 @@ fn decode_coord(text: &str) -> Result<[u8; 32], EncDiscError> {
 }
 
 #[cfg(test)]
+pub(crate) mod test_keys {
+    use super::*;
+
+    pub(crate) fn signing_key_from_number(n: u16) -> SigningKey {
+        let mut bytes = Zeroizing::new([0u8; 48]);
+        bytes[46..].copy_from_slice(&n.to_be_bytes());
+        SigningKey::from_slice(bytes.as_ref()).unwrap()
+    }
+
+    pub(crate) fn signing_pair(n: u16) -> (String, Zeroizing<String>) {
+        let key = signing_key_from_number(n);
+        (sea_pub_from_signing(&key).unwrap(), sea_priv_from_signing(&key).unwrap())
+    }
+
+    pub(crate) fn wrapping_pair(n: u16) -> (String, Zeroizing<String>) {
+        let mut bytes = Zeroizing::new([0u8; 32]);
+        bytes[30..].copy_from_slice(&n.to_be_bytes());
+        let key = SecretKey::from_slice(bytes.as_ref()).unwrap();
+        (sea_pub_from_secret(&key).unwrap(), sea_priv_from_secret(&key).unwrap())
+    }
+}
+
+#[cfg(test)]
 mod tests {
     use super::{
-        decode_b64, decode_scalar, parse_sea_point, sea_priv_from_signing, sign_sea, signing_key,
+        decode_b64, decode_b64_component, parse_sea_point, sea_priv_from_signing, sign_sea, signing_key,
         verify_sea, SEA_COMPONENT_B64_LEN,
     };
     use serde::Deserialize;
@@ -174,7 +193,11 @@ mod tests {
     #[derive(Deserialize)]
     struct Fixture {
         signing: Signing,
+        encryption: Encryption,
     }
+
+    #[derive(Deserialize)]
+    struct Encryption { epub: String }
 
     #[derive(Deserialize)]
     struct Signing {
@@ -219,15 +242,12 @@ mod tests {
             "../../../vectors/encrypted-discovery/sea-fixture.json"
         ))
         .unwrap();
-        let scalar = decode_scalar(&fixture.signing.sea_priv).unwrap();
-        let held: &Zeroizing<[u8; 32]> = &scalar;
-        assert_eq!(held.len(), 32);
-        assert_ne!(held.as_slice(), &[0u8; 32]);
+        let scalar = decode_b64_component(&fixture.signing.sea_priv, 64).unwrap();
+        let held: &Zeroizing<Vec<u8>> = &scalar;
+        assert_eq!(held.len(), 48);
+        assert_ne!(held.as_slice(), &[0u8; 48]);
         let signing = signing_key(&fixture.signing.sea_priv).unwrap();
         assert_eq!(signing.to_bytes().as_slice(), held.as_slice());
-        let decoded = decode_b64(&fixture.signing.sea_priv).unwrap();
-        let _: &Zeroizing<Vec<u8>> = &decoded;
-        assert_eq!(decoded.as_slice(), held.as_slice());
     }
 
     #[test]
@@ -239,7 +259,7 @@ mod tests {
         let signing = signing_key(&fixture.signing.sea_priv).unwrap();
         let encoded = sea_priv_from_signing(&signing).unwrap();
         let held: &Zeroizing<String> = &encoded;
-        assert_eq!(held.len(), SEA_COMPONENT_B64_LEN);
+        assert_eq!(held.len(), 64);
         assert_eq!(held.as_str(), fixture.signing.sea_priv);
     }
 
@@ -249,10 +269,10 @@ mod tests {
             "../../../vectors/encrypted-discovery/sea-fixture.json"
         ))
         .unwrap();
-        let (x_text, y_text) = fixture.signing.sea_pub.split_once('.').unwrap();
+        let (x_text, y_text) = fixture.encryption.epub.split_once('.').unwrap();
         assert_eq!(x_text.len(), SEA_COMPONENT_B64_LEN);
         assert_eq!(y_text.len(), SEA_COMPONENT_B64_LEN);
-        assert!(parse_sea_point(&fixture.signing.sea_pub).is_ok());
+        assert!(parse_sea_point(&fixture.encryption.epub).is_ok());
         assert!(decode_b64(&"A".repeat(SEA_COMPONENT_B64_LEN - 1)).is_err());
         assert!(decode_b64(&"A".repeat(SEA_COMPONENT_B64_LEN + 1)).is_err());
         assert!(decode_b64(&"A".repeat(1_000_000)).is_err());
@@ -294,7 +314,11 @@ fn is_b64url(byte: u8) -> bool {
 }
 
 fn decode_b64(text: &str) -> Result<Zeroizing<Vec<u8>>, EncDiscError> {
-    if text.len() != SEA_COMPONENT_B64_LEN {
+    decode_b64_component(text, SEA_COMPONENT_B64_LEN)
+}
+
+fn decode_b64_component(text: &str, expected_len: usize) -> Result<Zeroizing<Vec<u8>>, EncDiscError> {
+    if text.len() != expected_len {
         return Err(EncDiscError::BadKey);
     }
     let mut buf = Zeroizing::new(vec![0u8; text.len()]);

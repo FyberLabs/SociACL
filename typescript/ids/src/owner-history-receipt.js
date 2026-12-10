@@ -16,9 +16,9 @@ export function ownerAcceptanceReceiptBytes(audience, principal, purposeKind, pa
   if (!integer(acceptedAt)) return fail('bad-record');
   const account = parsePrincipalId(principal); if (!account.ok) return account;
   const ownerMessage = ownerSignOffBytes(account.value, purposeKind, payload); if (!ownerMessage.ok) return ownerMessage;
-  if (typeof sig !== 'string' || sig.length !== 86) return fail('bad-signature');
+  if (typeof sig !== 'string' || sig.length !== 128) return fail('bad-signature');
   try {
-    if (unb64(sig).length !== 64) return fail('bad-signature');
+    if (unb64(sig).length !== 96) return fail('bad-signature');
   } catch { return fail('bad-signature'); }
   return ok(receiptMessage(scope.value, ownerMessage.value, sig, acceptedAt));
 }

@@ -37,7 +37,7 @@ pub fn vault_sync_head_signing_bytes(h: &VaultSyncHead) -> Result<Vec<u8>, EncDi
     parse_principal_id(&h.owner).map_err(|r| EncDiscError::IdentityRejected(r.to_string()))?;
     for id in [&h.vault_id, &h.previous_digest, &h.keybag_digest, &h.index_digest] { canonical::require_digest_hex(id)?; }
     if h.v != 1 || h.revision == 0 || ![1, 2].contains(&h.minimum_profile) ||
-        (h.revision == 1) != (h.previous_digest == "00".repeat(32)) || h.sig.len() != 86 ||
+        (h.revision == 1) != (h.previous_digest == "00".repeat(32)) || h.sig.len() != 128 ||
         !h.sig.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-') { return Err(EncDiscError::BadEncoding); }
     canonical::length_prefixed(&[VAULT_SYNC_HEAD_DOMAIN, "1", &h.owner, &h.vault_id,
         &canonical::canonical_decimal(h.revision)?, &h.previous_digest, &h.keybag_digest,

@@ -28,17 +28,17 @@ Rules. Each rule is normative.
 
 | Id | Canonical identity | Minted by | Notes |
 |---|---|---|---|
-| `PrincipalId` (account) | The **genesis** Gun SEA P-256 public key `pub`, exactly as SEA emits it | The account's first enrolled client, once | Never changes. The *current* signing key may rotate (§4.6). |
+| `PrincipalId` (account) | The **genesis** SociACL P-384 public signing key `pub` | The account's first enrolled client, once | Never changes. The *current* signing key may rotate (§4.6). |
 | `Eip55` (wallet) | EIP-55 checksummed address | Wallet | A **linked credential** for login and recovery. Never a principal. |
 | OIDC credential | `(iss, tenant, sub)` | Panopticon Keycloak | A linked credential. A Panopticon attestation is required (§4.6). Linked per tenant. |
 | `TenantId` | Panopticon tenant UUID (lowercase, hyphenated) | Panopticon | Panopticon uses `uuid.UUID` (`core/auth-service/src/auth_service/enrollment.py:231`). |
-| `ObjectId` (native object) | `<kind>_<principal-key>_<32 lowercase hex>`. The principal key is the creator's genesis `PrincipalId` in the existing `p_` + 128 hex form. The 32 hex digits are 128 fresh bits. | The creating client | Stored on the object. Parsing the id returns that one principal. Gun souls are derived from it one way (§3.6). |
+| `ObjectId` (native object) | `<kind>_<principal-key>_<32 lowercase hex>`. The principal key is the creator's genesis `PrincipalId` in the `p_` + 192 hex form. The 32 hex digits are 128 fresh bits. | The creating client | Stored on the object. Parsing the id returns that one principal. Gun souls are derived from it one way (§3.6). |
 | `LegacyObjectId` | Removed. The seven `s3rch:room` / `chat` / `forum-msg` / `post` / `forum-group` / `bot` / `forum` spellings are not object ids. | — | `post` is a reserved kind. `s3rch:forum:<owner>` has no nonce, so a forum id needs a random part before s3r.ch can adopt it. Network ids `s3rch:https://...` stay. |
 | `DerivedObjectId` | `sha256` of a canonical external id (held claim, external feed item) | Deterministic | Used for ids whose source alphabet isn't path-safe (`ens:alice.eth`, `rss3:act/1#x`). |
 | `NetworkId` | `s3rch:https://<host>:<port>;key=<64hex>` or one of `atproto`, `farcaster`, `nostr`, `activitypub`, `rss` | The deployment's permitted key / the protocol | Same grammar as s3r.ch `lib/views-source-ref.ts:94-116`. |
 | `SourceKey` | `formatCanonical(SourceRef)` from s3r.ch `lib/views-source-ref.ts:225-227` (`sr1:` + pct(network) `/` pct(owner) `/` pct(source) `/` kind) | Deterministic | For s3r.ch networks, `owner` becomes a `PrincipalId` (follow-up call site, Appendix B). |
 
-Why the bound `ObjectId` uses the principal key: the 87-character principal contains `.`, and `.` is reserved in a path key. `p_` + lowercase hex is the path form that already exists, it is canonical, and it decodes to exactly one on-curve principal. The id is `<kind>_<principal-key>_<32 lowercase hex>`. Kind is 2–16 characters, the principal key is 130 characters, and the nonce is 32 hex digits, so the longest id is 180 characters. A path key may be 180 characters. A membership soul's set segment is a minted set id, and its owner key is the principal embedded in that set, so the longest membership soul is 459 characters. An object-set soul's set segment is a minted set id, and its owner key is the principal embedded in the object. The longest such soul is 509 characters. The soul parser accepts 509 characters, so 510 is `too-long`. `claim`, `ext`, `post`, `member`, and `objset` stay reserved and cannot be the kind. The older `<kind>_<32 lowercase hex>` form is rejected. Parsers return `bad-alphabet`. It has no embedded principal.
+Why the bound `ObjectId` uses the principal key: the 129-character principal contains `.`, and `.` is reserved in a path key. `p_` + lowercase hex is the path form that already exists, it is canonical, and it decodes to exactly one on-curve principal. The id is `<kind>_<principal-key>_<32 lowercase hex>`. Kind is 2–16 characters, the principal key is 194 characters, and the nonce is 32 hex digits, so the longest id is 244 characters. A path key may be 256 characters. A membership soul's set segment is a minted set id, and its owner key is the principal embedded in that set, so the longest membership soul is 587 characters. An object-set soul's set segment is a minted set id, and its owner key is the principal embedded in the object. The longest such soul is 701 characters. The soul parser accepts up to 768 characters. `claim`, `ext`, `post`, `member`, and `objset` stay reserved and cannot be the kind. The older `<kind>_<32 lowercase hex>` form is rejected. Parsers return `bad-alphabet`. It has no embedded principal.
 
 Why the original random form was `<kind>_<32 lowercase hex>` with 128 bits from a CSPRNG.
 - **Hex, not base32:** hex has exactly one encoding per value. Base32 needs a rule about unused trailing bits.
@@ -56,8 +56,8 @@ All rules match the **entire** string (anchored). All characters are ASCII unles
 b64u          = ALPHA / DIGIT / "-" / "_"
 b64u-last     = "A" / "E" / "I" / "M" / "Q" / "U" / "Y" / "c" / "g" / "k" / "o" / "s" / "w" / "0" / "4" / "8"
                 ; the 43rd char of 32 bytes: its 2 low bits must be 0 (canonical base64url, no padding)
-principal-id  = 42b64u b64u-last "." 42b64u b64u-last          ; exactly 87 chars
-principal-key = "p_" 128HEXL                                    ; x||y raw point bytes, lowercase hex, 130 chars
+principal-id  = 64b64u "." 64b64u                              ; exactly 129 chars
+principal-key = "p_" 192HEXL                                    ; x||y raw point bytes, lowercase hex, 194 chars
 
 ; 3.2 Wallet
 eip55         = "0x" 40( DIGIT / %x41-46 / %x61-66 )           ; and the EIP-55 checksum must match exactly
@@ -189,9 +189,9 @@ All signatures cover `LP(domain) LP(field1) … LP(fieldN)` (§3).
 `linkId` = lowercase hex sha256 of the record's signing bytes. Record identity never depends on signature bytes (ECDSA malleability).
 
 ### 4.5 Signatures
-- **SEA key signatures:** ECDSA P-256 over SHA-256 of the signing bytes, a raw 64-byte `r||s`, base64url without padding. These can be produced from the SEA pair with WebCrypto, as s3r.ch `lib/views-backup.ts` already does for manifests. Verifiers accept high-S and low-S. The SEA `SEA{m,s}` envelope is **not** used.
+- **SociACL key signatures:** ECDSA P-384 over SHA-384 of the signing bytes, encoded as raw 96-byte `r||s` in unpadded base64url. The record verifier accepts high-S and low-S signatures.
 - **SIWE:** an EIP-4361 message whose `statement` is exactly `SociACL link: ` + hex(sha256(signing bytes)) and whose `address` is the `Eip55`. Signed with EIP-191 `personal_sign` (secp256k1, keccak256). Verification recovers the address and compares it with `===`. EIP-1271 smart-contract wallets: reject with `"unsupported-wallet"` (out of scope).
-- **Panopticon attestation:** compact JWS, `alg` = `ES256`, unique `kid` required in the caller-pinned JWKS. `iat` must equal the record's `issuedAt`; `exp` must be later and no more than 900 seconds after `iat`. Exact claims:
+- **Panopticon attestation:** compact JWS, `alg` = `ES384`, unique `kid` required in the caller-pinned JWKS. `iat` must equal the record's `issuedAt`; `exp` must be later and no more than 900 seconds after `iat`. Exact claims:
   - Wallet: `{typ:"sociacl-wallet-attest-v1", principal, linkId, iat, exp}`.
   - OIDC: `{typ:"sociacl-oidc-attest-v1", iss, tenant, sub, principal, iat, exp, nonce}`.
   - Rotation v2: `{typ:"sociacl-rotate-attest-v2", principal, nextKey, seq, iat, exp, auth:"wallet"|"oidc-fresh-login", linkId, retainedLinks}`. `linkId` equals `authorizer.link` and `retainedLinks` equals the signed array. Required when the record has no `nextEpub`.
@@ -296,8 +296,8 @@ Subpath export `sociacl-ids/zod`, with `zod` as a **peerDependency** so the core
 Format, one file per id family, loaded by **both** the TS and Rust test suites (and Python through `sociacl-c` later):
 ```json
 { "v": 1, "family": "principal",
-  "accept": [ { "name": "genesis-1", "input": "<87 chars>", "canonical": "<same>", "pathKey": "p_<128 hex>" } ],
-  "reject": [ { "name": "trailing-space", "input": "<87 chars> ", "reason": "whitespace" } ] }
+  "accept": [ { "name": "genesis-1", "input": "<129 chars>", "canonical": "<same>", "pathKey": "p_<192 hex>" } ],
+  "reject": [ { "name": "trailing-space", "input": "<129 chars> ", "reason": "whitespace" } ] }
 ```
 `input` may be any JSON value, so non-string inputs are vectors too. Required families: `principal`, `wallet`, `tenant`, `oidc`, `object`, `network`, `source-key`, `soul`, `signing-bytes`, `records` (wallet link, OIDC link, rotate, fork, revoke, each with fixed test keys and the expected verify result).
 

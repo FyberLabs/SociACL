@@ -47,7 +47,7 @@ fn verify(proof: &[u8], expected: &[u8]) -> bool {
     };
     if [&expected.owner_pub, &expected.object, &expected.accessor, &expected.owner].iter().any(|v| !text(v))
         || [expected.from, expected.until, expected.epoch, expected.grant_revision].iter().any(|n| *n > MAX_SAFE)
-        || expected.stated > 1 || !hex(&proof.signature, 128)
+        || expected.stated > 1 || !hex(&proof.signature, 192)
         || (!expected.item_ciphertext_digest.is_empty() && !hex(&expected.item_ciphertext_digest, 64)) {
         return false;
     }
@@ -59,7 +59,7 @@ fn verify(proof: &[u8], expected: &[u8]) -> bool {
     };
     let Ok(payload) = decode_grant_bytes(&proof.grant_bytes) else { return false; };
     if payload != expected_payload { return false; }
-    // The Rust reference owns the transcript and P-256 verification.
+    // The Rust reference owns the transcript and P-384 verification.
     let Ok(message) = grant_payload_bytes(&payload.body()) else { return false; };
     verify_sea(&expected.owner_pub, &message, &proof.signature).is_ok()
 }

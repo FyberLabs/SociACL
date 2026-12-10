@@ -1,7 +1,6 @@
 //! Forum acceptance vectors. Dest ACL is the grant. A hint is not.
 //! Resolve does not elect. Chat is a tagged item.
 
-use p256::elliptic_curve::sec1::ToSec1Point;
 use serde_json::Value;
 use sociacl_gun::{
     accept_hint, accept_hint_bytes, accept_need_transition, accept_offer_transition,
@@ -147,7 +146,7 @@ fn forum_vector_names_the_cases() {
     assert!(doc["identity"]
         .as_str()
         .unwrap()
-        .contains("GunDB SEA pubkey"));
+        .contains("SociACL signing public key"));
     assert!(doc["identity"]
         .as_str()
         .unwrap()
@@ -368,11 +367,11 @@ fn resolve_need_does_not_elect() {
     );
 }
 
-fn sea_signer(byte: u8) -> (PrincipalId, [u8; 32]) {
-    let mut scalar = [0u8; 32];
-    scalar[31] = byte;
-    let secret = p256::SecretKey::from_slice(&scalar).unwrap();
-    let point = secret.public_key().to_sec1_point(false);
+fn sea_signer(byte: u8) -> (PrincipalId, [u8; 48]) {
+    let mut scalar = [0u8; 48];
+    scalar[47] = byte;
+    let secret = p384::ecdsa::SigningKey::from_slice(&scalar).unwrap();
+    let point = secret.verifying_key().to_sec1_point(false);
     let principal = principal_from_sec1(point.as_bytes()).unwrap();
     (principal, scalar)
 }
@@ -954,7 +953,7 @@ struct World {
     now: u64,
     issued_at: u64,
     owner: PrincipalId,
-    owner_scalar: [u8; 32],
+    owner_scalar: [u8; 48],
     subject: PrincipalId,
     helper: PrincipalId,
     other: PrincipalId,

@@ -23,7 +23,7 @@ function parse(input:unknown):Result<SignedFirstContactDescriptor> {
   if(!owner.ok)return owner;if(!epub.ok)return epub;
   if(Object.keys(r).sort(compareStrings).join()!=='descriptor,issuedAt,owner,sig,v' ||
     Object.keys(p).sort(compareStrings).join()!=='channelId,encryptionEpub,expiresAt,maxLifetimeSeconds,maxMessageBytes,revision' ||
-    r.v!==1 || !integer(r.issuedAt) || typeof r.sig!=='string' || r.sig.length!==86 || !/^[A-Za-z0-9_-]{86}$/.test(r.sig) ||
+    r.v!==1 || !integer(r.issuedAt) || typeof r.sig!=='string' || r.sig.length!==128 || !/^[A-Za-z0-9_-]{128}$/.test(r.sig) ||
     typeof p.channelId!=='string' || p.channelId.length!==64 || !/^[0-9a-f]{64}$/.test(p.channelId) ||
     !integer(p.revision) || (p.revision as number)<1 || !integer(p.expiresAt) ||
     (p.expiresAt as number)<=(r.issuedAt as number) || (p.expiresAt as number)-(r.issuedAt as number)>604800 ||
@@ -58,7 +58,7 @@ export function verifyFirstContactDescriptor(input:unknown,expectedOwner:Princip
 export function signFirstContactDescriptor(keyring:AccountKeyring,descriptor:FirstContactSealDescriptor,
   rotations:readonly unknown[],context:ResolutionContext):SignedFirstContactDescriptor {
   keyring.confirm(rotations,context);
-  const candidate=parse({v:1,owner:keyring.principal,issuedAt:context.now,descriptor,sig:'A'.repeat(86)});
+  const candidate=parse({v:1,owner:keyring.principal,issuedAt:context.now,descriptor,sig:'A'.repeat(128)});
   if(!candidate.ok)throw Error(candidate.reason);
   const key=unb64(keyring.currentPriv());
   try {

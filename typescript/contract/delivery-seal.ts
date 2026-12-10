@@ -1,10 +1,11 @@
+import { decodeSigningPublicKey } from '../ids/src/index.js';
 /**
  * Device delivery of an account keyring through the #63 sealed wrap.
  * Caller-chosen ephemerals are wrapped for tests in
  * typescript/tests/support/recovery-deterministic.ts.
  */
 import { createCipheriv, createDecipheriv } from "node:crypto";
-import { p256 } from "@noble/curves/nist.js";
+import { p256, p384 } from "@noble/curves/nist.js";
 import { parseObjectId, parsePrincipalId, type ObjectId, type PrincipalId, type ResolutionContext } from "../ids/src/index.js";
 import { currentSigningKey, type EncryptedAccountWrap, type KeyWrapStore } from "./account-key.ts";
 import {
@@ -61,7 +62,7 @@ export function deliverKeyringWith(
     blob.set(ciphertext, 1 + point.length + nonce.length);
     if (blob.length > DELIVERY_BLOB_MAX) throw new Error("keyring-too-large");
     const message = backupSignatureMessage(blob, transportPub, wrapId, DOMAIN_DELIVERY_SIG);
-    const signature = bytesToHex(p256.sign(message, unb64(keyring.currentPriv()), { lowS: true, prehash: true }));
+    const signature = bytesToHex(p384.sign(message, unb64(keyring.currentPriv(), 64), { lowS: true, prehash: true }));
     const wrap: EncryptedAccountWrap = {
       principal: keyring.principal,
       wrapId,
@@ -102,7 +103,7 @@ export function openDeliveredKeyring(
 ): AccountKeyring {
   if (wrap.ciphertextHex.length > DELIVERY_BLOB_MAX * 2) throw new Error("keyring-too-large");
   if (wrap.principal !== expected) throw new Error("wrap-rejected");
-  if (wrap.signature.length !== 128 || !/^[0-9a-f]{128}$/u.test(wrap.signature)) throw new Error("wrap-rejected");
+  if (wrap.signature.length !== 192 || !/^[0-9a-f]{192}$/u.test(wrap.signature)) throw new Error("wrap-rejected");
   const wrapId = parseObjectId(wrap.wrapId);
   if (!wrapId.ok) throw new Error(wrapId.reason);
   let blob: Uint8Array;
@@ -204,7 +205,7 @@ export function openDeliveredKeyring(
 
 function signatureOk(signature: string, message: Uint8Array, seaPub: string): boolean {
   try {
-    return p256.verify(hexToBytes(signature), message, uncompressedFromSea(seaPub), { lowS: true, prehash: true });
+    return p384.verify(hexToBytes(signature), message, decodeSigningPublicKey(seaPub), { lowS: true, prehash: true });
   } catch {
     return false;
   }

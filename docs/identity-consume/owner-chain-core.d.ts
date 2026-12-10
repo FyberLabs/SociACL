@@ -1,4 +1,4 @@
-/** Normalize a compact P-256 signature to low-S base64url (WebCrypto callers).
+/** Normalize a compact P-384 signature to low-S base64url (WebCrypto callers).
  * @param {string} sig @returns {Result<string>} */
 export function normalizeLowS(sig: string): Result<string>;
 /** @param {PrincipalId} p @param {string} sig @param {Uint8Array} message */

@@ -42,7 +42,7 @@ try{
   const packet=await a.evaluate(async ({v,d,time})=>{
     const api=await import('/store.js');
     const request={...v.request,channelId:d.channelId,descriptorRevision:d.revision,issuedAt:time,expiresAt:time+100};
-    const key=new Uint8Array(32);key[31]=1;
+    const key=new Uint8Array(48);key[47]=1;
     const signed=api.signWithKeyring(key,api.firstContactRequestBytes(request),request.sender);
     if(!signed.ok)throw Error(signed.reason);
     const ciphertext=await api.sealFirstContactRequestBrowser({...request,sig:signed.value},d);

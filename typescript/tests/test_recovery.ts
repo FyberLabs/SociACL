@@ -17,7 +17,7 @@ import {
 } from "../contract/account-key-seal.ts";
 import * as delivery from "../contract/delivery.ts";
 import { createCipheriv } from "node:crypto";
-import { p256 } from "@noble/curves/nist.js";
+import { p256, p384 } from "@noble/curves/nist.js";
 import {
   ARGON2ID_LIMITS,
   DELIVERY_BLOB_MAX,
@@ -42,6 +42,8 @@ import {
   resolveCurrentKey,
   type Jwks,
   type PrincipalId,
+  type EncryptionPublicKey,
+  parseEncryptionPublicKey,
   type ResolutionContext,
 } from "../ids/src/index.js";
 
@@ -385,7 +387,7 @@ test("store-write bytes match the shared vector", () => {
     principal: asPrincipal(sample.principal),
     rotationSeq: sample.seq,
     signingPub: asPrincipal(sample.signingPub),
-    epub: asPrincipal(sample.epub),
+    epub: asEncryptionPoint(sample.epub),
     bytes: hexToBytes(sample.bytesHex),
   });
   assert.equal(hashed, sample.envelopeHash);
@@ -651,7 +653,7 @@ test("delivered keyring matches the shared vector and does not mint", async () =
   const message = backupSignatureMessage(blob, transportPub, unsignedGarbage.wrapId, "sociacl-keyring-delivery-sig-v1");
   const signedGarbage = {
     ...unsignedGarbage,
-    signature: bytesToHex(p256.sign(message, unb64(keyring.currentPriv()), { lowS: true, prehash: true })),
+    signature: bytesToHex(p384.sign(message, unb64(keyring.currentPriv(), 64), { lowS: true, prehash: true })),
   };
   assert.equal(
     messageSync(() => delivery.openDeliveredKeyring(recoveryVector.delivery.transportScalarHex, signedGarbage, keyring.principal, 0, [], context)),
@@ -673,7 +675,7 @@ test("delivered keyring matches the shared vector and does not mint", async () =
     await errorMessage(() =>
       delivery.openDeliveredKeyring(
         recoveryVector.delivery.transportScalarHex,
-        { ...wrap, wrapId: parseWrapObject("wrap_p_60fed4ba255a9d31c961eb74c6356d68c049b8923b61fa6ce669622e60f29fb67903fe1008b8bc99a41ae9e95628bc64f2f1b20c2d7e9f5177a3c294d4462299_00112233445566778899aabbccddee00") },
+        { ...wrap, wrapId: mintedWrap(keyring.principal, 0x1000) },
         keyring.principal,
         0,
         [],
@@ -709,7 +711,7 @@ test("delivery oversize is rejected before decrypt", () => {
     epub: ring.genesis.epub,
     class: "delivery" as const,
     ciphertextHex: "aa".repeat(row.blobBytes),
-    signature: "ab".repeat(64),
+    signature: "ab".repeat(96),
   };
   const started = Date.now();
   assert.throws(
@@ -737,18 +739,20 @@ function scalarHex(n: number): string {
   return Buffer.from(bytes).toString("hex");
 }
 
-function scalarSea(n: number): { pub: string; priv: string } {
-  const bytes = new Uint8Array(32);
-  bytes[30] = (n >> 8) & 0xff;
-  bytes[31] = n & 0xff;
-  const pub = seaPoint(bytes);
+function scalarSea(n: number, wrapping = false): { pub: string; priv: string } {
+  const bytes = new Uint8Array(wrapping ? 32 : 48);
+  bytes[bytes.length - 2] = (n >> 8) & 0xff;
+  bytes[bytes.length - 1] = n & 0xff;
+  const point = (wrapping ? p256 : p384).getPublicKey(bytes, false);
+  const split = 1 + bytes.length;
+  const pub = Buffer.from(point.subarray(1, split)).toString("base64url") + "." + Buffer.from(point.subarray(split)).toString("base64url");
   const priv = Buffer.from(bytes).toString("base64url");
   bytes.fill(0);
   return { pub, priv };
 }
 
-function genesisEpub(): PrincipalId {
-  const parsed = parsePrincipalId(ring.genesis.epub);
+function genesisEpub(): EncryptionPublicKey {
+  const parsed = parseEncryptionPublicKey(ring.genesis.epub);
   if (!parsed.ok) throw new Error(parsed.reason);
   return parsed.value;
 }
@@ -762,7 +766,7 @@ function dummyEnvelope(
   principal: PrincipalId,
   rotationSeq: number,
   signingPub: PrincipalId,
-  epub: PrincipalId,
+  epub: EncryptionPublicKey,
 ): RecoveryEnvelope {
   const bytes = new Uint8Array(33 + 16 + 12 + 16);
   const view = new DataView(bytes.buffer);
@@ -806,6 +810,12 @@ function putRecovery(store: MemoryRecoveryStore, envelope: RecoveryEnvelope, sig
   store.put(envelope, signature);
 }
 
+function asEncryptionPoint(sea: string): EncryptionPublicKey {
+  const parsed = parseEncryptionPublicKey(sea);
+  if (!parsed.ok) throw new Error(parsed.reason);
+  return parsed.value;
+}
+
 function asPrincipal(sea: string): PrincipalId {
   const parsed = parsePrincipalId(sea);
   if (!parsed.ok) throw new Error(parsed.reason);
@@ -827,7 +837,7 @@ function putWrap(
     epub: ring.genesis.epub,
     class: wrapClass,
     ciphertextHex,
-    signature: "ab".repeat(64),
+    signature: "ab".repeat(96),
   };
   const hash = wrapRowHash(wrap);
   const account = store.publishedAccount(principal);
@@ -846,9 +856,9 @@ function putWrap(
   store.put({ principal, wrapId, epub: ring.genesis.epub }, wrap, signature);
 }
 
-function mintPubs(): { signingPub: PrincipalId; epub: PrincipalId } {
+function mintPubs(): { signingPub: PrincipalId; epub: EncryptionPublicKey } {
   const signing = parsePrincipalId(ring.mint.signingPub);
-  const epub = parsePrincipalId(ring.mint.epub);
+  const epub = parseEncryptionPublicKey(ring.mint.epub);
   if (!signing.ok || !epub.ok) throw new Error("mint pubs");
   return { signingPub: signing.value, epub: epub.value };
 }
@@ -957,9 +967,9 @@ test("a recovery copy opens after rotation against its chain", { timeout: 180_00
   const rotation = records.accept.find((item) => item.name === ring.witnessed.rotationName);
   if (!rotation) throw new Error("missing rotation");
   const genesis = scalarSea(ring.witnessed.genesisScalar);
-  const genesisEpub = scalarSea(ring.witnessed.genesisEpubScalar);
+  const genesisEpub = scalarSea(ring.witnessed.genesisEpubScalar, true);
   const current = scalarSea(ring.witnessed.currentScalar);
-  const epub = scalarSea(ring.witnessed.epubScalar);
+  const epub = scalarSea(ring.witnessed.epubScalar, true);
   const context = witnessedContext();
   const keyring = AccountKeyring.import(
     genesis.pub,
@@ -999,9 +1009,9 @@ test("a recovery copy opens after rotation against its chain", { timeout: 180_00
   );
   assert.equal(unsigned, "pub-mismatch");
   const genesisPoint = asPrincipal(genesis.pub);
-  const genesisEncryption = asPrincipal(genesisEpub.pub);
+  const genesisEncryption = asEncryptionPoint(genesisEpub.pub);
   const currentPoint = asPrincipal(current.pub);
-  const currentEncryption = asPrincipal(epub.pub);
+  const currentEncryption = asEncryptionPoint(epub.pub);
   const published = { rotations: [] as unknown[] };
   const forward = new MemoryRecoveryStore((principal) => {
     const resolved = resolveCurrentKey(principal, published.rotations, context);
@@ -1064,9 +1074,9 @@ test("two devices and the genesis backup share the store", () => {
     ring.genesis.epub,
     ring.genesis.epriv,
   );
-  const genesisId = parseWrapObject("wrap_p_60fed4ba255a9d31c961eb74c6356d68c049b8923b61fa6ce669622e60f29fb67903fe1008b8bc99a41ae9e95628bc64f2f1b20c2d7e9f5177a3c294d4462299_00112233445566778899aabbccddee01");
+  const genesisId = mintedWrap(account.principal, 0x1001);
   const firstId = parseWrapObject(recoveryVector.delivery.wrapId);
-  const secondId = parseWrapObject("wrap_p_60fed4ba255a9d31c961eb74c6356d68c049b8923b61fa6ce669622e60f29fb67903fe1008b8bc99a41ae9e95628bc64f2f1b20c2d7e9f5177a3c294d4462299_00112233445566778899aabbccddee02");
+  const secondId = mintedWrap(keyring.principal, 0x1002);
   const genesis = sealAccountBackup(account, recoveryVector.delivery.transportPub, genesisId, store, [], context);
   const first = deliverKeyringWith(
     keyring,
@@ -1078,7 +1088,7 @@ test("two devices and the genesis backup share the store", () => {
     context,
     store,
   );
-  const secondPub = scalarSea(4).pub;
+  const secondPub = scalarSea(4, true).pub;
   const second = deliverKeyringWith(
     keyring,
     secondPub,
@@ -1144,7 +1154,7 @@ test("wrap rows are capped and a class sticks to its id", () => {
     () =>
       store.put(
         { principal, wrapId: extra, epub: ring.genesis.epub },
-        { principal, wrapId: extra, epub: ring.genesis.epub, class: "delivery", ciphertextHex: "ee", signature: "ab".repeat(64) },
+        { principal, wrapId: extra, epub: ring.genesis.epub, class: "delivery", ciphertextHex: "ee", signature: "ab".repeat(96) },
         "00",
       ),
     (error: unknown) => error instanceof Error && error.message === "store-rejected",
@@ -1180,9 +1190,9 @@ test("a rotated delivery needs its chain and a stale seq wins", () => {
   const rotation = records.accept.find((item) => item.name === ring.witnessed.rotationName);
   if (!rotation) throw new Error("missing rotation");
   const genesis = scalarSea(ring.witnessed.genesisScalar);
-  const genesisEpub = scalarSea(ring.witnessed.genesisEpubScalar);
+  const genesisEpub = scalarSea(ring.witnessed.genesisEpubScalar, true);
   const current = scalarSea(ring.witnessed.currentScalar);
-  const epub = scalarSea(ring.witnessed.epubScalar);
+  const epub = scalarSea(ring.witnessed.epubScalar, true);
   const context = witnessedContext();
   const keyring = AccountKeyring.import(
     genesis.pub,
@@ -1202,13 +1212,13 @@ test("a rotated delivery needs its chain and a stale seq wins", () => {
     ring.witnessContact.prior,
   );
   const store = new MemoryKeyWrapStore(watch([rotation.input], context), new HeadFloor());
-  const transport = scalarSea(4);
+  const transport = scalarSea(4, true);
   const wrap = deliverKeyringWith(
     keyring,
     transport.pub,
     hexToBytes(scalarHex(7)),
     new Uint8Array(12).fill(9),
-    parseWrapObject("wrap_p_60fed4ba255a9d31c961eb74c6356d68c049b8923b61fa6ce669622e60f29fb67903fe1008b8bc99a41ae9e95628bc64f2f1b20c2d7e9f5177a3c294d4462299_00112233445566778899aabbccddee03"),
+    mintedWrap(keyring.principal, 0x1003),
     [rotation.input],
     context,
     store,
@@ -1255,7 +1265,7 @@ function forgedDelivery(principal: PrincipalId, epub: string, plain: Uint8Array,
   const point = p256.getPublicKey(ephemeral, false);
   const ephemeralPub = seaPoint(ephemeral);
   const shared = sharedX(ephemeral, uncompressedFromSea(transportPub));
-  const wrapId = parseWrapObject("wrap_p_60fed4ba255a9d31c961eb74c6356d68c049b8923b61fa6ce669622e60f29fb67903fe1008b8bc99a41ae9e95628bc64f2f1b20c2d7e9f5177a3c294d4462299_00112233445566778899aabbccddee09");
+  const wrapId = mintedWrap(principal, 0x1009);
   const key = backupKdf(shared, principal, wrapId, transportPub, ephemeralPub, "sociacl-keyring-delivery-v1");
   shared.fill(0);
   const aad = backupAad(principal, wrapId, transportPub, ephemeralPub, "sociacl-keyring-delivery-v1");
@@ -1322,8 +1332,8 @@ test("retired keys cannot write and replays do not restore", () => {
   const k0 = scalarSea(1);
   const k1 = scalarSea(2);
   const k2 = scalarSea(3);
-  const e1 = scalarSea(6);
-  const e2 = scalarSea(7);
+  const e1 = scalarSea(6, true);
+  const e2 = scalarSea(7, true);
   assert.equal(k0.pub, records.context.genesis);
   assert.equal(k1.pub, chain[0]?.nextKey);
   assert.equal(e1.pub, chain[0]?.nextEpub);
@@ -1333,8 +1343,8 @@ test("retired keys cannot write and replays do not restore", () => {
   const k0p = asPrincipal(k0.pub);
   const k1p = asPrincipal(k1.pub);
   const k2p = asPrincipal(k2.pub);
-  const e1p = asPrincipal(e1.pub);
-  const e2p = asPrincipal(e2.pub);
+  const e1p = asEncryptionPoint(e1.pub);
+  const e2p = asEncryptionPoint(e2.pub);
 
   const honest = new MemoryRecoveryStore(watch(chain, context), new HeadFloor());
   const current = dummyEnvelope(principal, 2, k2p, e2p);
@@ -1350,7 +1360,7 @@ test("retired keys cannot write and replays do not restore", () => {
   );
   assert.deepEqual(honest.get(principal, 2)?.bytes, current.bytes);
   assert.equal(
-    messageSync(() => putRecovery(honest, dummyEnvelope(principal, 0, k0p, k0p), k0.priv)),
+    messageSync(() => putRecovery(honest, dummyEnvelope(principal, 0, k0p, genesisEpub()), k0.priv)),
     "store-rejected",
   );
   assert.deepEqual(honest.get(principal, 2)?.bytes, current.bytes);
@@ -1440,7 +1450,7 @@ test("retired keys cannot write and replays do not restore", () => {
 
   const stage = { rotations: [] as unknown[] };
   const pendingStore = new MemoryRecoveryStore(resolver(stage, context), new HeadFloor());
-  putRecovery(pendingStore, dummyEnvelope(principal, 0, k0p, k0p), k0.priv);
+  putRecovery(pendingStore, dummyEnvelope(principal, 0, k0p, genesisEpub()), k0.priv);
   const capturedEnv = dummyEnvelope(principal, 1, k1p, e1p);
   capturedEnv.bytes[40] = 0x44;
   const captured = signRecoveryOp(
@@ -1468,7 +1478,7 @@ test("retired keys cannot write and replays do not restore", () => {
 
   const lag = { rotations: [] as unknown[] };
   const rejectedCommit = new MemoryRecoveryStore(resolver(lag, context), new HeadFloor());
-  const genesisRow = dummyEnvelope(principal, 0, k0p, k0p);
+  const genesisRow = dummyEnvelope(principal, 0, k0p, genesisEpub());
   putRecovery(rejectedCommit, genesisRow, k0.priv);
   const oldPending = dummyEnvelope(principal, 1, k1p, e1p);
   oldPending.bytes[40] = 0x66;
@@ -1535,7 +1545,7 @@ test("a resolved head raises the shared floor", () => {
   const k0 = scalarSea(1);
   const principal = asPrincipal(k0.pub);
   const k2 = asPrincipal(scalarSea(3).pub);
-  const e2 = asPrincipal(scalarSea(7).pub);
+  const e2 = asEncryptionPoint(scalarSea(7, true).pub);
   const published = { rotations: chain.slice() as unknown[] };
   const floor = new HeadFloor();
   const recoveryStore = new MemoryRecoveryStore(resolver(published, context), floor);
@@ -1556,20 +1566,20 @@ test("a resolved head raises the shared floor", () => {
   assert.equal(recoveryStore.get(principal, 2), undefined);
   published.rotations = [];
   assert.equal(
-    messageSync(() => putRecovery(recoveryStore, dummyEnvelope(principal, 0, principal, principal), k0.priv)),
+    messageSync(() => putRecovery(recoveryStore, dummyEnvelope(principal, 0, principal, genesisEpub()), k0.priv)),
     "store-rejected",
   );
   assert.equal(recoveryStore.writeGeneration(principal), 0);
 
   const wraps = new MemoryKeyWrapStore(watch([], context), floor);
-  const wrapId = parseWrapObject("wrap_p_60fed4ba255a9d31c961eb74c6356d68c049b8923b61fa6ce669622e60f29fb67903fe1008b8bc99a41ae9e95628bc64f2f1b20c2d7e9f5177a3c294d4462299_00112233445566778899aabbccddee11");
+  const wrapId = mintedWrap(principal, 0x1011);
   const wrap = {
     principal,
     wrapId,
     epub: ring.genesis.epub,
     class: "delivery" as const,
     ciphertextHex: "aa",
-    signature: "ab".repeat(64),
+    signature: "ab".repeat(96),
   };
   const staleSignature = signStoreWrite(
     k0.priv,
@@ -1595,7 +1605,7 @@ test("a resolved head raises the shared floor", () => {
   assert.equal(wrapSeen.writeGeneration(principal), 0);
   const recoveryStale = new MemoryRecoveryStore(watch([], context), shared);
   assert.equal(
-    messageSync(() => putRecovery(recoveryStale, dummyEnvelope(principal, 0, principal, principal), k0.priv)),
+    messageSync(() => putRecovery(recoveryStale, dummyEnvelope(principal, 0, principal, genesisEpub()), k0.priv)),
     "store-rejected",
   );
   assert.equal(recoveryStale.get(principal, 0), undefined);
@@ -1617,7 +1627,7 @@ test("a retired key cannot fill or relabel wraps", () => {
     );
   }
   assert.equal(store.list(principal).length, 0);
-  const wrapId = parseWrapObject("wrap_p_60fed4ba255a9d31c961eb74c6356d68c049b8923b61fa6ce669622e60f29fb67903fe1008b8bc99a41ae9e95628bc64f2f1b20c2d7e9f5177a3c294d4462299_00112233445566778899aabbccddee11");
+  const wrapId = mintedWrap(principal, 0x1011);
   putWrap(store, principal, wrapId, "delivery", "aa", k2.priv, context);
   assert.equal(store.list(principal).length, 1);
   assert.equal(
@@ -1633,7 +1643,7 @@ test("a retired key cannot fill or relabel wraps", () => {
     epub: ring.genesis.epub,
     class: "delivery" as const,
     ciphertextHex: "aa",
-    signature: "ab".repeat(64),
+    signature: "ab".repeat(96),
   };
   const hash = wrapRowHash(deliveryRow);
   const signature = signStoreWrite(
@@ -1660,7 +1670,7 @@ test("a retired key cannot fill or relabel wraps", () => {
   assert.equal(labeled.get(principal, wrapId), undefined);
   for (const changed of [
     { ...deliveryRow, epub: ring.mint.epub },
-    { ...deliveryRow, signature: "cd".repeat(64) },
+    { ...deliveryRow, signature: "cd".repeat(96) },
   ]) {
     assert.equal(messageSync(() => labeled.put(
       { principal, wrapId, epub: changed.epub }, changed, signature,
@@ -1871,7 +1881,7 @@ test("signed store retries re-read both commitments and detect lost responses", 
         bytes[bytes.length - 1] = marker;
         return { ...envelope, bytes };
       }
-      return { principal, wrapId, epub: keyring.epub, class: "delivery", ciphertextHex: marker.toString(16).padStart(2, "0"), signature: "ab".repeat(64) };
+      return { principal, wrapId, epub: keyring.epub, class: "delivery", ciphertextHex: marker.toString(16).padStart(2, "0"), signature: "ab".repeat(96) };
     };
     const hash = (value: RecoveryEnvelope | EncryptedAccountWrap) => kind === "recovery"
       ? recoveryEnvelopeHash(value as RecoveryEnvelope) : wrapRowHash(value as EncryptedAccountWrap);
@@ -1915,7 +1925,7 @@ test("signed store retries re-read both commitments and detect lost responses", 
 });
 
 test('recovery flow: old backup, new bytes, durable retries and published commit', { timeout: 180_000 }, async () => {
-  const genesis = scalarSea(ring.witnessed.genesisScalar), genesisEncryption = scalarSea(ring.witnessed.genesisEpubScalar);
+  const genesis = scalarSea(ring.witnessed.genesisScalar), genesisEncryption = scalarSea(ring.witnessed.genesisEpubScalar, true);
   const original = AccountKeyring.fromGenesis(importGenesis(ring.genesis.laneId, genesis.pub, genesis.priv,
     genesisEncryption.pub, genesisEncryption.priv), ring.genesis.contactLaneSecret);
   const allRecords = JSON.parse(readFileSync(new URL('../../vectors/ids/records.json', import.meta.url), 'utf8'));
@@ -1948,7 +1958,7 @@ test('recovery flow: old backup, new bytes, durable retries and published commit
   // The byte API preserves the decomposed suffix and surrounding whitespace.
   const chosen = new TextEncoder().encode(` ${recoveryVector.passphraseUtf8} e\u0301 `);
   const expected = new Uint8Array(chosen);
-  const signing = scalarSea(ring.witnessed.currentScalar), encryption = scalarSea(ring.witnessed.epubScalar);
+  const signing = scalarSea(ring.witnessed.currentScalar), encryption = scalarSea(ring.witnessed.epubScalar, true);
   let mints = 0;
   const preparing = recovery.prepareRecoveryRotation({ recovered, newPassphrase: chosen,
     trusted: ring.trusted, lost: ring.lost, rotations: [], context, store: adapter,

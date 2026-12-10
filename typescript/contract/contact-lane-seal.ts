@@ -1,3 +1,4 @@
+import { decodeSigningPublicKey } from '../ids/src/index.js';
 /**
  * Per-contact inbox lane derivation and the confidential grant.
  *
@@ -11,8 +12,8 @@
  * Panopticon or Gun and does not open a first-contact channel.
  */
 import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes } from "node:crypto";
-import { p256 } from "@noble/curves/nist.js";
-import { parsePrincipalId, resolveCurrentKey, type PrincipalId, type ResolutionContext } from "../ids/src/index.js";
+import { p256, p384 } from "@noble/curves/nist.js";
+import { parseEncryptionPublicKey, parsePrincipalId, resolveCurrentKey, type PrincipalId, type ResolutionContext } from "../ids/src/index.js";
 import type { AccountKeyring } from "./account-keyring.ts";
 import {
   bytesToHex,
@@ -32,7 +33,7 @@ export const CONTACT_LANE_GRANT_DOMAIN = "sociacl-contact-lane-grant-v1";
 export const CONTACT_LANE_GRANT_SIG_DOMAIN = "sociacl-contact-lane-grant-sig-v1";
 
 const LANE_ID = /^[0-9a-f]{64}$/u;
-const SIG_HEX = /^[0-9a-f]{128}$/u;
+const SIG_HEX = /^[0-9a-f]{192}$/u;
 const GRANT_BLOB_MAX = 4096;
 
 /** Outer envelope. The lane id and the recipient signature are inside. */
@@ -139,8 +140,8 @@ export function contactLaneGrantAad(
     CONTACT_LANE_GRANT_DOMAIN,
     requirePrincipal(recipient),
     requirePrincipal(sender),
-    requirePrincipal(senderEpub),
-    requirePrincipal(ephemeralPub),
+    requireEncryptionKey(senderEpub),
+    requireEncryptionKey(ephemeralPub),
     canonicalDecimal(rotationSeq),
   ]);
 }
@@ -159,7 +160,7 @@ export function contactLaneGrantSignatureMessage(
     laneId,
     requirePrincipal(recipient),
     requirePrincipal(sender),
-    requirePrincipal(senderEpub),
+    requireEncryptionKey(senderEpub),
     canonicalDecimal(rotationSeq),
   ]);
 }
@@ -213,7 +214,7 @@ export function sealContactLaneGrantWith(
 ): ContactLaneGrant {
   if (ephemeral.length !== 32 || nonce.length !== 12) throw new Error("bad-key");
   const sender = requirePrincipal(senderPrincipal);
-  const epub = requirePrincipal(senderEpub);
+  const epub = requireEncryptionKey(senderEpub);
   keyring.confirm(recipientRotations, recipientContext);
   const laneId = resolveContactLane(keyring, sender, keyring.rotationSeq);
   const message = contactLaneGrantSignatureMessage(laneId, keyring.principal, sender, epub, keyring.rotationSeq);
@@ -222,8 +223,8 @@ export function sealContactLaneGrantWith(
   let signing: Uint8Array | undefined;
   let plain: Uint8Array | undefined;
   try {
-    signing = unb64(keyring.currentPriv());
-    const signature = bytesToHex(p256.sign(message, signing, { lowS: true, prehash: true }));
+    signing = unb64(keyring.currentPriv(), 64);
+    const signature = bytesToHex(p384.sign(message, signing, { lowS: true, prehash: true }));
     plain = contactLaneGrantPlaintext(laneId, keyring.principal, keyring.rotationSeq, signature);
     const peer = uncompressedFromSea(epub);
     p256.Point.fromBytes(peer);
@@ -361,7 +362,7 @@ function openContactLaneGrantInner(
     const signature = fields[4];
     if (laneId === undefined || signature === undefined) throw new Error("lane-grant-rejected");
     const message = contactLaneGrantSignatureMessage(laneId, expected, sender, senderEpub, seq);
-    const ok = p256.verify(hexToBytes(signature), message, uncompressedFromSea(resolved.value.currentKey), {
+    const ok = p384.verify(hexToBytes(signature), message, decodeSigningPublicKey(resolved.value.currentKey), {
       lowS: true,
       prehash: true,
     });
@@ -389,6 +390,12 @@ function contactLaneCollides(laneId: string, keyring: AccountKeyring): boolean {
     laneId === keyring.contactLaneSecret() ||
     keyring.priorContactSecrets().includes(laneId)
   );
+}
+
+function requireEncryptionKey(value: string) {
+  const key = parseEncryptionPublicKey(value);
+  if (!key.ok) throw Error(key.reason);
+  return key.value;
 }
 
 function requirePrincipal(value: string): PrincipalId {

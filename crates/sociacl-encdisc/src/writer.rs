@@ -49,7 +49,7 @@ impl AuthenticatedWriterChannel {
         if writer.is_empty() || crate::see::hop_forbidden(writer) {
             return Err(EncDiscError::ChannelRejected);
         }
-        sea::parse_sea_point(writer_pub)?;
+        sociacl_ids::parse_principal_id(writer_pub).map_err(|_| EncDiscError::BadKey)?;
         let message = writer_channel_bytes(writer)?;
         sea::verify_sea(writer_pub, &message, signature)?;
         Ok(Self {

@@ -24,7 +24,7 @@ try{
   const freshPass=new TextEncoder().encode('Otters juggle violet satellites beyond Jupiter 739!');
   const sealed=await m.sealRecoveryKeyring(handle,freshPass,state);const reopened=await m.openRecoveryKeyring(freshPass,sealed,expected,state);m.closeKeyring(reopened);freshPass.fill(0);
   const put=m.signRecoveryCurrentPut(handle,sealed,{generation:0,head:{sequence:0,currentKey:g.signingPub,currentEpub:g.epub},row:null},state);
-  const signed=put.action==='put'&&/^[0-9a-f]{128}$/.test(put.signature)&&put.row.bytesHex.length===sealed.bytes.length*2;
+  const signed=put.action==='put'&&/^[0-9a-f]{192}$/.test(put.signature)&&put.row.bytesHex.length===sealed.bytes.length*2;
   m.closeKeyring(handle);
   let closed=false,tampered=false;try{m.exportKeyring(handle,state);}catch{closed=true;}
   bytes[bytes.length-1]^=1;try{await m.openRecoveryKeyring(pass,e,expected,state);}catch{tampered=true;}pass.fill(0);

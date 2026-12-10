@@ -1,13 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { p256 } from '@noble/curves/nist.js';
+import { p256, p384 } from '@noble/curves/nist.js';
 import * as ids from '../src/index.js';
 
-const secret = n => Uint8Array.from([...Array(31).fill(0), n]);
-const principal = n => ids.principalFromSec1(p256.getPublicKey(secret(n), false)).value;
+const secret = n => Uint8Array.from([...Array(47).fill(0), n]);
+const principal = n => ids.principalFromSec1(p384.getPublicKey(secret(n), false)).value;
 const b64 = b => Buffer.from(b).toString('base64url');
-const signScalar = (msg, n, lowS = true) => b64(p256.sign(msg, secret(n), { prehash: true, lowS, format: 'compact' }));
+const signScalar = (msg, n, lowS = true) => b64(p384.sign(msg, secret(n), { prehash: true, lowS, format: 'compact' }));
 const utf8 = s => new TextEncoder().encode(s);
 
 const k1 = principal(1), k2 = principal(2), k3 = principal(4), kAlice = principal(7), kOther = principal(9);
@@ -48,16 +48,10 @@ function signOff(owner, purpose, payload, scalar, rotations) {
   return ids.verifyOwnerSignOff(owner, rotations, ctx, purpose, payload, sig);
 }
 
-const P256_N = 0xFFFFFFFF00000000FFFFFFFFFFFFFFFFBCE6FAADA7179E84F3B9CAC2FC632551n;
 function highS(sig) {
-  const u = Buffer.from(sig, 'base64url');
-  let s = BigInt(`0x${u.subarray(32).toString('hex')}`);
-  const half = P256_N / 2n;
-  if (s <= half) s = P256_N - s;
-  const out = Buffer.alloc(64);
-  u.copy(out, 0, 0, 32);
-  out.write(s.toString(16).padStart(64, '0'), 32, 'hex');
-  return out.toString('base64url');
+  const value = p384.Signature.fromBytes(Buffer.from(sig, 'base64url'), 'compact');
+  const high = value.hasHighS() ? value : new p384.Signature(value.r, p384.Point.Fn.ORDER - value.s);
+  return b64(high.toBytes('compact'));
 }
 
 const chain = chainBody();
@@ -442,14 +436,19 @@ test('owner-chain see/post/object verifiers use signoff-v1', () => {
   assert.equal(objRow.value.mode, 'owner-chain');
 });
 test('owner history returns a durable head and a key timeline without deployment JWKS', () => {
-  const binding = { v: 1, kind: 'genesis-epub', principal: k1, epub: kOther, issuedAt: at };
+  const wrappingKey = n => {
+    const point = p256.getPublicKey(secret(n).subarray(16), false);
+    return b64(point.subarray(1, 33)) + '.' + b64(point.subarray(33));
+  };
+  const epub = wrappingKey(9);
+  const binding = { v: 1, kind: 'genesis-epub', principal: k1, epub, issuedAt: at };
   binding.keySig = signScalar(ids.signingBytes(binding).value, 1);
   const genesisEpubBindings = [binding, { ...binding, attest: 'untrusted witness' }];
   const initial = ids.resolveOwnerHistory(k1, [], { now: ctx.now, genesisEpubBindings });
   assert.equal(initial.ok, true);
-  assert.equal(initial.value.bindingEpub, kOther);
+  assert.equal(initial.value.bindingEpub, epub);
   const forged = ids.resolveOwnerHistory(k1, [], {
-    now: ctx.now, genesisEpubBindings: [{ ...binding, epub: kAlice }],
+    now: ctx.now, genesisEpubBindings: [{ ...binding, epub: wrappingKey(7) }],
   });
   assert.equal(forged.value.bindingEpub, null);
 

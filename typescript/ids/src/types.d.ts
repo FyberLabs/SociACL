@@ -56,14 +56,14 @@ export type WalletLink = Readonly<{ v: 1; kind: 'wallet'; principal: PrincipalId
 export type OidcLink = Readonly<{ v: 1; kind: 'oidc'; principal: PrincipalId; cred: OidcCredential;
   issuedAt: number; nonce: string; keySig: string; attest: string }>;
 export type Rotate = Readonly<{ v: 1; kind: 'rotate'; principal: PrincipalId; seq: number;
-  prevKey: PrincipalId; nextKey: PrincipalId; nextEpub?: PrincipalId; retainedLinks: readonly string[]; issuedAt: number; nextSig: string;
+  prevKey: PrincipalId; nextKey: PrincipalId; nextEpub?: EncryptionPublicKey; retainedLinks: readonly string[]; issuedAt: number; nextSig: string;
   authorizer: { kind: 'wallet'; link: string; siwe: Siwe } | { kind: 'oidc-fresh-login'; link: string }; attest: string }>;
 export type OwnerRotate = Readonly<{ v: 1; kind: 'owner-rotate'; principal: PrincipalId; seq: number;
   prevKey: PrincipalId; nextKey: PrincipalId; prevId: string; issuedAt: number; prevSig: string; nextSig: string }>;
 export type Revoke = Readonly<{ v: 1; kind: 'revoke'; principal: PrincipalId; linkId: string;
   issuedAt: number; keySig: string; attest?: string }>;
 /** Genesis key signs the account's first epub. Panopticon attests it at signup. No wallet. */
-export type GenesisEpub = Readonly<{ v: 1; kind: 'genesis-epub'; principal: PrincipalId; epub: PrincipalId;
+export type GenesisEpub = Readonly<{ v: 1; kind: 'genesis-epub'; principal: PrincipalId; epub: EncryptionPublicKey;
   issuedAt: number; keySig: string; attest: string }>;
 export type IdentityRecord = WalletLink | OidcLink | Rotate | Revoke | GenesisEpub;
 export type UnsignedRecord = Omit<WalletLink, 'keySig' | 'siwe' | 'attest'> | Omit<OidcLink, 'keySig' | 'attest'>
@@ -80,9 +80,9 @@ export type KeyState = Readonly<{ key: PrincipalId; currentKey: PrincipalId; ret
 export type HistoryResolver = (principal: PrincipalId, at: number, until: number) => Result<KeyState>;
 export type Diagnostic = Readonly<{ source: 'rotation' | 'link' | 'revoke' | 'genesis-epub'; index: number; reason: Reason }>;
 export type Resolution<T> = Result<T> & { diagnostics: readonly Diagnostic[] };
-export type ResolvedAccount = Readonly<{ currentKey: PrincipalId; currentEpub: PrincipalId | null;
+export type ResolvedAccount = Readonly<{ currentKey: PrincipalId; currentEpub: EncryptionPublicKey | null;
   /** In-force witnessed genesis epub. Null when none was attested, or the only one was issued too late. */
-  bindingEpub: PrincipalId | null; rotations: readonly Rotate[] }>;
+  bindingEpub: EncryptionPublicKey | null; rotations: readonly Rotate[] }>;
 export type ResolvedOwnerAccount = Readonly<{ currentKey: PrincipalId; rotations: readonly OwnerRotate[] }>;
 export type OwnerChainFloor = Readonly<{
   /** Minimum number of verified owner-rotate steps the chain must contain. */
@@ -111,7 +111,7 @@ export type OwnerHistoryContext = Readonly<{
 export type ResolvedOwnerHistory = ResolvedOwnerAccount & Readonly<{
   head: OwnerChainFloor;
   /** Unique genesis-signed EPUB while the genesis signing key is current. */
-  bindingEpub: PrincipalId | null;
+  bindingEpub: EncryptionPublicKey | null;
 }>;
 export type OwnerAgentDelegationContext = OwnerHistoryContext & Readonly<{ mode: 'owner-chain' }>;
 export type OwnerSignOffEvidence = Readonly<{
@@ -155,7 +155,7 @@ export type WitnessCheckpoint = Readonly<{
  * See docs/recovery-store-operations.md for freshness and restoration rules. */
 export type StoreWriteAccount = {
   readonly currentKey: PrincipalId;
-  readonly currentEpub: PrincipalId | null;
+  readonly currentEpub: EncryptionPublicKey | null;
   readonly rotations: readonly { readonly seq: number }[];
 };
 

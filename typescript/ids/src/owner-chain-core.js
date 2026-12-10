@@ -1,4 +1,4 @@
-import { p256 } from '@noble/curves/nist.js';
+import { p384 } from '@noble/curves/nist.js';
 import { sha256 } from '@noble/hashes/sha2.js';
 import { parsePrincipalId } from './ids.js';
 import { b64, data, fail, hex, integer, lp, ok, text, unb64, unhex } from './util.js';
@@ -37,22 +37,22 @@ function boundedOwnerContext(ctx) {
   return ok(true);
 }
 
-const P256_ORDER = 0xFFFFFFFF00000000FFFFFFFFFFFFFFFFBCE6FAADA7179E84F3B9CAC2FC632551n;
+const P384_ORDER = p384.Point.Fn.ORDER;
 
-/** Normalize a compact P-256 signature to low-S base64url (WebCrypto callers).
+/** Normalize a compact P-384 signature to low-S base64url (WebCrypto callers).
  * @param {string} sig @returns {Result<string>} */
 export function normalizeLowS(sig) {
   const s = text(sig, 128); if (!s.ok) return s;
   try {
     const compact = unb64(s.value);
-    if (compact.length !== 64) return fail('bad-signature');
-    let sPart = BigInt(`0x${hex(compact.subarray(32))}`);
-    const half = P256_ORDER / 2n;
-    if (sPart > half) sPart = P256_ORDER - sPart;
+    if (compact.length !== 96) return fail('bad-signature');
+    let sPart = BigInt(`0x${hex(compact.subarray(48))}`);
+    const half = P384_ORDER / 2n;
+    if (sPart > half) sPart = P384_ORDER - sPart;
     if (sPart === 0n) return fail('bad-signature');
-    const out = new Uint8Array(64);
-    out.set(compact.subarray(0, 32), 0);
-    out.set(unhex(sPart.toString(16).padStart(64, '0')), 32);
+    const out = new Uint8Array(96);
+    out.set(compact.subarray(0, 48), 0);
+    out.set(unhex(sPart.toString(16).padStart(96, '0')), 48);
     return ok(b64(out));
   } catch { return fail('bad-signature'); }
 }
@@ -67,8 +67,8 @@ export function ownerKeyVerify(p, sig, message) {
   const s = text(sig, 128); if (!s.ok) return false;
   try {
     const compact = unb64(s.value);
-    const key = new Uint8Array([4, ...unb64(p.slice(0, 43)), ...unb64(p.slice(44))]);
-    return p256.verify(compact, message, key, { prehash: true, lowS: true, format: 'compact' });
+    const key = new Uint8Array([4, ...unb64(p.slice(0, 64)), ...unb64(p.slice(65))]);
+    return p384.verify(compact, message, key, { prehash: true, lowS: true, format: 'compact' });
   } catch { return false; }
 }
 

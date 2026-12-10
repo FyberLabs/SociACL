@@ -9,7 +9,9 @@ const PASSWORD: &str = "violet radar platypus 47 granite orchestra";
 
 #[test]
 fn native_custody_binds_owner_namespace_domain_and_ciphertext() {
-    let h = head();
+    let mut h = head();
+    // Opening local custody checks envelope integrity. The consumer verifies this signature.
+    h.sig = "A".repeat(128);
     let sealed = seal_native_vault_head(&h, PASSWORD).unwrap();
     assert_eq!(open_native_vault_head(&sealed, &h.owner, &h.vault_id, PASSWORD).unwrap(), h);
     assert!(open_native_vault_head(&sealed, &h.owner, &"56".repeat(32), PASSWORD).is_err());
@@ -20,9 +22,6 @@ fn native_custody_binds_owner_namespace_domain_and_ciphertext() {
     let owner = parse_principal_id(&h.owner).unwrap();
     let wrong_domain = seal_local_vault_item(&owner, None, b"some other private data", b"{}", PASSWORD).unwrap();
     assert!(open_native_vault_head(&wrong_domain, &h.owner, &h.vault_id, PASSWORD).is_err());
-    // A custody opener is deliberately not a signature verifier; the durable
-    // consumer must authenticate even a successfully decrypted envelope.
-    assert_eq!(h.sig, "A".repeat(86));
     let resealed = seal_native_vault_head(&h, PASSWORD).unwrap();
     assert_ne!(sealed.item_id(), resealed.item_id());
     assert_ne!(sealed.bytes(), resealed.bytes());

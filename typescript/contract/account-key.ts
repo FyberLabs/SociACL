@@ -1,3 +1,5 @@
+import { b64 } from '../ids/src/util.js';
+import { parseEncryptionPublicKey, decodeSigningPublicKey } from '../ids/src/index.js';
 /**
  * Genesis account key. The account is its sociacl-ids PrincipalId.
  * Devices inherit that one SEA keypair. priv and epriv stay off Gun.
@@ -13,7 +15,7 @@
  * does not supply that checkpoint.
  */
 import { randomBytes } from "node:crypto";
-import { p256 } from "@noble/curves/nist.js";
+import { p384 } from "@noble/curves/nist.js";
 import {
   formatPrincipalKey,
   parseEip55,
@@ -57,7 +59,6 @@ import {
   seaPoint,
   sharedX,
   unb64,
-  uncompressedFromSea,
   wrapContent,
 } from "./account-key-seal.ts";
 
@@ -145,7 +146,7 @@ export class MemoryKeyWrapStore implements KeyWrapStore {
   put(index: WrapIndex, wrap: EncryptedAccountWrap, storeSignature: string): void {
     // Genesis seal and open stay at MAX_BACKUP_HEX. A delivered keyring may
     // use the full DELIVERY_BLOB_MAX, so the adapter accepts that.
-    if (wrap.ciphertextHex.length > DELIVERY_BLOB_MAX * 2 || wrap.signature.length !== 128) {
+    if (wrap.ciphertextHex.length > DELIVERY_BLOB_MAX * 2 || wrap.signature.length !== 192) {
       throw new Error("store-rejected");
     }
     if (
@@ -155,7 +156,7 @@ export class MemoryKeyWrapStore implements KeyWrapStore {
       index.epub.length === 0 ||
       !/^[0-9a-f]+$/u.test(wrap.ciphertextHex) ||
       wrap.ciphertextHex.length % 2 !== 0 ||
-      !/^[0-9a-f]{128}$/u.test(wrap.signature)
+      !/^[0-9a-f]{192}$/u.test(wrap.signature)
     ) {
       throw new Error("store-rejected");
     }
@@ -307,6 +308,14 @@ export class LinkedCredential {
 Object.freeze(LinkedCredential.prototype);
 Object.freeze(LinkedCredential);
 
+function signingSeaPoint(secret: string): string {
+  const raw = unb64(secret, 64);
+  try {
+    const point = p384.getPublicKey(raw, false);
+    return b64(point.subarray(1, 49)) + '.' + b64(point.subarray(49));
+  } finally { raw.fill(0); }
+}
+
 export function importGenesis(
   laneId: string,
   seaPub: string,
@@ -315,13 +324,13 @@ export function importGenesis(
   epriv: string,
 ): GenesisAccount {
   if (!/^[0-9a-f]{64}$/u.test(laneId)) throw new Error("bad-lane");
-  const principal = principalFromSec1(uncompressedFromSea(seaPub));
-  if (!principal.ok || principal.value !== seaPub || seaPoint(unb64(seaPriv)) !== seaPub) {
+  const principal = principalFromSec1(decodeSigningPublicKey(seaPub));
+  if (!principal.ok || principal.value !== seaPub || signingSeaPoint(seaPriv) !== seaPub) {
     throw new Error("pub-mismatch");
   }
   const parsed = parsePrincipalId(seaPub);
   if (!parsed.ok || parsed.value !== principal.value) throw new Error("pub-mismatch");
-  const encryption = principalFromSec1(uncompressedFromSea(epub));
+  const encryption = parseEncryptionPublicKey(epub);
   if (!encryption.ok || encryption.value !== epub || seaPoint(unb64(epriv)) !== epub || epub === seaPub) {
     throw new Error("epub-mismatch");
   }
@@ -417,7 +426,7 @@ export function openAccountBackup(
   context: ResolutionContext,
 ): GenesisAccount {
   const wrapId = parseWrapObject(wrap.wrapId);
-  if (wrap.signature.length !== 128 || !/^[0-9a-f]{128}$/u.test(wrap.signature)) throw new Error("wrap-rejected");
+  if (wrap.signature.length !== 192 || !/^[0-9a-f]{192}$/u.test(wrap.signature)) throw new Error("wrap-rejected");
   if (wrap.ciphertextHex.length > MAX_BACKUP_HEX) throw new Error("wrap-rejected");
   if (transportScalarHex.length !== 64) throw new Error("bad-key");
   const transport = hexToBytes(transportScalarHex);
@@ -429,7 +438,7 @@ export function openAccountBackup(
   const message = backupSignatureMessage(blob, transportPub, wrapId);
   let signatureOk = false;
   try {
-    signatureOk = p256.verify(hexToBytes(wrap.signature), message, uncompressedFromSea(current), { lowS: true, prehash: true });
+    signatureOk = p384.verify(hexToBytes(wrap.signature), message, decodeSigningPublicKey(current), { lowS: true, prehash: true });
   } catch {
     signatureOk = false;
   }

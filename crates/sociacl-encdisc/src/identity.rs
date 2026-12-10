@@ -225,7 +225,7 @@ enum CredentialKind {
 impl GenesisAccount {
     /// Mint one keypair. The account id is the genesis signing pub.
     pub fn generate() -> Result<Self, EncDiscError> {
-        let signing = p256::ecdsa::SigningKey::generate();
+        let signing = p384::ecdsa::SigningKey::generate();
         let encryption = p256::SecretKey::generate();
         let mut lane = [0u8; 32];
         crate::fill_random(&mut lane);
@@ -252,13 +252,8 @@ impl GenesisAccount {
         if derived_pub != sea_pub {
             return Err(EncDiscError::PubMismatch);
         }
-        let point = uncompressed_point(
-            &p256::PublicKey::from_sec1_bytes(
-                signing.verifying_key().to_sec1_point(false).as_bytes(),
-            )
-            .map_err(|_| EncDiscError::BadKey)?,
-        )?;
-        let principal = principal_from_sec1(&point).map_err(reject)?;
+        let point = signing.verifying_key().to_sec1_point(false);
+        let principal = principal_from_sec1(point.as_bytes()).map_err(reject)?;
         if principal.as_ref() != sea_pub {
             return Err(EncDiscError::PubMismatch);
         }
@@ -519,7 +514,7 @@ impl<C: crate::store_write::PublishedChain> KeyWrapStore for MemoryKeyWrapStore<
             || index.wrap_id != wrap.wrap_id
             || index.epub != wrap.epub
             || wrap.epub.is_empty()
-            || wrap.signature.len() != 128
+            || wrap.signature.len() != 192
             || wrap.ciphertext_hex.len() > crate::limits::DELIVERY_BLOB_MAX * 2
             || wrap.ciphertext_hex.is_empty()
             || hexutil::decode_hex(&wrap.signature).is_err()
@@ -1042,7 +1037,7 @@ pub(crate) fn signature_message(
 fn backup_hides_scalars(blob: &[u8], account: &GenesisAccount) -> Result<(), EncDiscError> {
     let signing = sea::signing_key(account.local_priv())?;
     let encryption = sea::ecdh_secret(account.local_epriv())?;
-    let mut sign_bytes = Zeroizing::new([0u8; 32]);
+    let mut sign_bytes = Zeroizing::new([0u8; 48]);
     let mut enc_bytes = Zeroizing::new([0u8; 32]);
     sign_bytes.copy_from_slice(signing.to_bytes().as_slice());
     enc_bytes.copy_from_slice(encryption.to_bytes().as_slice());
@@ -1433,7 +1428,7 @@ mod tests {
             epub: account.epub().to_string(),
             class: WrapClass::Delivery,
             ciphertext_hex: "aa".to_string(),
-            signature: "ab".repeat(64),
+            signature: "ab".repeat(96),
         };
         let index = WrapIndex {
             principal: principal.clone(),
@@ -1783,7 +1778,7 @@ mod tests {
         let second = seal_account_backup(
             &account,
             transport.sea_pub(),
-            &parse_wrap_object("wrap_p_60fed4ba255a9d31c961eb74c6356d68c049b8923b61fa6ce669622e60f29fb67903fe1008b8bc99a41ae9e95628bc64f2f1b20c2d7e9f5177a3c294d4462299_ffeeddccbbaa99887766554433221100").unwrap(),
+            &parse_wrap_object("wrap_p_07c230d20b5acb84e2751245cfea6c662892bcf8486a018127aa5e16049a6fdd8ab5326d0f69b5b708eb595ab4ed6ef65577b0db3bcbd4a0a84306e0336ef65c3b79949f873b5b34d1b668feeb44143a25bfe079dc4bec36e82e87ae642419e9_ffeeddccbbaa99887766554433221100").unwrap(),
             &[],
             &context,
             &mut other,

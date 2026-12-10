@@ -1,12 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync } from 'node:fs';
-import { parsePrincipalId,signWithKeyring,historyState,type PrincipalId,type ResolutionContext } from '../ids/src/index.js';
-import { seaPoint } from '../contract/account-key-seal.ts';
+import { principalFromSec1,signWithKeyring,historyState,type PrincipalId,type ResolutionContext } from '../ids/src/index.js';
+import { p384 } from "@noble/curves/nist.js";
 import { verifyIndependentWitnesses,witnessRequestBytes,witnessReceiptBytes,
   type IndependentWitnessPolicy,type WitnessRequest,type WitnessReceipt } from '../contract/independent-witness.ts';
-const scalar=(n:number)=>{const b=new Uint8Array(32);b[31]=n;return b;};
-const pub=(n:number)=>{const p=parsePrincipalId(seaPoint(scalar(n)));if(!p.ok)throw Error(p.reason);return p.value;};
+const scalar=(n:number)=>{const b=new Uint8Array(48);b[47]=n;return b;};
+const pub=(n:number)=>{const p=principalFromSec1(p384.getPublicKey(scalar(n),false));if(!p.ok)throw Error(p.reason);return p.value;};
 const records=JSON.parse(readFileSync(new URL('../../vectors/ids/records.json',import.meta.url),'utf8'));
 const context:ResolutionContext={...records.context,now:1700000020,links:new Map(),pinnedIss:new Set(),
   history:(p:PrincipalId,at:number,until:number)=>({ok:true,value:historyState(p,[],at,until)})};

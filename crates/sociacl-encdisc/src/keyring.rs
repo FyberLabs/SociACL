@@ -12,25 +12,25 @@
 use std::collections::BTreeSet;
 
 use sociacl_ids::{
-    parse_eip55, parse_principal_id, principal_from_sec1, user_soul, PrincipalId, Reason,
+    parse_eip55, parse_encryption_public_key, parse_principal_id, principal_from_sec1, user_soul, EncryptionPublicKey, PrincipalId, Reason,
 };
 use zeroize::{Zeroize, Zeroizing};
 
 use crate::account::{self, require_lane, EnrolledSeaPub};
 use crate::limits::KEYRING_HISTORY_MAX;
 use crate::error::EncDiscError;
-use crate::sea::{self, uncompressed_point};
+use crate::sea;
 use crate::wrap::{self, ItemDek, NamedSet, OpenedWrap, WrappedKey};
 
 /// An encryption scalar kept so ciphertext wrapped to a retired epub still opens.
 #[derive(Clone)]
 pub struct RetiredEpriv {
-    epub: PrincipalId,
+    epub: EncryptionPublicKey,
     epriv: Zeroizing<String>,
 }
 
 impl RetiredEpriv {
-    pub fn epub(&self) -> &PrincipalId {
+    pub fn epub(&self) -> &EncryptionPublicKey {
         &self.epub
     }
 
@@ -54,10 +54,10 @@ impl std::fmt::Debug for RetiredEpriv {
 #[derive(Clone)]
 pub struct AccountKeyring {
     principal: PrincipalId,
-    genesis_epub: PrincipalId,
+    genesis_epub: EncryptionPublicKey,
     current_pub: PrincipalId,
     current_priv: Zeroizing<String>,
-    current_epub: PrincipalId,
+    current_epub: EncryptionPublicKey,
     current_epriv: Zeroizing<String>,
     retired: Vec<RetiredEpriv>,
     lane_id: String,
@@ -85,7 +85,7 @@ pub struct RotationDraft {
     pub seq: u64,
     pub prev_key: PrincipalId,
     pub next_key: PrincipalId,
-    pub next_epub: PrincipalId,
+    pub next_epub: EncryptionPublicKey,
 }
 
 impl RotationDraft {
@@ -324,7 +324,7 @@ impl AccountKeyring {
         &self.principal
     }
 
-    pub fn genesis_epub(&self) -> &PrincipalId {
+    pub fn genesis_epub(&self) -> &EncryptionPublicKey {
         &self.genesis_epub
     }
 
@@ -337,7 +337,7 @@ impl AccountKeyring {
         self.current_priv.as_str()
     }
 
-    pub fn current_epub(&self) -> &PrincipalId {
+    pub fn current_epub(&self) -> &EncryptionPublicKey {
         &self.current_epub
     }
 
@@ -535,7 +535,7 @@ impl AccountKeyring {
             return Err(EncDiscError::EpochRejected);
         }
         let genesis_epub = encryption_point(genesis_epub, None)?.0;
-        if genesis_epub == principal {
+        if genesis_epub.as_ref() == principal.as_ref() {
             return Err(EncDiscError::EpubMismatch);
         }
         let (current_pub, current_priv) = signing_point(current_pub, current_priv)?;
@@ -543,7 +543,7 @@ impl AccountKeyring {
             let (point, secret) = encryption_point(current_epub, Some(current_epriv))?;
             (point, secret.ok_or(EncDiscError::EpubMismatch)?)
         };
-        if current_epub == current_pub || current_epub == principal {
+        if current_epub.as_ref() == current_pub.as_ref() || current_epub.as_ref() == principal.as_ref() {
             return Err(EncDiscError::EpubMismatch);
         }
         // The genesis epub is the current epub only while the signing key is still genesis.
@@ -557,7 +557,7 @@ impl AccountKeyring {
             let secret = secret.ok_or(EncDiscError::EpubMismatch)?;
             // The genesis epub is retired once the signing key moves. It is
             // not a second current epub, and it is not repeated.
-            if seen.iter().any(|held| held == &point) || point == current_pub || point == principal
+            if seen.iter().any(|held| held == &point)
             {
                 return Err(EncDiscError::EpubReuse);
             }
@@ -614,9 +614,9 @@ impl std::fmt::Debug for AccountKeyring {
 
 /// The witnessed epub, or an error. `gun_user_epub` is never the result.
 pub fn epub_for_new_seal(
-    current_epub: Option<&PrincipalId>,
+    current_epub: Option<&EncryptionPublicKey>,
     gun_user_epub: Option<&str>,
-) -> Result<PrincipalId, EncDiscError> {
+) -> Result<EncryptionPublicKey, EncDiscError> {
     match current_epub {
         Some(epub) => {
             let _ = gun_user_epub;
@@ -631,7 +631,7 @@ pub fn mint_rotation() -> Result<RotationMint, EncDiscError> {
     use p256::elliptic_curve::Generate;
 
 
-    let signing = p256::ecdsa::SigningKey::generate();
+    let signing = p384::ecdsa::SigningKey::generate();
     let encryption = p256::SecretKey::generate();
     let mut lane = [0u8; 32];
     crate::fill_random(&mut lane);
@@ -693,7 +693,7 @@ where
         (point, secret.ok_or(EncDiscError::EpubMismatch)?)
     };
     require_lane(&minted.lane_id)?;
-    if next_epub == next_key || holds_point(keyring, &next_epub) || holds_point(keyring, &next_key)
+    if next_epub.as_ref() == next_key.as_ref() || holds_point(keyring, next_epub.as_ref()) || holds_point(keyring, next_key.as_ref())
     {
         return Err(EncDiscError::EpubReuse);
     }
@@ -709,7 +709,7 @@ where
         .rotations
         .iter()
         .any(|row| row.prev_key == next_key || row.next_key == next_key)
-        || account.binding_epub.as_ref() == Some(&next_key)
+        || account.binding_epub.as_ref().is_some_and(|epub| epub.as_ref() == next_key.as_ref())
         || account.binding_epub.as_ref() == Some(&next_epub)
     {
         return Err(EncDiscError::EpubReuse);
@@ -889,12 +889,12 @@ fn random_disjoint(banned: &[&str]) -> Result<String, EncDiscError> {
     Err(EncDiscError::BadLane)
 }
 
-fn holds_point(keyring: &AccountKeyring, point: &PrincipalId) -> bool {
-    point == &keyring.principal
-        || point == &keyring.genesis_epub
-        || point == &keyring.current_pub
-        || point == &keyring.current_epub
-        || keyring.retired.iter().any(|row| &row.epub == point)
+fn holds_point(keyring: &AccountKeyring, point: &str) -> bool {
+    point == keyring.principal.as_ref()
+        || point == keyring.genesis_epub.as_ref()
+        || point == keyring.current_pub.as_ref()
+        || point == keyring.current_epub.as_ref()
+        || keyring.retired.iter().any(|row| row.epub.as_ref() == point)
 }
 
 fn require_device(local_id: &str) -> Result<(), EncDiscError> {
@@ -916,12 +916,8 @@ fn signing_point(
     if derived != sea_pub {
         return Err(EncDiscError::PubMismatch);
     }
-    let public = p256::PublicKey::from_sec1_bytes(
-        signing.verifying_key().to_sec1_point(false).as_bytes(),
-    )
-    .map_err(|_| EncDiscError::BadKey)?;
-    let point = uncompressed_point(&public)?;
-    let principal = principal_from_sec1(&point).map_err(reject)?;
+    let point = signing.verifying_key().to_sec1_point(false);
+    let principal = principal_from_sec1(point.as_bytes()).map_err(reject)?;
     if principal.as_ref() != sea_pub {
         return Err(EncDiscError::PubMismatch);
     }
@@ -935,8 +931,8 @@ fn signing_point(
 fn encryption_point(
     epub: &str,
     epriv: Option<&str>,
-) -> Result<(PrincipalId, Option<Zeroizing<String>>), EncDiscError> {
-    let parsed = parse_principal_id(epub).map_err(reject)?;
+) -> Result<(EncryptionPublicKey, Option<Zeroizing<String>>), EncDiscError> {
+    let parsed = parse_encryption_public_key(epub).map_err(|_| EncDiscError::EpubMismatch)?;
     if parsed.as_ref() != epub {
         return Err(EncDiscError::EpubMismatch);
     }
@@ -957,6 +953,7 @@ fn reject(reason: Reason) -> EncDiscError {
 
 #[cfg(test)]
 mod tests {
+    use crate::sea::test_keys::{signing_pair as scalar_sea_n, wrapping_pair as wrapping_scalar};
     use super::*;
     use crate::account::EnrolledSeaPub;
     use crate::hexutil;
@@ -1011,18 +1008,6 @@ mod tests {
 
     fn scalar_sea(last: u8) -> (String, Zeroizing<String>) {
         scalar_sea_n(u16::from(last))
-    }
-
-    fn scalar_sea_n(n: u16) -> (String, Zeroizing<String>) {
-        let mut bytes = [0u8; 32];
-        bytes[30] = (n >> 8) as u8;
-        bytes[31] = n as u8;
-        let secret = p256::SecretKey::from_slice(&bytes).unwrap();
-        bytes.zeroize();
-        (
-            crate::sea::sea_pub_from_secret(&secret).unwrap(),
-            crate::sea::sea_priv_from_secret(&secret).unwrap(),
-        )
     }
 
     fn vector_mint(v: &Value) -> RotationMint {
@@ -1347,7 +1332,7 @@ mod tests {
         };
         expect_err(
             &v,
-            "epubReuse",
+            "epubMismatch",
             rotate_keyring(&keyring, &names, lost, &[], &ctx, || Ok(same_point)).unwrap_err(),
         );
         let held_signing = RotationMint {
@@ -1456,10 +1441,10 @@ mod tests {
         .unwrap();
         let count = fixture["count"].as_u64().unwrap() as usize;
         let (genesis, _) = scalar_sea_n(1);
-        let (genesis_epub, _) = scalar_sea_n(2);
+        let (genesis_epub, _) = wrapping_scalar(2);
         let (current, current_priv) = scalar_sea_n((count + 3) as u16);
-        let (epub, epriv) = scalar_sea_n((count + 4) as u16);
-        let retired: Vec<_> = (2..count + 2).map(|n| scalar_sea_n(n as u16)).collect();
+        let (epub, epriv) = wrapping_scalar((count + 4) as u16);
+        let retired: Vec<_> = (2..count + 2).map(|n| wrapping_scalar(n as u16)).collect();
         let retired_refs: Vec<_> = retired
             .iter()
             .map(|(p, s)| (p.as_str(), s.as_str()))
@@ -1727,12 +1712,12 @@ mod tests {
         let (genesis_pub, _genesis_priv) =
             scalar_sea(v["witnessed"]["genesisScalar"].as_u64().unwrap() as u8);
         let (genesis_epub, genesis_epriv) =
-            scalar_sea(v["witnessed"]["genesisEpubScalar"].as_u64().unwrap() as u8);
+            wrapping_scalar(v["witnessed"]["genesisEpubScalar"].as_u64().unwrap() as u16);
         let (current_pub, current_priv) =
             scalar_sea(v["witnessed"]["currentScalar"].as_u64().unwrap() as u8);
         let (current_epub, current_epriv) =
-            scalar_sea(v["witnessed"]["epubScalar"].as_u64().unwrap() as u8);
-        let (other_pub, other_priv) = scalar_sea(8);
+            wrapping_scalar(v["witnessed"]["epubScalar"].as_u64().unwrap() as u16);
+        let (other_pub, other_priv) = wrapping_scalar(8);
         assert_eq!(genesis_pub, records["context"]["genesis"].as_str().unwrap());
         assert_eq!(genesis_pub, rotation["principal"].as_str().unwrap());
         assert_eq!(current_pub, rotation["nextKey"].as_str().unwrap());
@@ -2031,7 +2016,7 @@ mod tests {
         )
         .unwrap();
         let (signing_pub, signing_priv) = scalar_sea(5);
-        let (epub, epriv) = scalar_sea(4);
+        let (epub, epriv) = wrapping_scalar(4);
         let names = trusted(&v);
         let hold = witness_hold(&v);
         let ctx = witness_context(&hold);
@@ -2075,7 +2060,7 @@ mod tests {
             .unwrap()
             .clone();
         let (signing_pub, signing_priv) = scalar_sea(1);
-        let (epub, epriv) = scalar_sea(9);
+        let (epub, epriv) = wrapping_scalar(9);
         let ctx = &records["context"];
         let jwks: Jwks = serde_json::from_value(ctx["jwks"].clone()).unwrap();
         let policy: SiwePolicy = serde_json::from_value(ctx["policy"].clone()).unwrap();
@@ -2135,7 +2120,7 @@ mod tests {
         )
         .unwrap();
         assert_eq!(imported.current_epub().as_ref(), epub);
-        let (other_pub, other_priv) = scalar_sea(8);
+        let (other_pub, other_priv) = wrapping_scalar(8);
         expect_err(
             &v,
             "epubMismatch",
@@ -2184,9 +2169,9 @@ mod tests {
             .unwrap_err(),
         );
         let (reader, reader_priv) =
-            scalar_sea(v["witnessed"]["epubScalar"].as_u64().unwrap() as u8);
+            wrapping_scalar(v["witnessed"]["epubScalar"].as_u64().unwrap() as u16);
         let (_ephemeral_pub, ephemeral_priv) =
-            scalar_sea(v["crossWrap"]["ephemeralScalar"].as_u64().unwrap() as u8);
+            wrapping_scalar(v["crossWrap"]["ephemeralScalar"].as_u64().unwrap() as u16);
         let dek_bytes =
             hexutil::decode_secret_array::<32>(v["witnessed"]["dekHex"].as_str().unwrap()).unwrap();
         let dek = ItemDek::from_bytes(*dek_bytes);
@@ -2231,8 +2216,8 @@ mod tests {
     fn builder_refuses_a_retired_set_that_is_already_full() {
         let v = ring();
         let (signing_pub, signing_priv) = scalar_sea(1);
-        let (epub, epriv) = scalar_sea(9);
-        let retired_owned: Vec<_> = (20u16..1044).map(scalar_sea_n).collect();
+        let (epub, epriv) = wrapping_scalar(9);
+        let retired_owned: Vec<_> = (20u16..1044).map(wrapping_scalar).collect();
         let retired: Vec<(&str, &str)> = retired_owned
             .iter()
             .map(|(point, secret)| (point.as_str(), secret.as_str()))
@@ -2270,7 +2255,7 @@ mod tests {
         .unwrap();
         assert_eq!(imported.retired().len(), 1024);
         let (next_pub, next_priv) = scalar_sea_n(2000);
-        let (next_epub, next_epriv) = scalar_sea_n(2001);
+        let (next_epub, next_epriv) = wrapping_scalar(2001);
         let names = trusted(&v);
         expect_err(
             &v,
@@ -2302,7 +2287,7 @@ mod tests {
     fn an_unsafe_content_epoch_is_refused() {
         let v = ring();
         let (signing_pub, signing_priv) = scalar_sea(1);
-        let (epub, epriv) = scalar_sea(9);
+        let (epub, epriv) = wrapping_scalar(9);
         let hold = witness_hold(&v);
         let ctx = witness_context(&hold);
         expect_err(
@@ -2334,7 +2319,7 @@ mod tests {
         let v = ring();
         let records = records();
         let (signing_pub, signing_priv) = scalar_sea(1);
-        let (epub, epriv) = scalar_sea(9);
+        let (epub, epriv) = wrapping_scalar(9);
         let mut hold = witness_hold(&v);
         hold.binding = records["accept"]
             .as_array()
@@ -2365,7 +2350,7 @@ mod tests {
         )
         .unwrap();
         let (next_pub, next_priv) = scalar_sea_n(20);
-        let (next_epub, next_epriv) = scalar_sea_n(21);
+        let (next_epub, next_epriv) = wrapping_scalar(21);
         let names = trusted(&v);
         expect_err(
             &v,
@@ -2399,14 +2384,9 @@ mod tests {
     }
 
     fn sign_scalar(message: &[u8], n: u16) -> String {
-        use p256::ecdsa::signature::Signer;
-        let mut raw = [0u8; 32];
-        raw[30] = (n >> 8) as u8;
-        raw[31] = n as u8;
-        let secret = p256::SecretKey::from_slice(&raw).unwrap();
-        raw.zeroize();
-        let key = p256::ecdsa::SigningKey::from(secret);
-        let sig: p256::ecdsa::Signature = key.sign(message);
+        use p384::ecdsa::signature::Signer;
+        let key = crate::sea::test_keys::signing_key_from_number(n);
+        let sig: p384::ecdsa::Signature = key.sign(message);
         b64url(&sig.to_bytes())
     }
 
@@ -2512,7 +2492,7 @@ mod tests {
             genesis_epub_bindings: &binding,
         };
         let (signing_pub, signing_priv) = scalar_sea(1);
-        let (epub, epriv) = scalar_sea(9);
+        let (epub, epriv) = wrapping_scalar(9);
         let lanes = [
             "11".repeat(32),
             "22".repeat(32),
@@ -2544,7 +2524,7 @@ mod tests {
             let sign_n = 20 + step as u16 * 2;
             let epub_n = 21 + step as u16 * 2;
             let (next_pub, next_priv) = scalar_sea_n(sign_n);
-            let (next_epub, next_epriv) = scalar_sea_n(epub_n);
+            let (next_epub, next_epriv) = wrapping_scalar(epub_n);
             let lane = lanes[step + 1].clone();
             let contact = format!("{:02x}", 0x91 + step).repeat(32);
             let outcome = rotate_keyring(
@@ -2599,7 +2579,7 @@ mod tests {
             current = outcome.keyring;
         }
         let (reuse_pub, reuse_priv) = scalar_sea_n(40);
-        let (reuse_epub, reuse_epriv) = scalar_sea_n(41);
+        let (reuse_epub, reuse_epriv) = wrapping_scalar(41);
         for lane in &lanes {
             expect_err(
                 &v,

@@ -14,7 +14,7 @@ function parse(input:unknown):VaultSyncHead {
   const owner=parsePrincipalId(r.owner);
   if(!owner.ok||r.v!==1||!digest(r.vaultId)||!digest(r.previousDigest)||!digest(r.keybagDigest)||!digest(r.indexDigest)||
     !integer(r.revision)||(r.revision as number)<1||!integer(r.issuedAt)||![1,2].includes(r.minimumProfile as number)||
-    typeof r.sig!=='string'||!/^[A-Za-z0-9_-]{86}$/.test(r.sig)||
+    typeof r.sig!=='string'||!/^[A-Za-z0-9_-]{128}$/.test(r.sig)||
     ((r.revision===1)!==(r.previousDigest==='00'.repeat(32))))throw Error('Invalid vault head');
   return Object.freeze({v:1,owner:owner.value,vaultId:r.vaultId,revision:r.revision as number,previousDigest:r.previousDigest,
     keybagDigest:r.keybagDigest,indexDigest:r.indexDigest,minimumProfile:r.minimumProfile as 1|2,issuedAt:r.issuedAt as number,sig:r.sig});

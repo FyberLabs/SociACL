@@ -600,7 +600,7 @@ fn check_readers(readers: &[EnrolledSeaPub], named: &NamedSet) -> Result<(), Enc
             return Err(EncDiscError::PubMismatch);
         }
         parse_sea_point(&reader.epub)?;
-        parse_sea_point(&reader.sea_pub)?;
+        sociacl_ids::parse_principal_id(&reader.sea_pub).map_err(|_| EncDiscError::BadKey)?;
     }
     Ok(())
 }
@@ -899,7 +899,7 @@ mod tests {
             &[EnrolledSeaPub::from_account(&alice)],
             &granted,
             &[DetachedEphemeral {
-                epriv: fixture["signing"]["priv"].as_str().unwrap().to_string(),
+                epriv: fixture["wrappingEphemeral"]["epriv"].as_str().unwrap().to_string(),
                 nonce: [0x22; 12],
             }],
         )

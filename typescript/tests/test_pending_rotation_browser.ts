@@ -12,8 +12,8 @@ import {signPendingWalletRotation} from '../contract/pending-rotation-browser.ts
 const records=JSON.parse(readFileSync(new URL('../../vectors/ids/records.json',import.meta.url),'utf8'));
 const vectors=JSON.parse(readFileSync(new URL('../../vectors/encrypted-discovery/browser-keyring.json',import.meta.url),'utf8'));
 function fixture(){
- const material=structuredClone(vectors.accept[1].fields),signing=new Uint8Array(32),encryption=new Uint8Array(32);signing[31]=1;encryption[31]=9;
- Object.assign(material,{pub:material.principal,priv:b64(signing),epub:material.genesisEpub,epriv:b64(encryption),
+ const material=structuredClone(vectors.accept[1].fields),signing=new Uint8Array(48),encryption=new Uint8Array(32);signing[47]=1;encryption[31]=9;
+ Object.assign(material,{principal:records.context.genesis,pub:records.context.genesis,priv:b64(signing),epub:material.genesisEpub,epriv:b64(encryption),
   rotationSeq:0,contentEpoch:0,retired:[],priorLanes:[],priorContactSecrets:[]});
  const context:ResolutionContext={...records.context,links:new Map(records.context.links),pinnedIss:new Set(records.context.pinnedIss),revocations:[],
   genesisEpubBindings:records.accept.find((row:any)=>row.name==='binding-valid-no-rotation').genesisEpubBindings,

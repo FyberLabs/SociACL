@@ -1,25 +1,29 @@
 // Author vectors/ids/signed-at.json. Public test scalars only. Not part of CI.
 import { witnessJwks as jwks, witnessJws as jws } from './witness-fixture.mjs';
 import { writeFileSync } from 'node:fs';
-import { p256 } from '@noble/curves/nist.js';
+import { p256, p384 } from '@noble/curves/nist.js';
 import { secp256k1 } from '@noble/curves/secp256k1.js';
 import { sha256 } from '@noble/hashes/sha2.js';
 import { keccak_256 } from '@noble/hashes/sha3.js';
 import * as ids from '../src/index.js';
 import { b64, hex, utf8 } from './vector-util.mjs';
 const val = r => { if (!r.ok) throw Error(r.reason + ' ' + JSON.stringify(r.diagnostics ?? [])); return r.value; };
-const secret = n => { const b = new Uint8Array(32); b[31] = n; return b; };
-const principal = n => { const b = p256.getPublicKey(secret(n), false); return val(ids.parsePrincipalId(b64(b.slice(1, 33)) + '.' + b64(b.slice(33)))); };
+const secret = n => { const b = new Uint8Array(48); b[47] = n; return b; };
+const encryptionPoint = n => {
+  const point = p256.getPublicKey(secret(n).subarray(16), false);
+  return b64(point.slice(1, 33)) + '.' + b64(point.slice(33));
+};
+const principal = n => { const b = p384.getPublicKey(secret(n), false); return val(ids.parsePrincipalId(b64(b.slice(1, 49)) + '.' + b64(b.slice(49)))); };
 const p = principal(1), p2 = principal(2), p3 = principal(3);
-const wallet = val(ids.parseWalletInput('0x' + hex(keccak_256(secp256k1.getPublicKey(secret(4), false).slice(1))).slice(-40)));
+const wallet = val(ids.parseWalletInput('0x' + hex(keccak_256(secp256k1.getPublicKey(secret(4).subarray(16), false).slice(1))).slice(-40)));
 const at = 1700000000, now = at + 60;
 const date = n => new Date(n * 1000).toISOString().replace('.000Z', 'Z');
 const bytesOf = r => val(ids.signingBytes(r));
-const keySig = (r, n = 1) => b64(p256.sign(bytesOf(r), secret(n), { lowS: false }));
+const keySig = (r, n = 1) => b64(p384.sign(bytesOf(r), secret(n), { lowS: false }));
 const signMessage = message => {
   const raw = utf8.encode(message);
   const digest = keccak_256(new Uint8Array([...utf8.encode('\x19Ethereum Signed Message:\n' + raw.length), ...raw]));
-  const sig = secp256k1.sign(digest, secret(4), { prehash: false, format: 'recovered' });
+  const sig = secp256k1.sign(digest, secret(4).subarray(16), { prehash: false, format: 'recovered' });
   return { message, signature: '0x' + hex(new Uint8Array([...sig.slice(1), sig[0] + 27])) };
 };
 const siwe = (r, options = '') => signMessage(`s3r.ch wants you to sign in with your Ethereum account:\n${wallet}\n\nSociACL link: ${hex(sha256(bytesOf(r)))}\n\nURI: https://s3r.ch/identity/link\nVersion: 1\nChain ID: 1\nNonce: ${r.nonce ?? 'rotation1234'}\nIssued At: ${date(r.issuedAt)}${options}`);
@@ -35,14 +39,14 @@ const rotation = (next = p2, n = 2, seq = 1, prev = p, issuedAt = at + 30) => {
 const rot = rotation(), fork = rotation(p3, 3);
 const policy = { allowedDomains: ['s3r.ch'], allowedUris: ['https://s3r.ch/identity/link'], allowedChainIds: ['1'] };
 const context = { jwks, pinnedIss: ['https://id.fyberlabs.com/realms/test'], now, genesis: p, links: [[wid, w]], policy, authenticatedAccounts: [p, p2, p3], genesisEpubBindings: [], rotations: [rot] };
-const pOrder = 0xffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551n;
+const pOrder = p384.Point.Fn.ORDER;
 const flipS = encoded => {
   const raw = Uint8Array.from(Buffer.from(encoded, 'base64url'));
-  const scalar = BigInt('0x' + hex(raw.slice(32)));
-  raw.set(Buffer.from((pOrder - scalar).toString(16).padStart(64, '0'), 'hex'), 32);
+  const scalar = BigInt('0x' + hex(raw.slice(48)));
+  raw.set(Buffer.from((pOrder - scalar).toString(16).padStart(96, '0'), 'hex'), 48);
   return b64(raw);
 };
-const sign = (message, n) => b64(p256.sign(utf8.encode(message), secret(n), { prehash: true, lowS: false, format: 'compact' }));
+const sign = (message, n) => b64(p384.sign(utf8.encode(message), secret(n), { prehash: true, lowS: false, format: 'compact' }));
 function row(issuedAt, signer, message) {
   const raw = utf8.encode(message);
   return { principal: p, sig: sign(message, signer), bytes: hex(raw), issuedAt, raw };
@@ -109,7 +113,7 @@ add('key-signature', 'verify-key-signature', { key: p, sig: present.sig, bytes: 
 const seaPriv = b64(secret(1));
 const signingScalar = secret(1);
 const signed = val(ids.signWithKeyring(signingScalar, present.raw, p));
-const nobleLowS = b64(p256.sign(present.raw, secret(1), { prehash: true, lowS: true, format: 'compact' }));
+const nobleLowS = b64(p384.sign(present.raw, secret(1), { prehash: true, lowS: true, format: 'compact' }));
 signingScalar.fill(0);
 if (signed !== nobleLowS) throw Error('signWithKeyring diverges from noble');
 add('sign-with-keyring', 'sign-with-keyring', { seaPriv, expectedKey: p, bytes: present.bytes, raw: present.raw }, { ok: true, value: signed });
@@ -145,7 +149,7 @@ add('acl-attest-recordId-upper', 'verify-acl-attest', claim({ typ: 'sociacl-acl-
 add('sign-with-keyring-bad', 'sign-with-keyring', { seaPriv: b64(new Uint8Array(32)), expectedKey: p, bytes: present.bytes, raw: present.raw }, { ok: false, reason: 'bad-key' });
 add('sign-with-keyring-wrong-key', 'sign-with-keyring', { seaPriv, expectedKey: p2, bytes: present.bytes, raw: present.raw }, { ok: false, reason: 'bad-key' });
 // A damaged v4 wallet proof must not make the retired signer current again.
-const r4 = {...rot, nextEpub:principal(6)};
+const r4 = {...rot, nextEpub:encryptionPoint(6)};
 const siwe4 = siwe(r4);
 const v4 = {...r4, nextSig:keySig(r4,2), authorizer:{...r4.authorizer,siwe:siwe4},
   attest:jws({typ:'sociacl-rotate-attest-v4',principal:p,nextKey:p2,nextEpub:r4.nextEpub,seq:r4.seq,iat:r4.issuedAt,exp:r4.issuedAt+600,auth:'wallet',linkId:wid,retainedLinks:[wid],

@@ -7,12 +7,12 @@ import { openFirstContactStore } from '../ids/src/first-contact-store.js';
 import { receiveFirstContact, acceptFirstContactRequest } from '../contract/first-contact-inbox.ts';
 import { sealFirstContactRequest } from '../contract/first-contact-seal.ts';
 import { firstContactRequestBytes } from '../contract/first-contact.ts';
-import { signWithKeyring, parsePrincipalId } from '../ids/src/index.js';
+import { signWithKeyring, parseEncryptionPublicKey, parsePrincipalId } from '../ids/src/index.js';
 import assert from "node:assert/strict";
 import { createHash, hkdfSync } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { p256 } from "@noble/curves/nist.js";
+import { p256, p384 } from "@noble/curves/nist.js";
 import { bytesToHex, decodeLengthPrefixed, hexToBytes, seaPoint } from "../contract/account-key-seal.ts";
 import { importGenesis } from "../contract/account-key.ts";
 import { AccountKeyring, rotateKeyring } from "../contract/account-keyring.ts";
@@ -125,11 +125,12 @@ function b64(bytes: Uint8Array): string {
   return Buffer.from(bytes).toString("base64url");
 }
 
-function scalarSea(n: number): { pub: string; priv: string } {
-  const bytes = new Uint8Array(32);
-  bytes[30] = (n >> 8) & 0xff;
-  bytes[31] = n & 0xff;
-  const pub = seaPoint(bytes);
+function scalarSea(n: number, wrapping = false): { pub: string; priv: string } {
+  const bytes = new Uint8Array(wrapping ? 32 : 48);
+  new DataView(bytes.buffer).setUint16(bytes.length - 2, n);
+  const point = (wrapping ? p256 : p384).getPublicKey(bytes, false);
+  const split = 1 + bytes.length;
+  const pub = b64(point.subarray(1, split)) + "." + b64(point.subarray(split));
   const priv = b64(bytes);
   bytes.fill(0);
   return { pub, priv };
@@ -188,9 +189,9 @@ function signGenesisEpub(principal: string, epub: string, issuedAt: number, sign
   const unsigned = { v: 1, kind: "genesis-epub", principal, epub, issuedAt, keySig: "", attest: "" };
   const messageBytes = signingBytes(unsigned);
   if (!messageBytes.ok) throw new Error(messageBytes.reason);
-  const scalar = new Uint8Array(32);
-  scalar[31] = signer;
-  const keySig = Buffer.from(p256.sign(messageBytes.value, scalar, { lowS: false })).toString("base64url");
+  const scalar = new Uint8Array(48);
+  scalar[47] = signer;
+  const keySig = Buffer.from(p384.sign(messageBytes.value, scalar, { lowS: false, prehash: true })).toString("base64url");
   scalar.fill(0);
   const claims = { typ: "sociacl-genesis-epub-attest-v1", principal, epub, iat: issuedAt, exp: issuedAt + 600 };
   const attest = witnessJws(claims);
@@ -222,9 +223,9 @@ function signOidcRotation(input: {
   };
   const messageBytes = signingBytes(unsigned);
   if (!messageBytes.ok) throw new Error(messageBytes.reason);
-  const scalar = new Uint8Array(32);
-  scalar[31] = input.nextScalar;
-  const nextSig = Buffer.from(p256.sign(messageBytes.value, scalar, { lowS: false })).toString("base64url");
+  const scalar = new Uint8Array(48);
+  scalar[47] = input.nextScalar;
+  const nextSig = Buffer.from(p384.sign(messageBytes.value, scalar, { lowS: false, prehash: true })).toString("base64url");
   scalar.fill(0);
   const claims = {
     typ: "sociacl-rotate-attest-v3",
@@ -359,7 +360,7 @@ test("resolving a prior sequence and the reuse guard", () => {
   const link = [...context.links.keys()][0];
   if (!link) throw new Error("missing oidc link");
   const signing = scalarSea(1);
-  const enc = scalarSea(9);
+  const enc = scalarSea(9, true);
   const base0 = "ab".repeat(32);
   const base1 = vector.priorSecretHex;
   const secret0 = "c0".repeat(32);
@@ -387,7 +388,7 @@ test("resolving a prior sequence and the reuse guard", () => {
   assert.notEqual(atZero, deriveContactLane(base0, current.principal, sender));
   const chain: Record<string, unknown>[] = [];
   const next = scalarSea(20);
-  const nextEnc = scalarSea(21);
+  const nextEnc = scalarSea(21, true);
   const rotated = rotateKeyring(current, ring.trusted, ring.lost, chain, context, () => ({
     signingPub: next.pub,
     signingPriv: next.priv,
@@ -409,8 +410,8 @@ test("resolving a prior sequence and the reuse guard", () => {
       rotateKeyring(current, ring.trusted, ring.lost, chain, context, () => ({
         signingPub: scalarSea(30).pub,
         signingPriv: scalarSea(30).priv,
-        epub: scalarSea(31).pub,
-        epriv: scalarSea(31).priv,
+        epub: scalarSea(31, true).pub,
+        epriv: scalarSea(31, true).priv,
         laneId: current.laneId(),
       })),
     ),
@@ -421,8 +422,8 @@ test("resolving a prior sequence and the reuse guard", () => {
       rotateKeyring(current, ring.trusted, ring.lost, chain, context, () => ({
         signingPub: scalarSea(32).pub,
         signingPriv: scalarSea(32).priv,
-        epub: scalarSea(33).pub,
-        epriv: scalarSea(33).priv,
+        epub: scalarSea(33, true).pub,
+        epriv: scalarSea(33, true).priv,
         laneId: current.priorLanes()[0]!,
       })),
     ),
@@ -433,8 +434,8 @@ test("resolving a prior sequence and the reuse guard", () => {
       rotateKeyring(current, ring.trusted, ring.lost, chain, context, () => ({
         signingPub: scalarSea(34).pub,
         signingPriv: scalarSea(34).priv,
-        epub: scalarSea(35).pub,
-        epriv: scalarSea(35).priv,
+        epub: scalarSea(35, true).pub,
+        epriv: scalarSea(35, true).priv,
         laneId: current.contactLaneSecret(),
         contactLaneSecret: "44".repeat(32),
       })),
@@ -446,8 +447,8 @@ test("resolving a prior sequence and the reuse guard", () => {
       rotateKeyring(current, ring.trusted, ring.lost, chain, context, () => ({
         signingPub: scalarSea(36).pub,
         signingPriv: scalarSea(36).priv,
-        epub: scalarSea(37).pub,
-        epriv: scalarSea(37).priv,
+        epub: scalarSea(37, true).pub,
+        epriv: scalarSea(37, true).priv,
         laneId: "55".repeat(32),
         contactLaneSecret: current.laneId(),
       })),
@@ -465,9 +466,9 @@ test("grant open, the wrong party, tamper, a stale grant, and a re-grant", () =>
   const link = [...recipientContext.links.keys()][0];
   if (!link) throw new Error("missing oidc link");
   const signing = scalarSea(1);
-  const enc = scalarSea(9);
+  const enc = scalarSea(9, true);
   const senderSign = scalarSea(3);
-  const senderEnc = scalarSea(4);
+  const senderEnc = scalarSea(4, true);
   const issuedAt = records.context.now - 40;
   const senderBinding = signGenesisEpub(senderSign.pub, senderEnc.pub, issuedAt, 3);
   const senderContext = contextWith([senderBinding]);
@@ -531,7 +532,7 @@ test("grant open, the wrong party, tamper, a stale grant, and a re-grant", () =>
   assert.equal(JSON.stringify(grant).includes(recipient.currentPriv()), false);
   assert.equal(JSON.stringify(grant).includes(senderKeyring.currentEpriv()), false);
   const wrongSender = message(() =>
-    openContactLaneGrant(senderSign.pub, scalarSea(6).priv, grant, recipient.principal, [], recipientContext),
+    openContactLaneGrant(senderSign.pub, scalarSea(6, true).priv, grant, recipient.principal, [], recipientContext),
   );
   const wrongRecipient = message(() =>
     openContactLaneGrant(senderSign.pub, senderKeyring.currentEpriv(), grant, senderSign.pub, [], senderContext),
@@ -547,7 +548,7 @@ test("grant open, the wrong party, tamper, a stale grant, and a re-grant", () =>
   assert.equal(wrongRecipient, vector.openError);
   assert.equal(tamper, vector.openError);
   const next = scalarSea(20);
-  const nextEnc = scalarSea(21);
+  const nextEnc = scalarSea(21, true);
   const rotated = rotateKeyring(recipient, ring.trusted, ring.lost, [], recipientContext, () => ({
     signingPub: next.pub,
     signingPriv: next.priv,
@@ -625,7 +626,7 @@ test("builders and the deterministic seal are not production exports", () => {
 
 for (const mode of ['direct','poll','browser','browser-after-commit'] as const) test(`first contact ${mode} requires committed replay admission and explicit acceptance before a lane grant exists`, async () => {
   const { IDBFactory } = createRequire(new URL('../ids/package.json', import.meta.url))('fake-indexeddb') as { IDBFactory: new () => IDBFactory };
-  const recipient = genesisKeyring(), sender = scalarSea(3), senderEnc = scalarSea(4), channel = scalarSea(15);
+  const recipient = genesisKeyring(), sender = scalarSea(3), senderEnc = scalarSea(4, true), channel = scalarSea(15, true);
   const binding = signGenesisEpub(sender.pub, senderEnc.pub, records.context.now - 40, 3);
   const ctx = { ...contextWith([binding]), history: (p: PrincipalId, at:number, until:number) =>
     ({ok:true as const,value:historyState(p,[],at,until)}) };
@@ -634,7 +635,7 @@ for (const mode of ['direct','poll','browser','browser-after-commit'] as const) 
   try {
     const d = await store.activate({ encryptionEpub:channel.pub,expiresAt:ctx.now+600,maxLifetimeSeconds:300,maxMessageBytes:1024 });
     const principal = parsePrincipalId(sender.pub); assert.ok(principal.ok); if(!principal.ok) return;
-    const reply = parsePrincipalId(senderEnc.pub); assert.ok(reply.ok); if(!reply.ok) return;
+    const reply = parseEncryptionPublicKey(senderEnc.pub); assert.ok(reply.ok); if(!reply.ok) return;
     const r = {v:1 as const,channelId:d.channelId,descriptorRevision:d.revision,sender:principal.value,
       replyEpub:reply.value,nonce:'aa'.repeat(32),issuedAt:ctx.now,expiresAt:ctx.now+300,message:'Hello'};
     const sig = signWithKeyring(Buffer.from(sender.priv,'base64url'),firstContactRequestBytes(r),principal.value);
@@ -697,12 +698,12 @@ for (const mode of ['direct','poll','browser','browser-after-commit'] as const) 
 test('public first-contact descriptors bind owner, key and policy without becoming freshness proofs', () => {
   const keyring=genesisKeyring(),ctx={...witnessed(),history:(p:PrincipalId,at:number,until:number)=>
     p===keyring.principal ? {ok:true as const,value:historyState(p,[],at,until)} : {ok:false as const,reason:'missing-history' as const}};
-  const d={channelId:'ab'.repeat(32),revision:2,encryptionEpub:scalarSea(15).pub,
+  const d={channelId:'ab'.repeat(32),revision:2,encryptionEpub:scalarSea(15, true).pub,
     expiresAt:ctx.now+600,maxLifetimeSeconds:300,maxMessageBytes:1024};
   const signed=signFirstContactDescriptor(keyring,d,[],ctx);
   const verify=(input:unknown,floor=2)=>verifyFirstContactDescriptor(input,keyring.principal,floor,[],ctx);
   assert.ok(verify(signed).ok);assert.equal(verify(signed,3).ok,false);
-  for(const patch of [{channelId:'cd'.repeat(32)},{revision:3},{encryptionEpub:scalarSea(16).pub},
+  for(const patch of [{channelId:'cd'.repeat(32)},{revision:3},{encryptionEpub:scalarSea(16, true).pub},
     {expiresAt:d.expiresAt+1},{maxLifetimeSeconds:301},{maxMessageBytes:2048}]) {
     assert.equal(verify({...signed,descriptor:{...signed.descriptor,...patch}}).ok,false);
   }
@@ -786,7 +787,7 @@ import { acceptFirstContactRequest as acceptBrowserRequest } from '../contract/f
 import { sealContactLaneGrant as sealBrowserGrant } from '../contract/contact-lane-browser.ts';
 
 test('browser seal interoperates with Node and refuses issuer or sender authority changes', async () => {
-  const sender = scalarSea(3), enc = scalarSea(4), recipient = genesisKeyring();
+  const sender = scalarSea(3), enc = scalarSea(4, true), recipient = genesisKeyring();
   const ctx = contextWith([signGenesisEpub(sender.pub, enc.pub, records.context.now - 40, 3)]);
   const history = (p: PrincipalId, at: number, until: number) =>
     ({ ok: true as const, value: historyState(p, [], at, until) });

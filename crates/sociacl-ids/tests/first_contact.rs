@@ -13,9 +13,9 @@ fn descriptor(v: &Value) -> FirstContactDescriptor {
         max_message_bytes: d["maxMessageBytes"].as_u64().unwrap() as usize }
 }
 fn signed(mut row: Value) -> Value {
-    row["sig"] = json!("A".repeat(86));
+    row["sig"] = json!("A".repeat(128));
     let request = parse_first_contact_request(&row).unwrap();
-    let mut key = [0; 32]; key[31] = 1;
+    let mut key = [0; 48]; key[47] = 1;
     row["sig"] = json!(sign_with_keyring(&key, &first_contact_request_bytes(&request).unwrap(), &request.sender).unwrap());
     row
 }
@@ -97,7 +97,9 @@ fn retired_key_and_omitted_rotation_fail_closed() {
     let issuers = serde_json::from_value(c["pinnedIss"].clone()).unwrap();
     let policy = serde_json::from_value(c["policy"].clone()).unwrap();
     let v = fixture(); let d = descriptor(&v); let row = signed(v["request"].clone());
-    let next = parse_principal_id(row["replyEpub"].as_str().unwrap()).unwrap();
+    let rotation = records["accept"].as_array().unwrap().iter()
+        .find(|r| r["name"] == "wallet-rotate").unwrap()["input"].clone();
+    let next = parse_principal_id(rotation["nextKey"].as_str().unwrap()).unwrap();
     let history = |p: &PrincipalId, at, until| {
         let mut state = history_state(p, &[], at, until);
         state.current_key = next.clone();
@@ -106,7 +108,5 @@ fn retired_key_and_omitted_rotation_fail_closed() {
     let mut ctx = context(&jwks, &links, &policy, &issuers, &history);
     ctx.now = c["now"].as_u64().unwrap();
     assert_eq!(verify_first_contact_request(&row, &[], &ctx, &d), Err(Reason::MissingHistory));
-    let rotation = records["accept"].as_array().unwrap().iter()
-        .find(|r| r["name"] == "wallet-rotate").unwrap()["input"].clone();
     assert_eq!(verify_first_contact_request(&row, &[rotation], &ctx, &d), Err(Reason::UnwitnessedRetiredKey));
 }

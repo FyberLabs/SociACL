@@ -13,7 +13,7 @@ fn signed(previous: Option<&VaultSyncHead>, index: &str) -> VaultSyncHead {
         head.previous_digest = vault_sync_head_floor(previous).unwrap().digest;
         head.issued_at = previous.issued_at + 1;
     }
-    let mut scalar = [0u8; 32]; scalar[31] = 1;
+    let mut scalar = [0u8; 48]; scalar[47] = 1;
     head.sig = sign_with_keyring(&scalar, &vault_sync_head_signing_bytes(&head).unwrap(), &parse_principal_id(&head.owner).unwrap()).unwrap();
     head
 }

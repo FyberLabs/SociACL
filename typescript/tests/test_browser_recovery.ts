@@ -216,7 +216,7 @@ test('new admitted key signs exact pending promotion and native store rejects re
  const currentState=()=>{const s=state();return {...s,rotations,context:{...s.context,genesisEpubBindings:v.genesisBindings}};};
  const identity={principal:v.fields.principal,pub:v.fields.pub,epub:v.fields.epub,rotationSeq:v.fields.rotationSeq};
  const current=importKeyring(new Uint8Array(Buffer.from(v.encodedHex,'hex')),identity,currentState);
- const material=structuredClone(v.fields),signing=new Uint8Array(32),encryption=new Uint8Array(32);signing[31]=1;encryption[31]=9;
+ const material=structuredClone(v.fields),signing=new Uint8Array(48),encryption=new Uint8Array(32);signing[47]=1;encryption[31]=9;
  const {b64}=await import('../ids/src/util.js');
  Object.assign(material,{pub:material.principal,priv:b64(signing),epub:material.genesisEpub,epriv:b64(encryption),
   rotationSeq:0,contentEpoch:0,retired:[],priorLanes:[],priorContactSecrets:[]});

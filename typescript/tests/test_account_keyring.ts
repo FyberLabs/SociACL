@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { createCipheriv, createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { p256 } from "@noble/curves/nist.js";
+import { p256, p384 } from "@noble/curves/nist.js";
 import {
   deliveryMintsGrant,
   importGenesis,
@@ -18,7 +18,7 @@ import {
   mintRotation,
   rotateKeyring,
 } from "../contract/account-keyring.ts";
-import { bytesToHex, seaPoint, sharedX, uncompressedFromSea } from "../contract/account-key-seal.ts";
+import { bytesToHex, sharedX, uncompressedFromSea } from "../contract/account-key-seal.ts";
 import { encodeKeyring, decodeKeyring, DOMAIN_KEYRING_PLAIN, DOMAIN_KEYRING_PLAIN_V3 } from "../contract/keyring-codec.ts";
 import { capacityKeyring } from "./support/keyring-capacity.ts";
 import { KEYRING_SERIAL_V2_MAX, KEYRING_SERIAL_MAX, DELIVERY_BLOB_MAX, RECOVERY_ABSOLUTE_MAX } from "../contract/keyring-limits.ts";
@@ -29,7 +29,7 @@ import { sealContentWith } from "./support/account-key-deterministic.ts";
 import {
   formatPrincipalKey,
   historyState,
-  parsePrincipalId,
+  parseEncryptionPublicKey,
   signingBytes,
   type Jwks,
   type PrincipalId,
@@ -142,15 +142,13 @@ function b64(bytes: Uint8Array): string {
   return Buffer.from(bytes).toString("base64url");
 }
 
-function scalarSea(last: number): { pub: string; priv: string } {
-  return scalarSeaN(last);
-}
-
-function scalarSeaN(n: number): { pub: string; priv: string } {
-  const bytes = new Uint8Array(32);
-  bytes[30] = (n >> 8) & 0xff;
-  bytes[31] = n & 0xff;
-  const pub = seaPoint(bytes);
+function scalarSea(n: number, wrapping = false): { pub: string; priv: string } {
+  const bytes = new Uint8Array(wrapping ? 32 : 48);
+  bytes[bytes.length - 2] = (n >> 8) & 0xff;
+  bytes[bytes.length - 1] = n & 0xff;
+  const point = (wrapping ? p256 : p384).getPublicKey(bytes, false);
+  const split = 1 + bytes.length;
+  const pub = b64(point.subarray(1, split)) + "." + b64(point.subarray(split));
   const priv = b64(bytes);
   bytes.fill(0);
   return { pub, priv };
@@ -301,10 +299,10 @@ test("builder refuses a held epub and a bad device", () => {
       epriv: vector.mint.signingPriv,
       laneId: vector.mint.laneId,
     }))),
-    vector.errors.epubReuse,
+    vector.errors.epubMismatch,
   );
   assert.equal(
-    message(() => rotateKeyring(keyring, vector.trusted, vector.lost, [], emptyContext(), () => ({
+    message(() => rotateKeyring(keyring, vector.trusted, vector.lost, [], witnessedContext(), () => ({
       signingPub: vector.genesis.signingPub,
       signingPriv: vector.genesis.signingPriv,
       epub: vector.mint.epub,
@@ -358,7 +356,7 @@ test("null currentEpub refuses the seal and ignores gun", () => {
     vector.errors.epubUnknown,
   );
   assert.equal(message(() => epubForNewSeal(null, vector.genesis.epub)), vector.errors.epubUnknown);
-  const witnessed = parsePrincipalId(vector.mint.epub);
+  const witnessed = parseEncryptionPublicKey(vector.mint.epub);
   if (!witnessed.ok) throw new Error(witnessed.reason);
   assert.equal(epubForNewSeal(witnessed.value, "not-the-witness"), witnessed.value);
   assert.equal(
@@ -415,10 +413,10 @@ test("witnessed import seals only the resolved epub", () => {
   const rotation = records.accept.find((item) => item.name === vector.witnessed.rotationName);
   if (!rotation) throw new Error("missing rotation");
   const genesisPair = scalarSea(vector.witnessed.genesisScalar);
-  const genesisEpub = scalarSea(vector.witnessed.genesisEpubScalar);
+  const genesisEpub = scalarSea(vector.witnessed.genesisEpubScalar, true);
   const current = scalarSea(vector.witnessed.currentScalar);
-  const epub = scalarSea(vector.witnessed.epubScalar);
-  const other = scalarSea(8);
+  const epub = scalarSea(vector.witnessed.epubScalar, true);
+  const other = scalarSea(8, true);
   assert.equal(genesisPair.pub, records.context.genesis);
   assert.equal(genesisPair.pub, rotation.input.principal);
   assert.equal(current.pub, rotation.input.nextKey);
@@ -584,7 +582,7 @@ test("genesis-only import accepts the witnessed binding", () => {
   const row = records.accept.find((item) => item.name === "binding-valid-no-rotation") as { genesisEpubBindings?: unknown[] } | undefined;
   if (!row?.genesisEpubBindings) throw new Error("missing binding vector");
   const signing = scalarSea(1);
-  const enc = scalarSea(9);
+  const enc = scalarSea(9, true);
   const context = recordsContext(row.genesisEpubBindings);
   const imported = AccountKeyring.import(
     signing.pub,
@@ -618,7 +616,7 @@ test("genesis-only import accepts the witnessed binding", () => {
     imported.openContent(sealed.wrappedKey, sealed.epoch, vector.witnessed.objectId, vector.witnessed.revisionId, sealed.targetId),
     vector.witnessed.dekHex,
   );
-  const other = scalarSea(8);
+  const other = scalarSea(8, true);
   assert.equal(
     message(() => AccountKeyring.import(
       signing.pub,
@@ -647,7 +645,7 @@ test("builder confirms the witnessed epub before rotating", () => {
     epub: vector.mint.epub,
     epriv: vector.mint.epriv,
   }, vector.genesis.contactLaneSecret);
-  const fresh = scalarSea(4);
+  const fresh = scalarSea(4, true);
   const signing = scalarSea(5);
   assert.equal(
     message(() => rotateKeyring(keyring, vector.trusted, vector.lost, [], witnessedContext(), () => ({
@@ -667,10 +665,10 @@ test("builder refuses an older signing key", () => {
   const genesisPair = scalarSea(1);
   const prior = scalarSea(2);
   const current = scalarSea(3);
-  const firstEpub = scalarSea(6);
-  const secondEpub = scalarSea(7);
-  const genesisEpub = scalarSea(9);
-  const fresh = scalarSea(11);
+  const firstEpub = scalarSea(6, true);
+  const secondEpub = scalarSea(7, true);
+  const genesisEpub = scalarSea(9, true);
+  const fresh = scalarSea(11, true);
   const context = recordsContext();
   const imported = AccountKeyring.import(
     genesisPair.pub,
@@ -732,10 +730,10 @@ test("the builder refuses a retired set that is already full", () => {
   if (!row?.genesisEpubBindings) throw new Error("missing binding vector");
   const context = recordsContext(row.genesisEpubBindings);
   const signing = scalarSea(1);
-  const enc = scalarSea(9);
+  const enc = scalarSea(9, true);
   const retired = [];
   for (let n = 20; n < 1044; n++) {
-    const row = scalarSeaN(n);
+    const row = scalarSea(n, true);
     retired.push({ epub: row.pub, epriv: row.priv });
   }
   const imported = AccountKeyring.import(
@@ -756,8 +754,8 @@ test("the builder refuses a retired set that is already full", () => {
     [],
   );
   assert.equal(imported.retired().length, 1024);
-  const next = scalarSeaN(2000);
-  const nextEnc = scalarSeaN(2001);
+  const next = scalarSea(2000);
+  const nextEnc = scalarSea(2001, true);
   assert.equal(
     message(() => rotateKeyring(imported, vector.trusted, vector.lost, [], context, () => ({
       signingPub: next.pub,
@@ -772,7 +770,7 @@ test("the builder refuses a retired set that is already full", () => {
 
 test("an unsafe content epoch is refused", () => {
   const signing = scalarSea(1);
-  const enc = scalarSea(9);
+  const enc = scalarSea(9, true);
   assert.equal(
     message(() => AccountKeyring.import(
       signing.pub,
@@ -818,9 +816,9 @@ test("typescript seal opens and matches the shared rust wrap", () => {
   const row = records.accept.find((item) => item.name === vector.witnessed.rotationName);
   if (!row) throw new Error("missing rotation");
   const genesisPair = scalarSea(vector.witnessed.genesisScalar);
-  const genesisEpub = scalarSea(vector.witnessed.genesisEpubScalar);
+  const genesisEpub = scalarSea(vector.witnessed.genesisEpubScalar, true);
   const current = scalarSea(vector.witnessed.currentScalar);
-  const epub = scalarSea(vector.witnessed.epubScalar);
+  const epub = scalarSea(vector.witnessed.epubScalar, true);
   const context = recordsContext();
   const imported = AccountKeyring.import(
     genesisPair.pub,
@@ -874,7 +872,7 @@ test("typescript seal opens and matches the shared rust wrap", () => {
 });
 
 test("authenticated malformed plaintext is wrap-rejected", () => {
-  const reader = scalarSea(6);
+  const reader = scalarSea(6, true);
   const ephemeral = new Uint8Array(32);
   ephemeral[31] = 12;
   const nonce = new Uint8Array(12).fill(7);
@@ -902,7 +900,7 @@ test("a content epoch cannot increment past the safe integer cap", () => {
   if (!row?.genesisEpubBindings) throw new Error("missing binding vector");
   const context = recordsContext(row.genesisEpubBindings);
   const signing = scalarSea(1);
-  const enc = scalarSea(9);
+  const enc = scalarSea(9, true);
   const imported = AccountKeyring.import(
     signing.pub,
     enc.pub,
@@ -920,8 +918,8 @@ test("a content epoch cannot increment past the safe integer cap", () => {
     vector.genesis.contactLaneSecret,
     [],
   );
-  const next = scalarSeaN(20);
-  const nextEnc = scalarSeaN(21);
+  const next = scalarSea(20);
+  const nextEnc = scalarSea(21, true);
   assert.equal(
     message(() => rotateKeyring(imported, vector.trusted, vector.lost, [], context, () => ({
       signingPub: next.pub,
@@ -977,9 +975,9 @@ function signOidcRotation(input: {
   };
   const messageBytes = signingBytes(unsigned);
   if (!messageBytes.ok) throw new Error(messageBytes.reason);
-  const scalar = new Uint8Array(32);
-  scalar[31] = input.nextScalar;
-  const nextSig = Buffer.from(p256.sign(messageBytes.value, scalar, { lowS: false })).toString("base64url");
+  const scalar = new Uint8Array(48);
+  scalar[47] = input.nextScalar;
+  const nextSig = Buffer.from(p384.sign(messageBytes.value, scalar, { lowS: false, prehash: true })).toString("base64url");
   scalar.fill(0);
   const claims = {
     typ: "sociacl-rotate-attest-v3",
@@ -1004,7 +1002,7 @@ test("a lane id cannot be reused across later rotations", () => {
   const link = [...context.links.keys()][0];
   if (!link) throw new Error("missing oidc link");
   const signing = scalarSea(1);
-  const enc = scalarSea(9);
+  const enc = scalarSea(9, true);
   const lanes = ["11".repeat(32), "22".repeat(32), "33".repeat(32), "44".repeat(32)];
   let current = AccountKeyring.import(
     signing.pub,
@@ -1027,8 +1025,8 @@ test("a lane id cannot be reused across later rotations", () => {
   for (let step = 0; step < 3; step++) {
     const signN = 20 + step * 2;
     const epubN = 21 + step * 2;
-    const next = scalarSeaN(signN);
-    const nextEnc = scalarSeaN(epubN);
+    const next = scalarSea(signN);
+    const nextEnc = scalarSea(epubN, true);
     const outcome = rotateKeyring(current, vector.trusted, vector.lost, chain, context, () => ({
       signingPub: next.pub,
       signingPriv: next.priv,
@@ -1052,8 +1050,8 @@ test("a lane id cannot be reused across later rotations", () => {
     const published = JSON.stringify(current.toJSON()) + current.gunDocument();
     for (const lane of lanes) assert.equal(published.includes(lane), false);
   }
-  const reuse = scalarSeaN(40);
-  const reuseEnc = scalarSeaN(41);
+  const reuse = scalarSea(40);
+  const reuseEnc = scalarSea(41, true);
   for (const lane of [lanes[0]!, lanes[1]!, lanes[2]!, lanes[3]!]) {
     assert.equal(
       message(() => rotateKeyring(current, vector.trusted, vector.lost, chain, context, () => ({

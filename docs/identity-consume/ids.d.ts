@@ -7,6 +7,8 @@ export function decodeEncryptionPublicKey(x: unknown): {
 };
 /** @param {unknown} x @returns {Result<PrincipalId>} */
 export function parsePrincipalId(x: unknown): Result<PrincipalId>;
+/** Validated uncompressed SEC1 signing point. @param {unknown} value */
+export function decodeSigningPublicKey(value: unknown): Uint8Array<ArrayBuffer>;
 /** @param {string} address */
 export function checksum(address: string): string;
 /** @param {unknown} x @returns {Result<Eip55>} */

@@ -20,7 +20,8 @@ proptest! {
     #[test]
     fn roundtrip_injectivity_and_segments(mut seed in any::<[u8;32]>(), wallet in any::<[u8;20]>(), object in any::<[u8;16]>(), n in 1u32..1_000_001) {
         seed[0]&=0x7f;seed[31]|=1;
-        let secret=p256::SecretKey::from_slice(&seed).unwrap();
+        let mut signing_seed=[0u8;48];signing_seed[16..].copy_from_slice(&seed);
+        let secret=p384::SecretKey::from_slice(&signing_seed).unwrap();
         use p256::elliptic_curve::sec1::ToSec1Point;
         let p=principal_from_sec1(secret.public_key().to_sec1_point(false).as_bytes()).unwrap();
         let w=parse_wallet_input(&format!("0x{}",hex(&wallet))).unwrap();
@@ -40,8 +41,8 @@ proptest! {
         prop_assert_eq!(cred.to_string().parse::<OidcCredential>().unwrap(),cred.clone());
         let keys=vec![format_principal_key(&p).to_string(),format_wallet_key(&w).to_string(),format_oidc_key(&cred).to_string(),format_network_key(&net).to_string(),format_source_path_key(&source).to_string(),object_key(o).to_string()];
         prop_assert_eq!(keys.iter().collect::<HashSet<_>>().len(),keys.len());
-        let mut seed2=seed;seed2[31]^=2;
-        let second=p256::SecretKey::from_slice(&seed2).unwrap();
+        signing_seed[47]^=2;
+        let second=p384::SecretKey::from_slice(&signing_seed).unwrap();
         let p2=principal_from_sec1(second.public_key().to_sec1_point(false).as_bytes()).unwrap();
         let mut wbytes=wallet;wbytes[0]^=1;
         let w2=parse_wallet_input(&format!("0x{}",hex(&wbytes))).unwrap();
@@ -58,10 +59,10 @@ proptest! {
         let ext=derive_external_id(&source,&format!("provider/{n}")).unwrap();
         prop_assert_eq!(parse_object_id(claim.as_ref()).unwrap(),claim.clone());
         prop_assert_eq!(parse_object_id(ext.as_ref()).unwrap(),ext.clone());
-        prop_assert_ne!(claim,derive_claim_id(&format!("ens:{}",hex(&seed2))).unwrap());
+        prop_assert_ne!(claim,derive_claim_id(&format!("ens:{}",hex(&signing_seed[16..]))).unwrap());
         prop_assert_ne!(ext,derive_external_id(&s2,&format!("provider/{n}")).unwrap());
 
-        for key in &keys{prop_assert!(key.len()<=180&&key.bytes().all(|c|c.is_ascii_alphanumeric()||b"_:-".contains(&c)));prop_assert_eq!(key.parse::<PathKey>().unwrap().to_string(),key.clone());}
+        for key in &keys{prop_assert!(key.len()<=256&&key.bytes().all(|c|c.is_ascii_alphanumeric()||b"_:-".contains(&c)));prop_assert_eq!(key.parse::<PathKey>().unwrap().to_string(),key.clone());}
         let other=o2.clone();
         prop_assert_ne!(object_key(o),object_key(&other));
         prop_assert_ne!(grant_soul(&p,o,&p),grant_soul(&p,&other,&p));
@@ -80,7 +81,7 @@ proptest! {
         let s: String=chars.into_iter().collect();
         let _=parse_principal_id(&s);let _=parse_eip55(&s);let _=parse_wallet_input(&s);let _=parse_tenant_id(&s);let _=parse_object_id(&s);let _=parse_network_id(&s);let _=parse_source_key(&s);let _=parse_soul(&s);let _=parse_path_key(&s);
         for v in [serde_json::json!(s),serde_json::json!(number),serde_json::json!({"principal":s,"v":1,"kind":"wallet","issuedAt":number}),serde_json::json!({"iss":s,"tenant":s,"sub":s})] {
-            let _=parse_oidc_credential(&v);let p=parse_principal_id("axfR8uEsQkf4vOblY6RA8ncDfYEt6zOg9KE5RdiYwpY.T-NC4v4af5uO5-tKfA-eFivOM1drMV7Oy7ZAaDe_UfU").unwrap();
+            let _=parse_oidc_credential(&v);let p=parse_principal_id("qofKIr6LBTeOscce8yCtdG4dO2KLp5uYWfdB4IJUKjhVAvJdv1UpbDpUXjhydgq3.NhfeSpYmLG9dnpi_kpLcKfj0Hb0omhR86doxE7XwuMAKYLHOHX6BnXpDHXyQ6g5f").unwrap();
             let state=KeyState{key:p.clone(),current_key:p.clone(),retained_links:None};
             let policy=SiwePolicy{allowed_domains:vec![],allowed_uris:vec![],allowed_chain_ids:vec![],clock_skew_seconds:0};
             let _=verify_wallet_link(&v,&Jwks{keys:vec![]},&policy,1700000000,&state);let _=verify_oidc_link(&v,&Jwks{keys:vec![]},&Default::default(),1700000000,&state);
@@ -90,7 +91,7 @@ proptest! {
 #[test]
 fn million_mints_are_unique_and_parse() {
     let creator = parse_principal_id(
-        "axfR8uEsQkf4vOblY6RA8ncDfYEt6zOg9KE5RdiYwpY.T-NC4v4af5uO5-tKfA-eFivOM1drMV7Oy7ZAaDe_UfU",
+        "qofKIr6LBTeOscce8yCtdG4dO2KLp5uYWfdB4IJUKjhVAvJdv1UpbDpUXjhydgq3.NhfeSpYmLG9dnpi_kpLcKfj0Hb0omhR86doxE7XwuMAKYLHOHX6BnXpDHXyQ6g5f",
     )
     .unwrap();
     let mut seen = HashSet::with_capacity(1_000_000);
@@ -113,7 +114,7 @@ fn deserialization_cannot_bypass_newtypes() {
     assert_eq!(
         mint_object_id_with(
             "room",
-            &parse_principal_id("axfR8uEsQkf4vOblY6RA8ncDfYEt6zOg9KE5RdiYwpY.T-NC4v4af5uO5-tKfA-eFivOM1drMV7Oy7ZAaDe_UfU").unwrap(),
+            &parse_principal_id("qofKIr6LBTeOscce8yCtdG4dO2KLp5uYWfdB4IJUKjhVAvJdv1UpbDpUXjhydgq3.NhfeSpYmLG9dnpi_kpLcKfj0Hb0omhR86doxE7XwuMAKYLHOHX6BnXpDHXyQ6g5f").unwrap(),
             |_| Err(Reason::RngFailure),
         ),
         Err(Reason::RngFailure)

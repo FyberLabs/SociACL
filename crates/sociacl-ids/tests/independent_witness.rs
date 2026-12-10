@@ -1,9 +1,9 @@
 use serde_json::{json, Value};
 use sociacl_ids::*;
 use std::collections::{BTreeMap, BTreeSet};
-fn scalar(n:u8)->[u8;32]{let mut key=[0;32];key[31]=n;key}
+fn scalar(n:u8)->[u8;48]{let mut key=[0;48];key[47]=n;key}
 fn public(n:u8)->PrincipalId {
-    let key=p256::ecdsa::SigningKey::from_slice(&scalar(n)).unwrap();
+    let key=p384::ecdsa::SigningKey::from_slice(&scalar(n)).unwrap();
     principal_from_sec1(key.verifying_key().to_sec1_point(false).as_bytes()).unwrap()
 }
 fn sign_request(mut r:Value)->Value {

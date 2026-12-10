@@ -16,7 +16,7 @@ use aes_gcm::{Aes256Gcm, Nonce};
 use argon2::{Algorithm, Argon2, Params, Version};
 
 
-use sociacl_ids::{parse_encryption_public_key, parse_principal_id, PrincipalId};
+use sociacl_ids::{parse_encryption_public_key, parse_principal_id, EncryptionPublicKey, PrincipalId};
 use zeroize::{Zeroize, Zeroizing};
 
 use crate::canonical::{self, JS_SAFE_INTEGER_MAX};
@@ -50,7 +50,7 @@ pub struct RecoveryEnvelope {
     pub principal: PrincipalId,
     pub rotation_seq: u64,
     pub signing_pub: PrincipalId,
-    pub epub: PrincipalId,
+    pub epub: EncryptionPublicKey,
     pub bytes: Vec<u8>,
 }
 
@@ -1474,6 +1474,7 @@ fn read_u64(bytes: &[u8], offset: usize) -> u64 {
 
 #[cfg(test)]
 mod tests {
+    use crate::sea::test_keys::{signing_pair as scalar_sea, wrapping_pair as wrapping_scalar};
     use super::*;
     use crate::hexutil;
     use crate::identity::KeyWrapStore;
@@ -1720,7 +1721,7 @@ mod tests {
         assert_eq!(opened.current_priv(), keyring.current_priv());
         let wrong = if code.starts_with('0') { "1" } else { "0" }.to_owned() + &code[1..];
         assert!(matches!(open(&wrong, &copy, keyring.principal()), Err(EncDiscError::RecoveryRejected)));
-        assert!(matches!(open(&code, &copy, keyring.current_epub()), Err(EncDiscError::RecoveryRejected)));
+        assert!(matches!(open(&code, &copy, &parse_principal_id(ring()["mint"]["signingPub"].as_str().unwrap()).unwrap()), Err(EncDiscError::RecoveryRejected)));
         let mut tampered = copy.clone();
         *tampered.bytes.last_mut().unwrap() ^= 1;
         assert!(matches!(open(&code, &tampered, keyring.principal()), Err(EncDiscError::RecoveryRejected)));
@@ -1774,7 +1775,7 @@ mod tests {
         let sample = &write["sample"];
         let principal = parse_principal_id(sample["principal"].as_str().unwrap()).unwrap();
         let signing = parse_principal_id(sample["signingPub"].as_str().unwrap()).unwrap();
-        let epub = parse_principal_id(sample["epub"].as_str().unwrap()).unwrap();
+        let epub = parse_encryption_public_key(sample["epub"].as_str().unwrap()).unwrap();
         let envelope = RecoveryEnvelope {
             principal,
             rotation_seq: sample["seq"].as_u64().unwrap(),
@@ -1807,7 +1808,7 @@ mod tests {
         for field in 0..6 {
             let mut changed = wrap.clone();
             match field {
-                0 => changed.principal = parse_principal_id(&wrap.epub).unwrap(),
+                0 => changed.principal = parse_principal_id(ring()["mint"]["signingPub"].as_str().unwrap()).unwrap(),
                 1 => {
                     changed.wrap_id = sociacl_ids::parse_object_id(&format!(
                         "{}00",
@@ -2209,7 +2210,7 @@ mod tests {
                 epub: index.epub.clone(),
                 class: crate::WrapClass::Delivery,
                 ciphertext_hex: format!("{marker:02x}"),
-                signature: "ab".repeat(64),
+                signature: "ab".repeat(96),
             };
             let hash = |value: &crate::EncryptedAccountWrap| crate::wrap_row_hash(value).unwrap();
             let initial = row(1);
@@ -2675,7 +2676,7 @@ mod tests {
         assert!(store.get_copy(&principal, 1).unwrap().is_none());
         let pending_pub =
             parse_principal_id(ring()["mint"]["signingPub"].as_str().unwrap()).unwrap();
-        let pending_epub = parse_principal_id(ring()["mint"]["epub"].as_str().unwrap()).unwrap();
+        let pending_epub = parse_encryption_public_key(ring()["mint"]["epub"].as_str().unwrap()).unwrap();
         let newer = dummy_envelope(&principal, 1, &pending_pub, &pending_epub);
         put_as(&mut store, &newer, keyring.current_priv()).unwrap();
         assert!(store.get_copy(&principal, 0).unwrap().is_some());
@@ -2851,11 +2852,11 @@ mod tests {
         let (genesis_pub, genesis_priv) =
             scalar_sea(ring["witnessed"]["genesisScalar"].as_u64().unwrap() as u16);
         let (genesis_epub, genesis_epriv) =
-            scalar_sea(ring["witnessed"]["genesisEpubScalar"].as_u64().unwrap() as u16);
+            wrapping_scalar(ring["witnessed"]["genesisEpubScalar"].as_u64().unwrap() as u16);
         let (current_pub, current_priv) =
             scalar_sea(ring["witnessed"]["currentScalar"].as_u64().unwrap() as u16);
         let (current_epub, current_epriv) =
-            scalar_sea(ring["witnessed"]["epubScalar"].as_u64().unwrap() as u16);
+            wrapping_scalar(ring["witnessed"]["epubScalar"].as_u64().unwrap() as u16);
         let ctx = &records["context"];
         let jwks: Jwks = serde_json::from_value(ctx["jwks"].clone()).unwrap();
         let policy: SiwePolicy = serde_json::from_value(ctx["policy"].clone()).unwrap();
@@ -2954,9 +2955,9 @@ mod tests {
         .unwrap_err();
         assert!(matches!(unsigned, EncDiscError::PubMismatch));
         let genesis_point = parse_principal_id(&genesis_pub).unwrap();
-        let genesis_encryption = parse_principal_id(&genesis_epub).unwrap();
+        let genesis_encryption = parse_encryption_public_key(&genesis_epub).unwrap();
         let current_point = parse_principal_id(&current_pub).unwrap();
-        let current_encryption = parse_principal_id(&current_epub).unwrap();
+        let current_encryption = parse_encryption_public_key(&current_epub).unwrap();
         let published = std::cell::RefCell::new(Vec::<Value>::new());
         let chain = |principal: &PrincipalId| {
             let held = published.borrow();
@@ -3026,7 +3027,7 @@ mod tests {
         )
         .unwrap();
         let minted = parse_principal_id(ring["mint"]["signingPub"].as_str().unwrap()).unwrap();
-        let minted_epub = parse_principal_id(ring["mint"]["epub"].as_str().unwrap()).unwrap();
+        let minted_epub = parse_encryption_public_key(ring["mint"]["epub"].as_str().unwrap()).unwrap();
         put_as(
             &mut fork,
             &dummy_envelope(keyring.principal(), 1, &minted, &minted_epub),
@@ -3055,8 +3056,8 @@ mod tests {
         let (k0_pub, k0_priv) = scalar_sea(1);
         let (k1_pub, k1_priv) = scalar_sea(2);
         let (k2_pub, k2_priv) = scalar_sea(3);
-        let (e1_pub, _) = scalar_sea(6);
-        let (e2_pub, _) = scalar_sea(7);
+        let (e1_pub, _) = wrapping_scalar(6);
+        let (e2_pub, _) = wrapping_scalar(7);
         assert_eq!(k0_pub, records["context"]["genesis"].as_str().unwrap());
         assert_eq!(k1_pub, chain[0]["nextKey"].as_str().unwrap());
         assert_eq!(e1_pub, chain[0]["nextEpub"].as_str().unwrap());
@@ -3106,8 +3107,8 @@ mod tests {
         let k0 = principal.clone();
         let k1 = parse_principal_id(&k1_pub).unwrap();
         let k2 = parse_principal_id(&k2_pub).unwrap();
-        let e1 = parse_principal_id(&e1_pub).unwrap();
-        let e2 = parse_principal_id(&e2_pub).unwrap();
+        let e1 = parse_encryption_public_key(&e1_pub).unwrap();
+        let e2 = parse_encryption_public_key(&e2_pub).unwrap();
 
         let mut honest = MemoryRecoveryStore::new(watch(&chain, &base), crate::HeadFloor::new());
         let current = dummy_envelope(&principal, 2, &k2, &e2);
@@ -3128,7 +3129,7 @@ mod tests {
         assert!(matches!(
             put_as(
                 &mut honest,
-                &dummy_envelope(&principal, 0, &k0, &k0),
+                &dummy_envelope(&principal, 0, &k0, &genesis_pubs().1),
                 k0_priv.as_str(),
             )
             .unwrap_err(),
@@ -3285,7 +3286,7 @@ mod tests {
         let mut pending_store = MemoryRecoveryStore::new(staged, crate::HeadFloor::new());
         put_as(
             &mut pending_store,
-            &dummy_envelope(&principal, 0, &k0, &k0),
+            &dummy_envelope(&principal, 0, &k0, &genesis_pubs().1),
             k0_priv.as_str(),
         )
         .unwrap();
@@ -3333,7 +3334,7 @@ mod tests {
                 .map_err(|_| EncDiscError::StoreRejected)
         };
         let mut rejected_commit = MemoryRecoveryStore::new(lagged, crate::HeadFloor::new());
-        let genesis_row = dummy_envelope(&principal, 0, &k0, &k0);
+        let genesis_row = dummy_envelope(&principal, 0, &k0, &genesis_pubs().1);
         put_as(&mut rejected_commit, &genesis_row, k0_priv.as_str()).unwrap();
         let mut old_pending = dummy_envelope(&principal, 1, &k1, &e1);
         old_pending.bytes[40] = 0x66;
@@ -3488,7 +3489,7 @@ mod tests {
             &principal,
             2,
             &parse_principal_id(chain[1]["nextKey"].as_str().unwrap()).unwrap(),
-            &parse_principal_id(chain[1]["nextEpub"].as_str().unwrap()).unwrap(),
+            &parse_encryption_public_key(chain[1]["nextEpub"].as_str().unwrap()).unwrap(),
         );
         let bogus = crate::store_write::sign_store_write(
             k0_priv.as_str(),
@@ -3512,7 +3513,7 @@ mod tests {
         assert!(matches!(
             put_as(
                 &mut recovery,
-                &dummy_envelope(&principal, 0, &principal, &principal),
+                &dummy_envelope(&principal, 0, &principal, &genesis_pubs().1),
                 k0_priv.as_str(),
             )
             .unwrap_err(),
@@ -3522,13 +3523,13 @@ mod tests {
 
         let mut wraps = crate::MemoryKeyWrapStore::new(watch(&[], &base), floor);
         let wrap_id =
-            sociacl_ids::parse_object_id("wrap_p_60fed4ba255a9d31c961eb74c6356d68c049b8923b61fa6ce669622e60f29fb67903fe1008b8bc99a41ae9e95628bc64f2f1b20c2d7e9f5177a3c294d4462299_00112233445566778899aabbccddee11").unwrap();
+            sociacl_ids::parse_object_id("wrap_p_07c230d20b5acb84e2751245cfea6c662892bcf8486a018127aa5e16049a6fdd8ab5326d0f69b5b708eb595ab4ed6ef65577b0db3bcbd4a0a84306e0336ef65c3b79949f873b5b34d1b668feeb44143a25bfe079dc4bec36e82e87ae642419e9_00112233445566778899aabbccddee11").unwrap();
         let wrap = crate::EncryptedAccountWrap {
             principal: principal.clone(),
             wrap_id: wrap_id.clone(),
             epub: chain[0]["nextEpub"].as_str().unwrap().to_string(),
             ciphertext_hex: "aa".to_string(),
-            signature: "ab".repeat(64),
+            signature: "ab".repeat(96),
             class: crate::WrapClass::Delivery,
         };
         let hash = crate::store_write::wrap_row_hash(&wrap).unwrap();
@@ -3570,7 +3571,7 @@ mod tests {
         assert!(matches!(
             put_as(
                 &mut recovery_stale,
-                &dummy_envelope(&principal, 0, &principal, &principal),
+                &dummy_envelope(&principal, 0, &principal, &genesis_pubs().1),
                 k0_priv.as_str(),
             )
             .unwrap_err(),
@@ -3584,7 +3585,7 @@ mod tests {
         principal: &PrincipalId,
         seq: u64,
         signing_pub: &PrincipalId,
-        epub: &PrincipalId,
+        epub: &EncryptionPublicKey,
     ) -> RecoveryEnvelope {
         let mut bytes = Vec::new();
         write_header(&mut bytes, 0x13, 65536, 3, 4, 32, &[0x11; 16], seq);
@@ -3599,7 +3600,7 @@ mod tests {
         }
     }
 
-    fn genesis_pubs() -> (PrincipalId, PrincipalId) {
+    fn genesis_pubs() -> (PrincipalId, EncryptionPublicKey) {
         let keyring = genesis_keyring();
         (
             keyring.current_pub().clone(),
@@ -3614,18 +3615,6 @@ mod tests {
     ) -> Result<(), EncDiscError> {
         let signature = sign_recovery_put(store, signer, envelope)?;
         store.put_copy(envelope, &signature)
-    }
-
-    fn scalar_sea(n: u16) -> (String, Zeroizing<String>) {
-        let mut bytes = [0u8; 32];
-        bytes[30] = (n >> 8) as u8;
-        bytes[31] = n as u8;
-        let secret = p256::SecretKey::from_slice(&bytes).unwrap();
-        bytes.zeroize();
-        (
-            crate::sea::sea_pub_from_secret(&secret).unwrap(),
-            crate::sea::sea_priv_from_secret(&secret).unwrap(),
-        )
     }
 
     #[test]

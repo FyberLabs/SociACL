@@ -26,6 +26,7 @@ import { contentWrapHexWith, sealAccountBackupWith } from "./support/account-key
 import {
   grantSoul,
   historyState,
+  mintObjectId,
   parsePrincipalId,
   resolveCurrentKey,
   verifyOidcLink,
@@ -34,6 +35,12 @@ import {
   type PrincipalId,
   type ResolutionContext,
 } from "../ids/src/index.js";
+
+function fixtureWrap(principal: PrincipalId, nonceByte: number) {
+  const minted = mintObjectId("wrap", principal, () => new Uint8Array(16).fill(nonceByte));
+  if (!minted.ok) throw new Error(minted.reason);
+  return parseWrapObject(minted.value);
+}
 
 const vector = JSON.parse(readFileSync(new URL("../../vectors/encrypted-discovery/account-key.json", import.meta.url), "utf8")) as {
   signingPub: string;
@@ -288,7 +295,7 @@ test("backup wrap is stored off gun and both devices open one epub wrap", () => 
   const again = sealAccountBackup(
     genesis,
     vector.backupWrap.transportPub,
-    parseWrapObject("wrap_p_60fed4ba255a9d31c961eb74c6356d68c049b8923b61fa6ce669622e60f29fb67903fe1008b8bc99a41ae9e95628bc64f2f1b20c2d7e9f5177a3c294d4462299_ffeeddccbbaa99887766554433221100"),
+    fixtureWrap(genesis.principal, 0xfe),
     new MemoryKeyWrapStore(watch([], context), new HeadFloor()),
     [],
     context,
@@ -377,7 +384,7 @@ test("backup wrap is stored off gun and both devices open one epub wrap", () => 
     vector.substitution.epub,
     vector.substitution.epriv,
   );
-  const swapped = sealAccountBackup(attacker, vector.backupWrap.transportPub, parseWrapObject("wrap_p_60fed4ba255a9d31c961eb74c6356d68c049b8923b61fa6ce669622e60f29fb67903fe1008b8bc99a41ae9e95628bc64f2f1b20c2d7e9f5177a3c294d4462299_00112233445566778899aabbccddee00"), new MemoryKeyWrapStore(watch([], context), new HeadFloor()), [], context);
+  const swapped = sealAccountBackup(attacker, vector.backupWrap.transportPub, fixtureWrap(attacker.principal, 0xed), new MemoryKeyWrapStore(watch([], context), new HeadFloor()), [], context);
   assert.throws(() => openAccountBackup(vector.backupWrap.transportScalarHex, swapped, genesis.principal, [], context));
   assert.equal(soul.split("/").length, 5);
   assert.equal(soul.includes(principalKey(genesis)), true);
@@ -566,7 +573,7 @@ test("oversized and wrong-length transport pubs are bad-key", () => {
 
 test("a malformed wrap id is rejected before signature verification", () => {
   const genesis = account();
-  // A 128-hex signature passes the length check. If verification ran, this
+  // A 192-hex signature passes the length check. If verification ran, this
   // dummy signature would be `wrap-rejected`. `bad-alphabet` and `too-long`
   // come only from parseWrapObject, which open calls first.
   const wrap: EncryptedAccountWrap = {
@@ -575,7 +582,7 @@ test("a malformed wrap id is rejected before signature verification", () => {
     epub: genesis.epub,
     class: "genesis",
     ciphertextHex: "00",
-    signature: "ab".repeat(64),
+    signature: "ab".repeat(96),
   };
   assert.throws(
     () => openAccountBackup("00".repeat(32), wrap, genesis.principal, [], emptyContext()),

@@ -68,7 +68,7 @@ fn matches(raw: &[u8], select: bool) -> Option<()> {
         if row.owner_pub.is_empty() || row.owner_pub.len() > 1024 || row.seen_at > input.now_ms
             || [p.epoch, p.previous_epoch].iter().any(|n| *n > MAX_SAFE)
             || p.candidate_revision_ids.is_empty() || p.candidate_revision_ids.len() > 64
-            || p.signature.len() != 128 || !ids.insert(p.finalization_id.clone()) { return None; }
+            || p.signature.len() != 192 || !ids.insert(p.finalization_id.clone()) { return None; }
         chain.insert_finalization(EpochFinalization {
             object: p.object, previous_epoch: p.previous_epoch, epoch: p.epoch,
             revision_id: p.revision_id, candidate_revision_ids: p.candidate_revision_ids,

@@ -2,13 +2,13 @@
   "label": "Public test keys for the encrypted-discovery vectors. Not a live account.",
   "laneId": "05e57cbbd329896b1f6a2b13ce15cda256ed2fc854b3fb2edadd08933448e385",
   "signing": {
-    "note": "RFC 6979 appendix A.2.5 P-256 SHA-256 key.",
-    "scalarHex": "C9AFA9D845BA75166B5C215767B1D6934E50C3DB36E89B127B8A622B120F6721",
-    "priv": "ya-p2EW6dRZrXCFXZ7HWk05Qw9s26JsSe4piKxIPZyE",
-    "pub": "YP7UuiVanTHJYet0xjVtaMBJuJI7Yfps5mliLmDyn7Y.eQP-EAi4vJmkGunpVii8ZPLxsgwtfp9Rd6PClNRGIpk",
+    "note": "Deterministic P-384 SHA-384 signing key for interoperability.",
+    "scalarHex": "00000000000000000000000000000000C9AFA9D845BA75166B5C215767B1D6934E50C3DB36E89B127B8A622B120F6721",
+    "priv": "AAAAAAAAAAAAAAAAAAAAAMmvqdhFunUWa1whV2ex1pNOUMPbNuibEnuKYisSD2ch",
+    "pub": "B8Iw0gtay4TidRJFz-psZiiSvPhIagGBJ6peFgSab92KtTJtD2m1twjrWVq07W72.VXew2zvL1KCoQwbgM272XDt5lJ-HO1s00bZo_utEFDolv-B53EvsNuguh65kJBnp",
     "sampleMessage": "sample",
-    "sampleSignatureHighS": "efd48b2aacb6a8fd1140dd9cd45e81d69d2c877b56aaf991c34d0ea84eaf3716f7cb1c942d657c41d436c7a1b6e29f65f3e900dbb9aff4064dc4ab2f843acda8",
-    "sampleSignatureLowS": "efd48b2aacb6a8fd1140dd9cd45e81d69d2c877b56aaf991c34d0ea84eaf37160834e36ad29a83bf2bc9385e491d6099c8fdf9d1ed67aa7ea5f51f93782857a9"
+    "sampleSignatureHighS": "ce71c021e3eaa2b85a7f39fd7eedd1ad860eb086d0fb29ff75a6471eb1f7f7ea0cd916eabb4c0cfaf0be31abc50c6fabafc132846f10172392ff3d3fd4e3565979ee8fb18c6aa980fb4885dc4cd607f22cdad65e4f112ceffa4a42f7bec50490",
+    "sampleSignatureLowS": "ce71c021e3eaa2b85a7f39fd7eedd1ad860eb086d0fb29ff75a6471eb1f7f7ea0cd916eabb4c0cfaf0be31abc50c6fab503ecd7b90efe8dc6d00c2c02b1ca9a68611704e7395567ecc1ac7a5a76125ed2b3f3753f99f7a8af2a1d6730e0024e3"
   },
   "encryption": {
     "note": "Scalar is SHA-256 of the UTF-8 string sociacl-encdisc-epub-fixture-v1.",
@@ -16,5 +16,9 @@
     "epub": "EMvdmXTv89JPyMx5n3blU3L_D70U-6JoVaVzTvSzgYg.B_b0CP3o9X3I7tWrxA_F1VhXpjeMuIJCtQWnOh7LN5c"
   },
   "revisionId": "7959127078e9212a046160203b536df084c7884f9f1c18f439fda77f28450008",
-  "plaintextHello": "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824"
+  "plaintextHello": "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824",
+  "wrappingEphemeral": {
+    "epriv": "ya-p2EW6dRZrXCFXZ7HWk05Qw9s26JsSe4piKxIPZyE",
+    "scalarHex": "C9AFA9D845BA75166B5C215767B1D6934E50C3DB36E89B127B8A622B120F6721"
+  }
 }

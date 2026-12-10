@@ -10,8 +10,8 @@ import { admitRow, admittedView, checkSee, putObject } from '../src/see.js';
 
 /** @param {number} n */
 function scalarOf(n) {
-  const bytes = new Uint8Array(32);
-  bytes[31] = n;
+  const bytes = new Uint8Array(48);
+  bytes[47] = n;
   return bytes;
 }
 

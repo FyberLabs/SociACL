@@ -1,7 +1,8 @@
 // Run only through the central Infra TEST lane.
 import { compareStrings } from '../typescript/ids/src/compare-strings.js';
+import { isForumSigningKey, signForumRecord } from '../typescript/ids/src/forum-signatures.js';
 import { spawnSync } from 'node:child_process';
-import { createECDH, createHash, webcrypto } from 'node:crypto';
+import { createHash } from 'node:crypto';
 import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -14,7 +15,6 @@ const fixtureText = process.env.NIGHTLY_NATIVE_VAULT_FIXTURE_JSON ?? '';
 delete process.env.NIGHTLY_NATIVE_VAULT_FIXTURE_JSON;
 const digest = bytes => createHash('sha256').update(bytes).digest('hex');
 const hex = /^[a-f0-9]{64}$/;
-const key = /^[A-Za-z0-9_-]{43}\.[A-Za-z0-9_-]{43}$/;
 const origin = 'https://test.s3r.ch';
 function requireCondition(condition, message) {
   if (!condition) throw new Error(message);
@@ -24,10 +24,9 @@ try {
   requireCondition(fixtureText.length > 0 && fixtureText.length < 48000, '');
   fixture = JSON.parse(fixtureText);
   requireCondition(fixture.origin === origin && fixture.dedicated === true &&
-    typeof fixture.owner === 'string' && key.test(fixture.owner) &&
-    typeof fixture.sessionKey === 'string' && key.test(fixture.sessionKey) &&
+    isForumSigningKey(fixture.owner) && isForumSigningKey(fixture.sessionKey) &&
     typeof fixture.vaultId === 'string' && hex.test(fixture.vaultId) &&
-    typeof fixture.scalar === 'string' && /^[A-Za-z0-9_-]{43}$/.test(fixture.scalar) &&
+    typeof fixture.scalar === 'string' && /^[A-Za-z0-9_-]{64}$/.test(fixture.scalar) &&
     Array.isArray(fixture.heads) && fixture.heads.length === 2, '');
 } catch {
   throw new Error('Missing or invalid dedicated native vault TEST fixture');
@@ -37,7 +36,7 @@ function ciphertext(value) {
   requireCondition(typeof value === 'string' && value.length <= 16000, 'Invalid fixture ciphertext');
   const bytes = Buffer.from(value, 'base64');
   requireCondition(bytes.subarray(0, 8).toString('ascii') === 'SAVFILE1' &&
-    bytes.length >= 295 && bytes.toString('base64') === value, 'Invalid fixture ciphertext');
+    bytes.length >= 337 && bytes.toString('base64') === value, 'Invalid fixture ciphertext');
   return bytes;
 }
 
@@ -85,22 +84,6 @@ function cookieValue(response, name) {
 
 async function issueSession() {
   try {
-    const scalar = Buffer.from(fixture.scalar, 'base64url');
-    const curve = createECDH('prime256v1');
-    let point;
-    try {
-      curve.setPrivateKey(scalar);
-      point = curve.getPublicKey();
-    } finally {
-      scalar.fill(0);
-    }
-    const [x, y] = fixture.sessionKey.split('.');
-    requireCondition(point.subarray(1, 33).toString('base64url') === x &&
-      point.subarray(33, 65).toString('base64url') === y, 'Fixture signer does not match its public key');
-    const signingKey = await webcrypto.subtle.importKey('jwk', {
-      kty: 'EC', crv: 'P-256', x, y, d: fixture.scalar,
-    }, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']);
-
     const challengeName = '__Host-s3rch-squad-challenge';
     const challengeReply = await identityPost('challenge', { key: fixture.sessionKey });
     const challenge = cookieValue(challengeReply, challengeName);
@@ -116,10 +99,8 @@ async function issueSession() {
       Number.isSafeInteger(claims.iat) && Number.isSafeInteger(claims.exp) &&
       claims.iat <= now && claims.exp > now && claims.exp - claims.iat === 60, 'SEA challenge intent mismatch');
 
-    // Gun SEA signs the SHA-256 digest of the challenge with P-256/SHA-256.
-    const hash = createHash('sha256').update(challenge).digest();
-    const sig = await webcrypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, signingKey, hash);
-    const signature = 'SEA' + JSON.stringify({ m: challenge, s: Buffer.from(sig).toString('base64') });
+    const signature = signForumRecord(challenge, { pub: fixture.sessionKey, priv: fixture.scalar });
+    requireCondition(signature !== null, 'Fixture signer does not match its public key');
     const exchanged = await identityPost('exchange', { challenge, signature }, challengeName + '=' + challenge);
     requireCondition(exchanged.body.ok === true, 'SEA session exchange was refused');
     const sessionName = '__Host-s3rch-squad-session';

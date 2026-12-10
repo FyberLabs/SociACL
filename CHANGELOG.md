@@ -1,5 +1,11 @@
 # Changelog
 
+## sociacl 0.2.0 and sociacl-ids 0.12.0
+
+- **Breaking:** Account, forum, grant, and witness signatures use ES384. P-256
+  remains the ECDH curve for fresh encryption key wrapping. Existing P-256
+  signing identities must be recreated.
+
 ## sociacl-ids 0.11.7 candidate
 
 - TypeScript can verify an owner row or application sign-off at the time an

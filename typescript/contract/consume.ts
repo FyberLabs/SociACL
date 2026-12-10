@@ -1,3 +1,4 @@
+import { decodeSigningPublicKey } from '../ids/src/index.js';
 /**
  * Encrypted-discovery consume checks from docs/s3rch-check.d.ts.
  *
@@ -6,9 +7,9 @@
  * is fetched from the revision soul. The grant names the manifest soul.
  * A hop, a status statement, and a chat node do not mint.
  */
-import { p256 } from "@noble/curves/nist.js";
+import { p384 } from "@noble/curves/nist.js";
 import { canonicalDecimal, lengthPrefixed, sha256Hex } from "./canonical.ts";
-import { hexToBytes, uncompressedFromSea } from "./account-key-seal.ts";
+import { hexToBytes } from "./account-key-seal.ts";
 import { KEYRING_HISTORY_MAX } from "./keyring-limits.ts";
 
 /** Steps from a head at KEYRING_HISTORY_MAX down through seq 0. */
@@ -523,7 +524,7 @@ function providerKeyBelow(
 function headSignatureOk(providerPub: string, head: AccountKeyLogHead, signature: string): boolean {
   if (providerPub.length === 0 || signature.length === 0) return false;
   try {
-    return p256.verify(hexToBytes(signature), accountKeyHeadBytes(head), uncompressedFromSea(providerPub), {
+    return p384.verify(hexToBytes(signature), accountKeyHeadBytes(head), decodeSigningPublicKey(providerPub), {
       lowS: true,
       prehash: true,
     });

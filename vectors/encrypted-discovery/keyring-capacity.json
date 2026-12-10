@@ -5,8 +5,8 @@
   "count": 1024,
   "contentEpoch": 9007199254740991,
   "domain": "sociacl-keyring-plain-v3",
-  "serializedBytes": 281250,
-  "sha256": "8f8f5976240a8edb48fe5493dc8a4e081f8869614588e1d4fdf01b3d9c58ec31",
+  "serializedBytes": 281355,
+  "sha256": "8b888e403b20876d21221128d06dc62f57044096136a80365203fe6da8b0b5e4",
   "boundaryCases": [
     {
       "domain": "sociacl-keyring-plain-v2",

@@ -1,11 +1,11 @@
-//! Owner-authorized P-256 rotation and current-key sign-off.
+//! Owner-authorized P-384 rotation and current-key sign-off.
 use crate::records::{
     bounded, field, number, only, proof_time, record_id_of, verify_owner_genesis_epub,
-    verify_p256_signature, MAX_SAFE, OBJECT_DOMAIN, POST_DOMAIN, SEE_DOMAIN,
+    verify_p384_signature, MAX_SAFE, OBJECT_DOMAIN, POST_DOMAIN, SEE_DOMAIN,
 };
 use crate::{
     is_hex, lp, parse_object_record, parse_post_grant, parse_principal_id, parse_see_grant, text,
-    Diagnostic, KeyState, PrincipalId, Reason, Resolution, SignedAt, VerifiedObject, VerifiedSee,
+    Diagnostic, EncryptionPublicKey, KeyState, PrincipalId, Reason, Resolution, SignedAt, VerifiedObject, VerifiedSee,
     MAX_RESOLUTION_INPUT,
 };
 use serde::{Deserialize, Serialize};
@@ -102,7 +102,7 @@ pub struct ResolvedOwnerHistory {
     pub rotations: Vec<OwnerRotate>,
     pub head: OwnerChainFloor,
     /// Unique genesis-signed EPUB while the genesis signing key is current.
-    pub binding_epub: Option<PrincipalId>,
+    pub binding_epub: Option<EncryptionPublicKey>,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -454,7 +454,7 @@ pub fn owner_history_state(
 
 fn verify_low_s(key: &PrincipalId, signature: &str, bytes: &[u8]) -> Result<(), Reason> {
     text(signature, 128).map_err(|_| Reason::BadSignature)?;
-    if verify_p256_signature(key, signature, bytes, true) {
+    if verify_p384_signature(key, signature, bytes, true) {
         Ok(())
     } else {
         Err(Reason::BadSignature)

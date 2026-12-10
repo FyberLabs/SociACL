@@ -40,7 +40,7 @@ export function parseFirstContactRequest(input: unknown): Result<FirstContactReq
       !integer(r.issuedAt) || !integer(r.expiresAt) || (r.expiresAt as number) <= (r.issuedAt as number)) return fail('bad-record');
   const sender = parsePrincipalId(r.sender), reply = parseEncryptionPublicKey(r.replyEpub);
   if (!sender.ok) return sender; if (!reply.ok) return reply;
-  if (typeof r.sig !== 'string' || r.sig.length !== 86 || !/^[A-Za-z0-9_-]{86}$/.test(r.sig) ||
+  if (typeof r.sig !== 'string' || r.sig.length !== 128 || !/^[A-Za-z0-9_-]{128}$/.test(r.sig) ||
       typeof r.message !== 'string' || r.message.length > FIRST_CONTACT_MAX_MESSAGE_BYTES ||
       !wellFormed(r.message) || new TextEncoder().encode(r.message).length > FIRST_CONTACT_MAX_MESSAGE_BYTES) return fail('bad-record');
   return ok(Object.freeze({ v: 1, channelId: r.channelId, descriptorRevision: r.descriptorRevision as number,

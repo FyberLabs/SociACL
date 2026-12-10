@@ -13,7 +13,9 @@ const MAGIC: &[u8; 8] = b"SAVFILE1";
 // magic | salt16 | wrapNonce24 | dataNonce24 | itemId32 | versionId32
 const HEADER: usize = 136;
 const WRAPPED_KEY: usize = 48;
-const INNER_HEADER: usize = 87 + 4 + 4;
+const PRINCIPAL_BYTES: usize = 129;
+const METADATA_LENGTH_END: usize = PRINCIPAL_BYTES + 4;
+const INNER_HEADER: usize = METADATA_LENGTH_END + 4;
 pub const VAULT_LOCAL_MAX_BYTES: usize = HEADER + WRAPPED_KEY + INNER_HEADER + VAULT_METADATA_MAX_BYTES + VAULT_ITEM_MAX_BYTES + 16;
 const MIN_BYTES: usize = HEADER + WRAPPED_KEY + INNER_HEADER + 16;
 const MAX_PASSPHRASE_BYTES: usize = 4096;
@@ -120,9 +122,9 @@ pub fn open_local_vault_item(envelope: &LocalVaultEnvelope, expected_owner: &Pri
     let mut data_aad = aad(b"sociacl-vault-local-data-v1\0", header); data_aad.extend_from_slice(wrapped);
     let plain = Zeroizing::new(XChaCha20Poly1305::new_from_slice(&dek).map_err(reject)?
         .decrypt(XNonce::from_slice(&header[48..72]), Payload { msg: &bytes[HEADER+WRAPPED_KEY..], aad: &data_aad }).map_err(reject)?);
-    if plain.len() < INNER_HEADER || &plain[..87] != expected_owner.as_ref().as_bytes() { return Err(EncDiscError::VaultRejected); }
-    let meta = u32::from_le_bytes(plain[87..91].try_into().map_err(reject)?) as usize;
-    let body = u32::from_le_bytes(plain[91..95].try_into().map_err(reject)?) as usize;
+    if plain.len() < INNER_HEADER || &plain[..PRINCIPAL_BYTES] != expected_owner.as_ref().as_bytes() { return Err(EncDiscError::VaultRejected); }
+    let meta = u32::from_le_bytes(plain[PRINCIPAL_BYTES..METADATA_LENGTH_END].try_into().map_err(reject)?) as usize;
+    let body = u32::from_le_bytes(plain[METADATA_LENGTH_END..INNER_HEADER].try_into().map_err(reject)?) as usize;
     if meta > VAULT_METADATA_MAX_BYTES || body > VAULT_ITEM_MAX_BYTES || INNER_HEADER + meta + body != plain.len() { return Err(EncDiscError::VaultRejected); }
     Ok(OpenedLocalVaultItem { metadata: Zeroizing::new(plain[INNER_HEADER..INNER_HEADER+meta].to_vec()),
         content: Zeroizing::new(plain[INNER_HEADER+meta..].to_vec()) })

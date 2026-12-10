@@ -21,8 +21,8 @@
 //! crate fails closed:
 //!
 //! * `pub` and `epub` are SEA JWK coordinates, `base64url(x).base64url(y)`,
-//!   no padding. `priv` and `epriv` are base64url of the 32-byte scalar.
-//! * A signature is P-256 ECDSA-SHA256 over the length-prefixed bytes,
+//!   no padding. `pub` and `priv` use P-384, and `epub` and `epriv` use P-256.
+//! * A signature is P-384 ECDSA-SHA384 over the length-prefixed bytes,
 //!   once. The string is lowercase hex of low-s IEEE P1363 `r || s`.
 //!   A SEA `{m,s}` envelope, a DER encoding, or a high-s encoding does
 //!   not verify.
@@ -55,17 +55,17 @@
 //!   secret is not written to Gun. Callers index the lane id hex alone.
 //! * A grant commitment is SHA-256 of the length-prefixed blinding and
 //!   the canonical grant. The blinding is not on the visible row.
-//! * A presenter binding is a P-256 signature over the length-prefixed
+//! * A presenter binding is a P-384 signature over the length-prefixed
 //!   domain, nonce, commitment hash, and verifier audience.
 //! * `AuthenticatedPresenterChannel` is minted only by its `open`
 //!   constructor. `AuthenticatedWriterChannel` is minted only by
 //!   `open_with_possession`, after a signature over
 //!   `s3rch-writer-channel-v1` and the writer id verifies. The private
 //!   brand is not a public field.
-//! * A writer append and an inbox stamp are P-256 signatures over the
+//! * A writer append and an inbox stamp are P-384 signatures over the
 //!   length-prefixed domain and `entryId`. Proof-of-work is SHA-256 of
 //!   the length-prefixed domain, nonce, `entryId`, and solution.
-//! * A wrap receipt is a P-256 signature over the length-prefixed fields
+//! * A wrap receipt is a P-384 signature over the length-prefixed fields
 //!   `s3rch-wrap-receipt-v1`, object, accessor, decimal `toVersion`,
 //!   `revisionId`, and `entryId`. A caller boolean is not that receipt.
 //! * A migrated item is format byte `0x01`, big-endian `toVersion`,

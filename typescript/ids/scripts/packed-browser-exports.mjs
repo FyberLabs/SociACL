@@ -21,7 +21,7 @@ if(deriveContactLane(lane.contactLaneSecretHex,lane.recipient,lane.sender)!==lan
 const contactState:ContactLaneRecipientState|undefined=undefined;void contactState;
 import {signMembershipAssent,signObjectSet,signGroupCancel,membershipSoul,objectSetSoul} from 'sociacl-ids/group-signing';
 for(const fn of [signMembershipAssent,signObjectSet,signGroupCancel,membershipSoul,objectSetSoul])if(typeof fn!=='function')throw Error('Missing group signer');
-const keys=${JSON.stringify(keys)},scalar=new Uint8Array(32);scalar[31]=1;
+const keys=${JSON.stringify(keys)},scalar=new Uint8Array(48);scalar[47]=1;
 const set=keys.obj.replace('room_','set_');
 const row=signObjectSet({owner:keys.p,object:keys.obj,predicate:'same-group',set,stated:1,hamState:1,issuedAt:1,cancels:[]},scalar,keys.p);
 if(!row.sig||!Object.isFrozen(row)||row.owner!==keys.p)throw Error('Packed group producer failed');

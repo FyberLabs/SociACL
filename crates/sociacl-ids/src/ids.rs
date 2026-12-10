@@ -101,7 +101,20 @@ fn validate_p256_point(s: &str) -> Result<(), Reason> {
     Ok(())
 }
 pub fn parse_principal_id(s: &str) -> Result<PrincipalId, Reason> {
-    validate_p256_point(s)?;
+    text(s, 160)?;
+    if s.encode_utf16().count() != 129 {
+        return Err(Reason::BadLength);
+    }
+    let (x, y) = s.split_once('.').ok_or(Reason::BadAlphabet)?;
+    if x.len() != 64 || y.len() != 64 || ![x, y].into_iter().all(|field| {
+        field.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'_' || c == b'-')
+    }) {
+        return Err(Reason::BadAlphabet);
+    }
+    let mut point = vec![4];
+    point.extend(unb64(x)?);
+    point.extend(unb64(y)?);
+    p384::PublicKey::from_sec1_bytes(&point).map_err(|_| Reason::NotOnCurve)?;
     Ok(PrincipalId(s.into()))
 }
 pub fn parse_encryption_public_key(s: &str) -> Result<EncryptionPublicKey, Reason> {
@@ -110,27 +123,27 @@ pub fn parse_encryption_public_key(s: &str) -> Result<EncryptionPublicKey, Reaso
 }
 pub(crate) fn principal_bytes(p: &PrincipalId) -> Vec<u8> {
     let mut b = vec![4];
-    b.extend(unb64(&p.0[..43]).expect("validated principal"));
-    b.extend(unb64(&p.0[44..]).expect("validated principal"));
+    b.extend(unb64(&p.0[..64]).expect("validated principal"));
+    b.extend(unb64(&p.0[65..]).expect("validated principal"));
     b
 }
 pub fn format_principal_key(p: &PrincipalId) -> PrincipalKey {
     PrincipalKey(format!("p_{}", hex(&principal_bytes(p)[1..])))
 }
 pub fn parse_principal_key(s: &str) -> Result<PrincipalKey, Reason> {
-    text(s, 160)?;
+    text(s, 194)?;
     let raw = s.strip_prefix("p_").ok_or(Reason::BadAlphabet)?;
-    if !is_hex(raw, 128) {
+    if !is_hex(raw, 192) {
         return Err(Reason::BadAlphabet);
     }
     let bytes = unhex(raw)?;
-    parse_principal_id(&format!("{}.{}", b64(&bytes[..32]), b64(&bytes[32..])))?;
+    parse_principal_id(&format!("{}.{}", b64(&bytes[..48]), b64(&bytes[48..])))?;
     Ok(PrincipalKey(s.into()))
 }
 fn key_principal(s: &str) -> Result<PrincipalId, Reason> {
     let k = parse_principal_key(s)?;
     let b = unhex(&k.0[2..])?;
-    parse_principal_id(&format!("{}.{}", b64(&b[..32]), b64(&b[32..])))
+    parse_principal_id(&format!("{}.{}", b64(&b[..48]), b64(&b[48..])))
 }
 pub(crate) fn checksum(s: &str) -> String {
     let lower = s[2..].to_ascii_lowercase();
@@ -229,7 +242,7 @@ fn bound_parts(s: &str) -> Option<(&str, &str, &str)> {
 }
 fn bound_shape(kind: &str, key: &str, nonce: &str) -> bool {
     valid_kind(&kind.to_ascii_lowercase())
-        && key.len() == 130
+        && key.len() == 194
         && key
             .get(..2)
             .is_some_and(|tag| tag.eq_ignore_ascii_case("p_"))
@@ -238,7 +251,7 @@ fn bound_shape(kind: &str, key: &str, nonce: &str) -> bool {
         && nonce.bytes().all(|c| c.is_ascii_hexdigit())
 }
 pub fn parse_object_id(s: &str) -> Result<ObjectId, Reason> {
-    text(s, 180)?;
+    text(s, 256)?;
     if let Some((kind, key, nonce)) = bound_parts(s) {
         if bound_shape(kind, key, nonce) {
             if s != s.to_ascii_lowercase() {
@@ -440,7 +453,7 @@ pub fn object_principal(object: &ObjectId) -> Result<PrincipalId, Reason> {
     key_principal(key)
 }
 pub fn parse_path_key(s: &str) -> Result<PathKey, Reason> {
-    text(s, 180)?;
+    text(s, 256)?;
     if s.starts_with("p_") {
         parse_principal_key(s)?;
     } else if s.strip_prefix("w_").is_some_and(|r| is_hex(r, 40))
@@ -582,7 +595,7 @@ fn minted_set_id(s: &str) -> Result<ObjectId, Reason> {
     Ok(id)
 }
 pub fn parse_soul(s: &str) -> Result<ParsedSoul, Reason> {
-    text(s, 509)?;
+    text(s, 768)?;
     if let Some(p) = s.strip_prefix('~') {
         return Ok(ParsedSoul {
             template: "user",
@@ -699,11 +712,11 @@ pub fn derive_external_id(source: &SourceKey, item: &str) -> Result<ObjectId, Re
 
 /// Utility for fixed-key tests and callers importing a validated SEC1 point.
 pub fn principal_from_sec1(bytes: &[u8]) -> Result<PrincipalId, Reason> {
-    let key = p256::PublicKey::from_sec1_bytes(bytes).map_err(|_| Reason::NotOnCurve)?;
+    let key = p384::PublicKey::from_sec1_bytes(bytes).map_err(|_| Reason::NotOnCurve)?;
     let raw = key.to_sec1_point(false);
     parse_principal_id(&format!(
         "{}.{}",
-        b64(&raw.as_bytes()[1..33]),
-        b64(&raw.as_bytes()[33..])
+        b64(&raw.as_bytes()[1..49]),
+        b64(&raw.as_bytes()[49..])
     ))
 }

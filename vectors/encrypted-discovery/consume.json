@@ -36,8 +36,8 @@
     "settleWindowMs": 86400000,
     "aclSnapshot": "f9ac289c45e5e277cf0ecee22616a46b07d5ff92b83df0b13cacf8a9b5097449",
     "absentEpoch": "d068c39be0391bb64791839b21a21413392abe28f4e8f824d524884f07bd486f",
-    "providerPub": "YP7UuiVanTHJYet0xjVtaMBJuJI7Yfps5mliLmDyn7Y.eQP-EAi4vJmkGunpVii8ZPLxsgwtfp9Rd6PClNRGIpk",
-    "headSignature": "3993e75eac08ce3f59e9e7c4d78540683ca631181522327463865bed6e1bc1425b7352df217e3fdae1bcc7ef86af59325f6124f4f26f366018a602c41fb69f51",
+    "providerPub": "B8Iw0gtay4TidRJFz-psZiiSvPhIagGBJ6peFgSab92KtTJtD2m1twjrWVq07W72.VXew2zvL1KCoQwbgM272XDt5lJ-HO1s00bZo_utEFDolv-B53EvsNuguh65kJBnp",
+    "headSignature": "7ad83f560f6cc0c210ebec8876799486d2a09ee518cf45ea5fdc0f674957d5ffa2e07c5121f3bf6434c867f743d516ce18283a510fcbb2616e5a394536f3b35a4313d4c1bc7f1bc3b0a02c9b2b6d75056d40cd9925e6ac6abc260b772094d583",
     "issuedAt": 1700000000000,
     "maxAgeMs": 60000,
     "now": 1700000000000,
@@ -130,7 +130,7 @@
         "seq": 2,
         "prev": "40a010dd34adcfbb81462cdcf46c11e22cce4985335e8b625da9ae355d04c793"
       },
-      "headSignature": "8df1f041fb85327f922a6a77b409b9ba0252aa7026afa647e53b73747328dee1060b0244dfec1f78c8e58020623a0a1ffd21e5781c5545ef03010f6d2a7031f7",
+      "headSignature": "54305718cb761df5916fa6318142bd02921241fca573cfa8fe96de6ac4cf1de757b97eed04ddc7ad04b097cb08c974e72690ee563c5b9e79b57a678c3af133623d3dbfa0120b9df3c89a16c12dd3f22829d63371d6d432c467a1df3f1c3d7861",
       "expectedAccount": "provider:acct",
       "statementKeyPub": "k2",
       "decision": "accept",
@@ -175,7 +175,7 @@
         "seq": 2,
         "prev": "40a010dd34adcfbb81462cdcf46c11e22cce4985335e8b625da9ae355d04c793"
       },
-      "headSignature": "1662b35c0286c0dd76530963009d2d1dbc92ea00b0be9afc8f039288c4358a0004e7383bde2fbadf6295507643232706f2698a4a1661d319d13545ffeb147143",
+      "headSignature": "1a4a01e2ae2b520c38d9709bc460554744b3471a903846f83f25936777e46176ceb100725c5e3cbb89408506b4cf9d9d7c1eee00bd76ee0626c4cca1a7b7f63fd4d5be2e324dce09566f46e50d18442a95428714a7294d8c087b86c680b115e7",
       "expectedAccount": "provider:acct",
       "statementKeyPub": "k1",
       "decision": "superseded"
@@ -219,7 +219,7 @@
         "seq": 1,
         "prev": "99a6ab713acb0236c7f8e31304e3b48063cf2027ef06b7b8865810917433f8dd"
       },
-      "headSignature": "a0f7b758c5a8aa8fe68154a68a78964c56e53f4f4d1bb359845828db1e35bf406d8d7df00f6066c49e5ea7de63ca205043c8e6e0e8be7e5589e7605000174a0c",
+      "headSignature": "7fa58f0661ccb362bbe24385f2d50947eb750b05346cf39809e2b27500e654939c4a36b6ae1f43a259cc1d5408505d2037b95efe732676380e9233ebeed46484b3d473d15b1f43badaecd34eddf52f81b0d2e37d0ff4003f023a9f301887d3a9",
       "expectedAccount": "provider:acct",
       "statementKeyPub": "kf2",
       "decision": "unlinked"
@@ -251,7 +251,7 @@
         "issuedAt": 1700000000000,
         "maxAgeMs": 60000
       },
-      "headSignature": "8b99e68ebff3d68719c69862a9db835293bbe2dcb65170ff93fda13cf4485d4245ea7dd06310ee2437c9f3dd1a4ab0bab95d044debba809b2c115f83de78c4e7",
+      "headSignature": "cc985208323947a42bf7e903f26af8cf05a9056d43cf771eb967cdeb6e562e89a172535de1d9d6dcbf9565a78325bfc43dcbc2942c452e1024f2ba28abb157fd770786ae7db2b296031b372edb8a7e9dcf71414960a51b2fdb0d55d4f955199a",
       "expectedAccount": "provider:acct",
       "statementKeyPub": "sea-attacker",
       "decision": "head-mismatch"
@@ -283,7 +283,7 @@
         "issuedAt": 1700000000000,
         "maxAgeMs": 60000
       },
-      "headSignature": "8b99e68ebff3d68719c69862a9db835293bbe2dcb65170ff93fda13cf4485d4245ea7dd06310ee2437c9f3dd1a4ab0bab95d044debba809b2c115f83de78c4e7",
+      "headSignature": "cc985208323947a42bf7e903f26af8cf05a9056d43cf771eb967cdeb6e562e89a172535de1d9d6dcbf9565a78325bfc43dcbc2942c452e1024f2ba28abb157fd770786ae7db2b296031b372edb8a7e9dcf71414960a51b2fdb0d55d4f955199a",
       "expectedAccount": "provider:other",
       "statementKeyPub": "sea-attacker",
       "decision": "accept",
@@ -303,7 +303,7 @@
       "issuedAt": 1700000000000,
       "maxAgeMs": 60000,
       "entryHash": "7c52e49c2ec1806da5af5ce8e14be7e23f6ef237da19bfaf16f30aaafb6b1703",
-      "headSignature": "0d7f8469be3ed22cbf1dbbc0d660087e69545941a292b99599de5c77ba46b3692285b61cbe5fd3a4dcc41a18263e3cb51093861eed9f7007f907af47d756a493",
+      "headSignature": "23448c7d0d5a2079e0d2146fd04ba528331bac210393068b5c1b5e378a3435d4cfb83f30f7bef9cb78da21c7321d1e5c2da739be1fa82d99618cf0eda27fc6ad88e2cce9f35e6f42bb581972bd836432f3453028efd4def352cdf5c3089b5b57",
       "expectedAccount": "provider:acct",
       "statementKeyPub": "sea-1024",
       "decision": "accept",
@@ -336,7 +336,7 @@
         "issuedAt": 1700000000000,
         "maxAgeMs": 60000
       },
-      "headSignature": "3993e75eac08ce3f59e9e7c4d78540683ca631181522327463865bed6e1bc1425b7352df217e3fdae1bcc7ef86af59325f6124f4f26f366018a602c41fb69f51",
+      "headSignature": "7ad83f560f6cc0c210ebec8876799486d2a09ee518cf45ea5fdc0f674957d5ffa2e07c5121f3bf6434c867f743d516ce18283a510fcbb2616e5a394536f3b35a4313d4c1bc7f1bc3b0a02c9b2b6d75056d40cd9925e6ac6abc260b772094d583",
       "expectedAccount": "provider:acct",
       "statementKeyPub": "sea-next",
       "decision": "accept",
@@ -427,7 +427,7 @@
         "issuedAt": 1700000000000,
         "maxAgeMs": 60000
       },
-      "headSignature": "3993e75eac08ce3f59e9e7c4d78540683ca631181522327463865bed6e1bc1425b7352df217e3fdae1bcc7ef86af59325f6124f4f26f366018a602c41fb69f51",
+      "headSignature": "7ad83f560f6cc0c210ebec8876799486d2a09ee518cf45ea5fdc0f674957d5ffa2e07c5121f3bf6434c867f743d516ce18283a510fcbb2616e5a394536f3b35a4313d4c1bc7f1bc3b0a02c9b2b6d75056d40cd9925e6ac6abc260b772094d583",
       "expectedAccount": "provider:acct",
       "statementKeyPub": "sea-next",
       "decision": "stale"
@@ -459,7 +459,7 @@
         "issuedAt": 1700000005001,
         "maxAgeMs": 60000
       },
-      "headSignature": "b1893d310b94474f404a322c85328bff03538864963773bcd99dd982b672926f6cefd0f8c62ef9452e2cf96ad45da617a3948f15dae2417099dc6a334e441664",
+      "headSignature": "7c8cbae59fda68f99516a5f05fe6cba0a644983255cd8ec5618415fbffca607e5813c4348ec8c8681d966463ebe85c79552995f77023fbd5799da8cc01435cfb3409944ffcb714104a3d3e99f3ed4b39f6b2b74328c198045cb9507cd87b1d3d",
       "expectedAccount": "provider:acct",
       "statementKeyPub": "sea-next",
       "decision": "stale"
@@ -491,7 +491,7 @@
         "issuedAt": 1700000005000,
         "maxAgeMs": 60000
       },
-      "headSignature": "108d7dac5043a514af8bb0ffe72b9ed450d3c344d762daed1953be309b48f5b304614904188eb52df439db881a888e25100839041b78768f1c6ab7cc1dc76611",
+      "headSignature": "7b65a483effe962270d1dc78982320c39e1481294df325e6e58318b4b8b726ce9a80b155610711e26330fef46fc8d1f237dd91ea9c916b2faef4ea8037a9ebaceff015eebda00ee179015db95eca142a99c28c09cc81bb0260b993030a38044d",
       "expectedAccount": "provider:acct",
       "statementKeyPub": "sea-next",
       "decision": "accept",
@@ -524,7 +524,7 @@
         "issuedAt": 1700000000000,
         "maxAgeMs": 86400000
       },
-      "headSignature": "fa2cd255dfd821a614a7563475a5b11370d3e194a02ff27d63dcb48cc6ccd4fa0e28032a16e19b2e32d6357b5cf08f26154be65a13f5d07ac8cbd5cf50570eb6",
+      "headSignature": "8cd6fe7ae0ac3a13e43a39b59bcd23f2681e4231547e6e8f18bc227b22dc3df2677a088e4370d039c1a7e89ebc684c3b035d336d62591395b2d1c99d7076e8476ba4bdc9bd723b635b4b579b2d47ebe4e2f00be84c7293f028a61103788ba47b",
       "expectedAccount": "provider:acct",
       "statementKeyPub": "sea-next",
       "decision": "stale"
@@ -556,7 +556,7 @@
         "issuedAt": 1700000000000,
         "maxAgeMs": 86400000
       },
-      "headSignature": "fa2cd255dfd821a614a7563475a5b11370d3e194a02ff27d63dcb48cc6ccd4fa0e28032a16e19b2e32d6357b5cf08f26154be65a13f5d07ac8cbd5cf50570eb6",
+      "headSignature": "8cd6fe7ae0ac3a13e43a39b59bcd23f2681e4231547e6e8f18bc227b22dc3df2677a088e4370d039c1a7e89ebc684c3b035d336d62591395b2d1c99d7076e8476ba4bdc9bd723b635b4b579b2d47ebe4e2f00be84c7293f028a61103788ba47b",
       "expectedAccount": "provider:acct",
       "statementKeyPub": "sea-next",
       "decision": "accept",
@@ -709,7 +709,7 @@
         "seq": 0,
         "prev": "none"
       },
-      "headSignature": "1662b35c0286c0dd76530963009d2d1dbc92ea00b0be9afc8f039288c4358a0004e7383bde2fbadf6295507643232706f2698a4a1661d319d13545ffeb147143",
+      "headSignature": "1a4a01e2ae2b520c38d9709bc460554744b3471a903846f83f25936777e46176ceb100725c5e3cbb89408506b4cf9d9d7c1eee00bd76ee0626c4cca1a7b7f63fd4d5be2e324dce09566f46e50d18442a95428714a7294d8c087b86c680b115e7",
       "expectedAccount": "provider:acct",
       "statementKeyPub": "k1",
       "decision": "accept",
@@ -742,7 +742,7 @@
         "seq": 0,
         "prev": "none"
       },
-      "headSignature": "1662b35c0286c0dd76530963009d2d1dbc92ea00b0be9afc8f039288c4358a0004e7383bde2fbadf6295507643232706f2698a4a1661d319d13545ffeb147143",
+      "headSignature": "1a4a01e2ae2b520c38d9709bc460554744b3471a903846f83f25936777e46176ceb100725c5e3cbb89408506b4cf9d9d7c1eee00bd76ee0626c4cca1a7b7f63fd4d5be2e324dce09566f46e50d18442a95428714a7294d8c087b86c680b115e7",
       "expectedAccount": "provider:acct",
       "statementKeyPub": "k1",
       "decision": "unlinked"

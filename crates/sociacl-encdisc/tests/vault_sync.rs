@@ -25,7 +25,7 @@ fn shared_sync_head_transcript_and_parser_boundaries() {
     too_large.issued_at = u64::MAX;
     assert!(vault_sync_head_signing_bytes(&too_large).is_err());
     let mut changed_signature = head.clone();
-    changed_signature.sig = "B".repeat(86);
+    changed_signature.sig = "B".repeat(128);
     assert_eq!(vault_sync_head_floor(&head).unwrap(), vault_sync_head_floor(&changed_signature).unwrap());
 }
 
@@ -33,7 +33,7 @@ fn shared_sync_head_transcript_and_parser_boundaries() {
 fn authenticated_head_requires_current_history_and_expected_namespace() {
     let mut head = parse_vault_sync_head(&vector()["head"]).unwrap();
     let owner = parse_principal_id(&head.owner).unwrap();
-    let mut scalar = [0u8; 32]; scalar[31] = 1;
+    let mut scalar = [0u8; 48]; scalar[47] = 1;
     head.sig = sign_with_keyring(&scalar, &vault_sync_head_signing_bytes(&head).unwrap(), &owner).unwrap();
     let jwks = Jwks { keys: vec![] };
     let links = Default::default();
@@ -46,7 +46,7 @@ fn authenticated_head_requires_current_history_and_expected_namespace() {
     assert!(verify_vault_sync_head(&head, &head.owner, &"56".repeat(32), &[], &ctx).is_err());
     assert!(verify_vault_sync_head(&head, "wrong-owner", &head.vault_id, &[], &ctx).is_err());
     for patch in [json!({"indexDigest":"45".repeat(32)}), json!({"keybagDigest":"45".repeat(32)}),
-        json!({"minimumProfile":2}), json!({"sig":"A".repeat(86)})] {
+        json!({"minimumProfile":2}), json!({"sig":"A".repeat(128)})] {
         let mut value = vector()["head"].clone();
         value["sig"] = json!(head.sig);
         value.as_object_mut().unwrap().extend(patch.as_object().unwrap().clone());
@@ -56,7 +56,7 @@ fn authenticated_head_requires_current_history_and_expected_namespace() {
     ctx.now = 9;
     assert!(verify_vault_sync_head(&head, &head.owner, &head.vault_id, &[], &ctx).is_err());
     ctx.now = 20;
-    let other = parse_principal_id("fPJ7GI0DT36KUjgDBLUaw8CJaeJ38hs1pgtI_EdmmXg.B3dVENuO0EApPZrGn3Qw27p9reY86YIpngS3nSJ4c9E").unwrap();
+    let other = parse_principal_id("CNmZBXuj0tlpJgBFxVuX8IkCWVmm9DTWUdIH0Z-5bp5P4Ohuvg5k-FuWqcdSld9h.joDx-lsbPO23v-jf_W26dLJ12HW8bMQ-kE5QXyVqtCVf_UPpTTniLWFQHnAKlA6A").unwrap();
     let retired = |p: &PrincipalId, at, until| {
         let mut state = history_state(p, &[], at, until);
         state.current_key = other.clone();

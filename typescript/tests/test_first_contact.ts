@@ -16,7 +16,7 @@ function signed(patch: Partial<FirstContactRequest> = {}, scalar = 1): FirstCont
   const request = { ...raw, ...patch };
   const sender = parsePrincipalId(raw.sender); assert.equal(sender.ok, true);
   if (!sender.ok) throw Error('fixture principal');
-  const key = new Uint8Array(32); key[31] = scalar;
+  const key = new Uint8Array(48); key[47] = scalar;
   const result = signWithKeyring(key, firstContactRequestBytes(request), sender.value);
   if (!result.ok) throw Error(result.reason);
   return { ...request, sig: result.value };
@@ -150,7 +150,7 @@ test('discovery authenticates before committing floors and refuses a signed same
   const { IDBFactory } = createRequire(new URL('../ids/package.json', import.meta.url))('fake-indexeddb');
   const signDescriptor=(descriptor:any)=>{
     const value={v:1 as const,owner:raw.sender,issuedAt:ctx.now,descriptor};
-    const key=new Uint8Array(32);key[31]=1;
+    const key=new Uint8Array(48);key[47]=1;
     const signature=signWithKeyring(key,firstContactDescriptorBytes(value),raw.sender);
     if(!signature.ok)throw Error(signature.reason);
     return {...value,sig:signature.value};
@@ -161,7 +161,7 @@ test('discovery authenticates before committing floors and refuses a signed same
     anchor:firstContactDescriptorFloor(signed),now:()=>ctx.now,create:true,indexedDB:new IDBFactory()});
   assert.deepEqual(await observeFirstContactDescriptor(signed,raw.sender,store,[],ctx),signed);
   const newer=signDescriptor({...descriptor,revision:descriptor.revision+1});
-  await assert.rejects(observeFirstContactDescriptor({...newer,sig:'A'.repeat(86)},raw.sender,store,[],ctx));
+  await assert.rejects(observeFirstContactDescriptor({...newer,sig:'A'.repeat(128)},raw.sender,store,[],ctx));
   assert.deepEqual(await store.read(),firstContactDescriptorFloor(signed));
   await observeFirstContactDescriptor(newer,raw.sender,store,[],ctx);
   await assert.rejects(observeFirstContactDescriptor(signed,raw.sender,store,[],ctx));
@@ -238,7 +238,7 @@ test('sender retries exact encrypted bytes and checks signed descriptor floors b
   const descriptor={...vectors.descriptor,encryptionEpub:raw.replyEpub};
   const signDescriptor=(d:typeof descriptor)=>{
     const candidate={v:1 as const,owner:raw.sender,issuedAt:ctx.now,descriptor:d};
-    const key=new Uint8Array(32);key[31]=1;
+    const key=new Uint8Array(48);key[47]=1;
     const s=signWithKeyring(key,firstContactDescriptorBytes(candidate),raw.sender);if(!s.ok)throw Error(s.reason);
     return {...candidate,sig:s.value};
   };
@@ -247,7 +247,7 @@ test('sender retries exact encrypted bytes and checks signed descriptor floors b
     now:()=>now,create:true,indexedDB:new IDBFactory()});
   const state=()=>({rotations:[],context:{...ctx,now}});
   let calls=0;const transmitted:Uint8Array[]=[];
-  await assert.rejects(prepareFirstContactSubmission(signed(),{...advertisement,sig:'A'.repeat(86)},raw.sender,floor,state,state));
+  await assert.rejects(prepareFirstContactSubmission(signed(),{...advertisement,sig:'A'.repeat(128)},raw.sender,floor,state,state));
   const prepared=await prepareFirstContactSubmission(signed(),advertisement,raw.sender,floor,state,state);
   await assert.rejects(prepared.submit(async(channel,body)=>{
     calls++;assert.equal(channel,descriptor.channelId);transmitted.push(new Uint8Array(body));body.fill(0);throw Error('lost response');
@@ -267,7 +267,7 @@ test('sender deadline aborts transport and expiry refuses retry without a new wr
   const { IDBFactory }=createRequire(new URL('../ids/package.json',import.meta.url))('fake-indexeddb');
   const descriptor={...vectors.descriptor,encryptionEpub:raw.replyEpub};
   const candidate={v:1 as const,owner:raw.sender,issuedAt:ctx.now,descriptor};
-  const key=new Uint8Array(32);key[31]=1;
+  const key=new Uint8Array(48);key[47]=1;
   const s=signWithKeyring(key,firstContactDescriptorBytes(candidate),raw.sender);if(!s.ok)throw Error(s.reason);
   const advertisement={...candidate,sig:s.value};let now=ctx.now;
   const floor=await openFirstContactFloor({name:'send-expiry',owner:raw.sender,anchor:firstContactDescriptorFloor(advertisement),now:()=>now,create:true,indexedDB:new IDBFactory()});

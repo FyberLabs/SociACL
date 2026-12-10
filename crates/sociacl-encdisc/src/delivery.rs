@@ -451,6 +451,7 @@ fn decrypt(
 
 #[cfg(test)]
 mod tests {
+    use crate::sea::test_keys::{signing_pair as scalar_sea, wrapping_pair as wrapping_scalar};
     use super::*;
     use crate::limits::DELIVERY_BLOB_MAX;
     use crate::recovery::MemoryRecoveryStore;
@@ -505,7 +506,7 @@ mod tests {
             wrap_id,
             epub: g["epub"].as_str().unwrap().to_string(),
             ciphertext_hex: "aa".repeat(bytes),
-            signature: "ab".repeat(64),
+            signature: "ab".repeat(96),
             class: WrapClass::Delivery,
         };
         let transport =
@@ -676,7 +677,7 @@ mod tests {
                 .unwrap_err();
         assert!(matches!(wrong_device, EncDiscError::WrapRejected));
         let mut wrong_id = wrap.clone();
-        wrong_id.wrap_id = parse_object_id("wrap_p_60fed4ba255a9d31c961eb74c6356d68c049b8923b61fa6ce669622e60f29fb67903fe1008b8bc99a41ae9e95628bc64f2f1b20c2d7e9f5177a3c294d4462299_00112233445566778899aabbccddee00").unwrap();
+        wrong_id.wrap_id = parse_object_id("wrap_p_07c230d20b5acb84e2751245cfea6c662892bcf8486a018127aa5e16049a6fdd8ab5326d0f69b5b708eb595ab4ed6ef65577b0db3bcbd4a0a84306e0336ef65c3b79949f873b5b34d1b668feeb44143a25bfe079dc4bec36e82e87ae642419e9_00112233445566778899aabbccddee00").unwrap();
         let wrong_wrap =
             open_delivered_keyring(&transport, &wrong_id, keyring.principal(), 0, &[], &ctx)
                 .unwrap_err();
@@ -722,9 +723,9 @@ mod tests {
         .unwrap();
         let delivery = &v["delivery"];
         let transport_pub = delivery["transportPub"].as_str().unwrap();
-        let genesis_id = parse_object_id("wrap_p_60fed4ba255a9d31c961eb74c6356d68c049b8923b61fa6ce669622e60f29fb67903fe1008b8bc99a41ae9e95628bc64f2f1b20c2d7e9f5177a3c294d4462299_00112233445566778899aabbccddee01").unwrap();
+        let genesis_id = parse_object_id("wrap_p_07c230d20b5acb84e2751245cfea6c662892bcf8486a018127aa5e16049a6fdd8ab5326d0f69b5b708eb595ab4ed6ef65577b0db3bcbd4a0a84306e0336ef65c3b79949f873b5b34d1b668feeb44143a25bfe079dc4bec36e82e87ae642419e9_00112233445566778899aabbccddee01").unwrap();
         let first_id = parse_object_id(delivery["wrapId"].as_str().unwrap()).unwrap();
-        let second_id = parse_object_id("wrap_p_60fed4ba255a9d31c961eb74c6356d68c049b8923b61fa6ce669622e60f29fb67903fe1008b8bc99a41ae9e95628bc64f2f1b20c2d7e9f5177a3c294d4462299_00112233445566778899aabbccddee02").unwrap();
+        let second_id = parse_object_id("wrap_p_07c230d20b5acb84e2751245cfea6c662892bcf8486a018127aa5e16049a6fdd8ab5326d0f69b5b708eb595ab4ed6ef65577b0db3bcbd4a0a84306e0336ef65c3b79949f873b5b34d1b668feeb44143a25bfe079dc4bec36e82e87ae642419e9_00112233445566778899aabbccddee02").unwrap();
         let genesis =
             crate::seal_account_backup(&account, transport_pub, &genesis_id, &[], &ctx, &mut store)
                 .unwrap();
@@ -943,11 +944,11 @@ mod tests {
         let (genesis_pub, _genesis_priv) =
             scalar_sea(ring["witnessed"]["genesisScalar"].as_u64().unwrap() as u16);
         let (genesis_epub, genesis_epriv) =
-            scalar_sea(ring["witnessed"]["genesisEpubScalar"].as_u64().unwrap() as u16);
+            wrapping_scalar(ring["witnessed"]["genesisEpubScalar"].as_u64().unwrap() as u16);
         let (current_pub, current_priv) =
             scalar_sea(ring["witnessed"]["currentScalar"].as_u64().unwrap() as u16);
         let (current_epub, current_epriv) =
-            scalar_sea(ring["witnessed"]["epubScalar"].as_u64().unwrap() as u16);
+            wrapping_scalar(ring["witnessed"]["epubScalar"].as_u64().unwrap() as u16);
         let ctx = &records["context"];
         let jwks: Jwks = serde_json::from_value(ctx["jwks"].clone()).unwrap();
         let policy: SiwePolicy = serde_json::from_value(ctx["policy"].clone()).unwrap();
@@ -1017,7 +1018,7 @@ mod tests {
             p256::SecretKey::from_slice(&hexutil::decode_hex(&format!("{:064x}", 7u32)).unwrap())
                 .unwrap();
         let nonce = [9u8; 12];
-        let wrap_id = parse_object_id("wrap_p_60fed4ba255a9d31c961eb74c6356d68c049b8923b61fa6ce669622e60f29fb67903fe1008b8bc99a41ae9e95628bc64f2f1b20c2d7e9f5177a3c294d4462299_00112233445566778899aabbccddee03").unwrap();
+        let wrap_id = parse_object_id("wrap_p_07c230d20b5acb84e2751245cfea6c662892bcf8486a018127aa5e16049a6fdd8ab5326d0f69b5b708eb595ab4ed6ef65577b0db3bcbd4a0a84306e0336ef65c3b79949f873b5b34d1b668feeb44143a25bfe079dc4bec36e82e87ae642419e9_00112233445566778899aabbccddee03").unwrap();
         let wrap = deliver_keyring_with(
             &keyring,
             transport.sea_pub(),
@@ -1131,7 +1132,7 @@ mod tests {
             assert!(matches!(refused, Err(EncDiscError::StoreRejected)));
         }
         assert!(store.list_wraps(&principal).unwrap().is_empty());
-        let wrap_id = parse_object_id("wrap_p_60fed4ba255a9d31c961eb74c6356d68c049b8923b61fa6ce669622e60f29fb67903fe1008b8bc99a41ae9e95628bc64f2f1b20c2d7e9f5177a3c294d4462299_00112233445566778899aabbccddee11").unwrap();
+        let wrap_id = parse_object_id("wrap_p_07c230d20b5acb84e2751245cfea6c662892bcf8486a018127aa5e16049a6fdd8ab5326d0f69b5b708eb595ab4ed6ef65577b0db3bcbd4a0a84306e0336ef65c3b79949f873b5b34d1b668feeb44143a25bfe079dc4bec36e82e87ae642419e9_00112233445566778899aabbccddee11").unwrap();
         put_dummy(
             &mut store,
             &principal,
@@ -1308,7 +1309,7 @@ mod tests {
             wrap_id: wrap_id.clone(),
             epub: epub.to_string(),
             ciphertext_hex: ciphertext_hex.to_string(),
-            signature: "ab".repeat(64),
+            signature: "ab".repeat(96),
             class,
         }
     }
@@ -1330,7 +1331,7 @@ mod tests {
             ecdh_x(&secret, &peer).unwrap()
         };
         let ephemeral_sea = sea::sea_pub_from_point(&peer).unwrap();
-        let wrap_id = parse_object_id("wrap_p_60fed4ba255a9d31c961eb74c6356d68c049b8923b61fa6ce669622e60f29fb67903fe1008b8bc99a41ae9e95628bc64f2f1b20c2d7e9f5177a3c294d4462299_00112233445566778899aabbccddee09").unwrap();
+        let wrap_id = parse_object_id("wrap_p_07c230d20b5acb84e2751245cfea6c662892bcf8486a018127aa5e16049a6fdd8ab5326d0f69b5b708eb595ab4ed6ef65577b0db3bcbd4a0a84306e0336ef65c3b79949f873b5b34d1b668feeb44143a25bfe079dc4bec36e82e87ae642419e9_00112233445566778899aabbccddee09").unwrap();
         let aes_key = kdf_backup(
             DOMAIN_DELIVERY_BIND,
             &shared,
@@ -1380,18 +1381,6 @@ mod tests {
             g["contactLaneSecret"].as_str().unwrap(),
         )
         .unwrap()
-    }
-
-    fn scalar_sea(n: u16) -> (String, Zeroizing<String>) {
-        let mut bytes = [0u8; 32];
-        bytes[30] = (n >> 8) as u8;
-        bytes[31] = n as u8;
-        let secret = p256::SecretKey::from_slice(&bytes).unwrap();
-        bytes.zeroize();
-        (
-            crate::sea::sea_pub_from_secret(&secret).unwrap(),
-            crate::sea::sea_priv_from_secret(&secret).unwrap(),
-        )
     }
 
     struct Hold {

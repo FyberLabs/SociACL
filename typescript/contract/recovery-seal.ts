@@ -7,7 +7,7 @@
  * browser loads.
  */
 import { createCipheriv, createDecipheriv } from "node:crypto";
-import { parsePrincipalId, type PrincipalId, type ResolutionContext } from "../ids/src/index.js";
+import { parsePrincipalId, type PrincipalId, type EncryptionPublicKey, type ResolutionContext } from "../ids/src/index.js";
 import { AccountKeyring } from "./account-keyring.ts";
 import { canonicalDecimal } from "./canonical.ts";
 import { decodeKeyring, encodeKeyring } from "./keyring-codec.ts";
@@ -36,7 +36,7 @@ export type RecoveryEnvelope = {
   readonly principal: PrincipalId;
   readonly rotationSeq: number;
   readonly signingPub: PrincipalId;
-  readonly epub: PrincipalId;
+  readonly epub: EncryptionPublicKey;
   readonly bytes: Uint8Array;
 };
 

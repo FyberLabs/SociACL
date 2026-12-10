@@ -86,7 +86,7 @@ pub fn parse_first_contact_request(row: &Value) -> Result<FirstContactRequest, R
     let reply_epub = parse_encryption_public_key(row["replyEpub"].as_str().ok_or(Reason::NotString)?)?;
     let sig = string(&row["sig"])?;
     let message = string(&row["message"])?;
-    if sig.len() != 86 || !sig.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-')
+    if sig.len() != 128 || !sig.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-')
         || message.len() > FIRST_CONTACT_MAX_MESSAGE_BYTES {
         return Err(Reason::BadRecord);
     }

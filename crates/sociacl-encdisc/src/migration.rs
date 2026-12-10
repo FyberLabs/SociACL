@@ -483,7 +483,7 @@ pub fn open_migrated_item(
     owner_pub: &str,
     object: &str,
 ) -> Result<Vec<u8>, EncDiscError> {
-    if object.is_empty() || owner_pub.is_empty() || sea::parse_sea_point(owner_pub).is_err() {
+    if object.is_empty() || owner_pub.is_empty() || sociacl_ids::parse_principal_id(owner_pub).is_err() {
         return Err(EncDiscError::MigrationRejected);
     }
     let opened = open_item_fields(blob, dek)?;
@@ -864,7 +864,7 @@ fn align_enrolled(
             || enrolled.sea_pub.is_empty()
             || enrolled.identity_pub != enrolled.sea_pub
             || sea::parse_sea_point(&enrolled.epub).is_err()
-            || sea::parse_sea_point(&enrolled.sea_pub).is_err()
+            || sociacl_ids::parse_principal_id(&enrolled.sea_pub).is_err()
         {
             return Err(EncDiscError::MigrationRejected);
         }
@@ -1279,7 +1279,7 @@ fn safe_int(value: u64) -> Result<(), EncDiscError> {
 }
 
 fn is_signature(value: &str) -> bool {
-    value.len() == 128 && is_lower_hex(value)
+    value.len() == 192 && is_lower_hex(value)
 }
 
 fn is_digest(value: &str) -> bool {
@@ -1299,8 +1299,9 @@ mod tests {
 
     #[test]
     fn an_invalid_principal_is_not_admitted_as_an_empty_soul() {
-        let object = sociacl_ids::parse_object_id("item_p_6b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c2964fe342e2fe1a7f9b8ee7eb4a7c0f9e162bce33576b315ececbb6406837bf51f5_11111111111111111111111111111111").unwrap();
-        let owner = sociacl_ids::parse_principal_id("axfR8uEsQkf4vOblY6RA8ncDfYEt6zOg9KE5RdiYwpY.T-NC4v4af5uO5-tKfA-eFivOM1drMV7Oy7ZAaDe_UfU").unwrap();
+        let (public, _) = crate::sea::test_keys::signing_pair(1);
+        let owner = sociacl_ids::parse_principal_id(&public).unwrap();
+        let object = sociacl_ids::mint_object_id("item", &owner).unwrap().object_id().clone();
         let migration = ProtocolMigration {
             object: object.clone(),
             from_version: 1,

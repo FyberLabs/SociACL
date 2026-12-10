@@ -1,7 +1,7 @@
 /** Client-side producers for existing private-media transcripts. These do not
  * establish enrollment, current authorization, settlement or freshness. */
 import { compareStrings } from '../ids/src/compare-strings.js';
-import { p256 } from '@noble/curves/nist.js';
+import { p384 } from '@noble/curves/nist.js';
 import { data, integer, hex, unb64 } from '../ids/src/util.js';
 import { parsePrincipalId, parseObjectId, objectPrincipal, signWithKeyring } from '../ids/src/index.js';
 import { grantPayloadBytes, epochRevisionId, epochStatusBytes } from './canonical.ts';
@@ -32,10 +32,10 @@ function list(input: unknown): unknown[] {
 function sign(scalar: Uint8Array, currentKey: string, bytes: Uint8Array): string {
   const result = signWithKeyring(scalar, bytes, principal(currentKey));
   if (!result.ok) throw Error('Private media signing key mismatch');
-  const signature = p256.Signature.fromBytes(unb64(result.value), 'compact');
+  const signature = p384.Signature.fromBytes(unb64(result.value), 'compact');
   // The private-media Rust transcript requires low-S; identity signatures also
   // accept high-S, so normalize only this producer's output.
-  const canonical = signature.hasHighS() ? new p256.Signature(signature.r, p256.Point.Fn.ORDER - signature.s) : signature;
+  const canonical = signature.hasHighS() ? new p384.Signature(signature.r, p384.Point.Fn.ORDER - signature.s) : signature;
   return hex(canonical.toBytes('compact'));
 }
 function mediaSnapshot(input: unknown): AclSnapshotBody {

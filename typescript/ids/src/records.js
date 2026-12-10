@@ -1,12 +1,12 @@
 import { compareStrings } from './compare-strings.js';
 import { webUri } from './uri.js';
 import { witnessPoint } from "./witness-key.js";
-import { p256, p384 } from '@noble/curves/nist.js';
+import { p384 } from '@noble/curves/nist.js';
 import { secp256k1 } from '@noble/curves/secp256k1.js';
 import { sha256 } from '@noble/hashes/sha2.js';
 import { keccak_256 } from '@noble/hashes/sha3.js';
 import { ok, fail, text, data, integer, b64, unb64, hex, unhex, utf8, lp } from './util.js';
-import { parsePrincipalId, parseObjectId, objectPrincipal, parseEip55, parseOidcCredential, checksum } from './ids.js';
+import { parseEncryptionPublicKey, parsePrincipalId, parseObjectId, objectPrincipal, parseEip55, parseOidcCredential, checksum } from './ids.js';
 import { uniqueJson } from './json.js';
 import { verifyOwnerSignOffReceipt } from './owner-history-receipt.js';
 import {
@@ -27,7 +27,7 @@ export {
   parseOwnerMembershipAssent, parseOwnerObjectSet, parseOwnerGroupCancel,
   membershipAssentBytes, ownerObjectSetBytes, groupCancelBytes,
 } from './owner-group-rows.js';
-/** @import {PrincipalId, Eip55, Result, WalletLink, OidcLink, Rotate, Revoke, GenesisEpub, IdentityRecord, UnsignedRecord, Jwks, Siwe, ResolutionContext, SiwePolicy, HistoryResolver, KeyState, Diagnostic, Resolution, ResolvedAccount, SignedAt, AclAttestation, SeeGrant, OwnerChainContext, OwnerSignOffEvidence, OwnerHistoryContext, ResolvedOwnerHistory, OwnerRotate} from './types.js' */
+/** @import {EncryptionPublicKey, PrincipalId, Eip55, Result, WalletLink, OidcLink, Rotate, Revoke, GenesisEpub, IdentityRecord, UnsignedRecord, Jwks, Siwe, ResolutionContext, SiwePolicy, HistoryResolver, KeyState, Diagnostic, Resolution, ResolvedAccount, SignedAt, AclAttestation, SeeGrant, OwnerChainContext, OwnerSignOffEvidence, OwnerHistoryContext, ResolvedOwnerHistory, OwnerRotate} from './types.js' */
 
 /** @param {Record<string, unknown>} r @param {string[]} keys */
 const only = (r, keys) => Object.keys(r).every(k => keys.includes(k));
@@ -89,8 +89,8 @@ function record(x, unsigned = false) {
   const common = ['v', 'kind', 'principal', 'issuedAt'];
   if (r.kind === 'genesis-epub') {
     if (!only(r, [...common, 'epub', 'keySig', 'attest'])) return fail('bad-record');
-    const epub = parsePrincipalId(r.epub); if (!epub.ok) return epub;
-    if (epub.value === principal.value) return fail('bad-record');
+    const epub = parseEncryptionPublicKey(r.epub); if (!epub.ok) return epub;
+    if (String(epub.value) === principal.value) return fail('bad-record');
     const keySig = unsigned ? ok('') : text(r.keySig, 128); if (!keySig.ok) return keySig;
     const attest = unsigned ? ok('') : text(r.attest, 16384); if (!attest.ok) return attest;
     return ok(Object.freeze({ ...base, kind: 'genesis-epub', epub: epub.value, keySig: keySig.value, attest: attest.value }));
@@ -127,7 +127,7 @@ function record(x, unsigned = false) {
   const retainedLinks = retained.value;
   const prev = parsePrincipalId(r.prevKey); if (!prev.ok) return prev;
   const next = parsePrincipalId(r.nextKey); if (!next.ok) return next;
-  const nextEpub = hasEpub ? parsePrincipalId(r.nextEpub) : undefined; if (nextEpub && !nextEpub.ok) return nextEpub;
+  const nextEpub = hasEpub ? parseEncryptionPublicKey(r.nextEpub) : undefined; if (nextEpub && !nextEpub.ok) return nextEpub;
   const sig = unsigned ? ok('') : text(r.nextSig, 128); if (!sig.ok) return sig;
   const attest = unsigned ? ok('') : text(r.attest, 128 * 1024); if (!attest.ok) return attest;
   const ad = data(r.authorizer); if (!ad.ok) return ad;
@@ -154,8 +154,8 @@ function rotationCandidate(x) {
   return candidate.ok ? candidate : parsed;
 }
 /** Presence of nextEpub is the v2/v3 discriminator on a parsed rotation.
- * @param {{nextEpub?: PrincipalId}} r
- * @returns {r is {nextEpub: PrincipalId}}
+ * @param {{nextEpub?: EncryptionPublicKey}} r
+ * @returns {r is {nextEpub: EncryptionPublicKey}}
  */
 function hasNextEpub(r) {
   return Object.hasOwn(r, 'nextEpub');
@@ -180,7 +180,7 @@ function bytes(r) {
 export function linkId(r) { const b = signingBytes(r); return b.ok ? ok(hex(sha256(b.value))) : b; }
 /** @param {PrincipalId} p @param {string} sig @param {Uint8Array} message */
 function keyVerify(p, sig, message) {
-  try { return p256.verify(unb64(sig), message, new Uint8Array([4, ...unb64(p.slice(0, 43)), ...unb64(p.slice(44))]), { prehash: true, lowS: false, format: 'compact' }); }
+  try { return p384.verify(unb64(sig), message, new Uint8Array([4, ...unb64(p.slice(0, 64)), ...unb64(p.slice(65))]), { prehash: true, lowS: false, format: 'compact' }); }
   catch { return false; }
 }
 /** @param {number} issuedAt @param {number} now @param {number} [skew] */
@@ -459,7 +459,7 @@ function checkRotateBody(r, currentKey, ctx, diagnostics, requireAttest) {
   const t = requireAttest ? time(r.issuedAt, ctx.now, skew) : requestTime(r.issuedAt, ctx.now, skew);
   if (!t.ok) return t;
   if (r.prevKey !== currentKey || r.nextKey === currentKey) return fail('bad-sequence');
-  if (hasNextEpub(r) && (r.nextEpub === r.nextKey || r.nextEpub === r.prevKey)) return fail('bad-sequence');
+  if (hasNextEpub(r) && (String(r.nextEpub) === r.nextKey || String(r.nextEpub) === r.prevKey)) return fail('bad-sequence');
   if (!keyVerify(r.nextKey,r.nextSig,bytes(r))) return fail('bad-signature');
   if (requireAttest) {
     // Historical records verify as of issuedAt. The upper bound against ctx.now is `time` above.
@@ -594,13 +594,13 @@ export function resolveOwnerHistory(genesis, rotations, ctx) {
 }
 /** nextEpub is a fresh point, and a later signing key is not an earlier epub.
  * `bindingEpub` is the in-force witnessed genesis epub, or null.
- * @param {Rotate} raw @param {PrincipalId} genesis @param {readonly Rotate[]} history @param {PrincipalId|null} bindingEpub */
+ * @param {Rotate} raw @param {PrincipalId} genesis @param {readonly Rotate[]} history @param {EncryptionPublicKey|null} bindingEpub */
 function reusesEpub(raw, genesis, history, bindingEpub) {
-  if (history.some(h => h.nextEpub === raw.nextKey)) return true;
-  if (bindingEpub && raw.nextKey === bindingEpub) return true;
+  if (history.some(h => String(h.nextEpub) === raw.nextKey)) return true;
+  if (bindingEpub && raw.nextKey === String(bindingEpub)) return true;
   if (!hasNextEpub(raw)) return false;
   const epub = raw.nextEpub;
-  return epub === raw.nextKey || epub === genesis || epub === bindingEpub || history.some(h => h.nextKey === epub || h.prevKey === epub || h.nextEpub === epub);
+  return String(epub) === raw.nextKey || String(epub) === genesis || epub === bindingEpub || history.some(h => h.nextKey === String(epub) || h.prevKey === String(epub) || h.nextEpub === epub);
 }
 /** A sibling counts only when its next-key signature and Panopticon attestation both verify.
  * @param {unknown} raw @param {ResolutionContext} ctx @returns {Rotate|null} */
@@ -628,7 +628,7 @@ function draftRotation(x) {
   if (!integer(r.seq) || r.seq === 0) return fail('bad-sequence');
   const prev = parsePrincipalId(r.prevKey); if (!prev.ok) return prev;
   const next = parsePrincipalId(r.nextKey); if (!next.ok) return next;
-  const epub = parsePrincipalId(r.nextEpub); if (!epub.ok) return epub;
+  const epub = parseEncryptionPublicKey(r.nextEpub); if (!epub.ok) return epub;
   const retained = retainedIds(r.retainedLinks); if (!retained.ok) return retained;
   const issuedAt = Object.hasOwn(r, 'issuedAt') ? r.issuedAt : undefined;
   if (issuedAt !== undefined && !integer(issuedAt)) return fail('bad-record');
@@ -643,7 +643,7 @@ function draftRotation(x) {
 function sameDraft(raw, other) {
   return hasNextEpub(other) && other.principal === raw.principal && other.seq === raw.seq && other.prevKey === raw.prevKey && other.nextKey === raw.nextKey && other.nextEpub === raw.nextEpub && JSON.stringify(other.retainedLinks) === JSON.stringify(raw.retainedLinks) && (raw.issuedAt === 0 || other.issuedAt === raw.issuedAt);
 }
-/** @param {PrincipalId} genesis @param {readonly unknown[]} priorRecords @param {ResolutionContext} ctx @returns {Result<{genesis: PrincipalId, history: readonly Rotate[], bindingEpub: PrincipalId|null}>} */
+/** @param {PrincipalId} genesis @param {readonly unknown[]} priorRecords @param {ResolutionContext} ctx @returns {Result<{genesis: PrincipalId, history: readonly Rotate[], bindingEpub: EncryptionPublicKey|null}>} */
 function loadChain(genesis, priorRecords, ctx) {
   const g = parsePrincipalId(genesis); if (!g.ok) return g;
   const resolved = resolveCurrentKey(g.value, priorRecords, ctx);
@@ -651,7 +651,7 @@ function loadChain(genesis, priorRecords, ctx) {
   return ok({ genesis: g.value, history: resolved.value.rotations, bindingEpub: resolved.value.bindingEpub });
 }
 /** Sequence, sibling, and epub-reuse tail shared by publish and draft checks.
- * @param {Rotate} raw @param {readonly unknown[]} siblings @param {PrincipalId} genesis @param {readonly Rotate[]} history @param {PrincipalId|null} bindingEpub @param {ResolutionContext} ctx @param {boolean} draft @returns {Result<Rotate>} */
+ * @param {Rotate} raw @param {readonly unknown[]} siblings @param {PrincipalId} genesis @param {readonly Rotate[]} history @param {EncryptionPublicKey|null} bindingEpub @param {ResolutionContext} ctx @param {boolean} draft @returns {Result<Rotate>} */
 function publishTail(raw, siblings, genesis, history, bindingEpub, ctx, draft) {
   const current = history.length ? history[history.length - 1].nextKey : genesis;
   const id = draft ? '' : hex(sha256(bytes(raw)));
@@ -774,7 +774,7 @@ export function resolveCurrentKey(genesis, rotations, ctx) {
     const r = /** @type {Rotate} */ (/** @type {{ok:true,value:IdentityRecord}} */ (p).value);
     const list = groups.get(r.seq) ?? []; list.push({r,index}); groups.set(r.seq,list);
   }
-  let current = genesis, currentEpub = /** @type {PrincipalId|null} */ (null), seq = 1, lastTime = -1;
+  let current = genesis, currentEpub = /** @type {EncryptionPublicKey|null} */ (null), seq = 1, lastTime = -1;
   for (const [n,group] of [...groups].sort((a,b) => a[0]-b[0])) {
     /** @type {Map<string,Rotate>} */ const valid = new Map();
     /** @type {Map<string,import('./types.js').Reason>} */ const unresolved = new Map();
@@ -985,7 +985,7 @@ function resolveWallet(address, links, revocations, ctx, present) {
   const revoked=revokedAt(newest,revocations,h.value.currentKey,ctx.now,ctx.jwks,diagnostics,present);
   return { ...(revoked ? fail('revoked-link') : ok(newest)), diagnostics };
 }
-/** SEA P-256 ECDSA over SHA-256. Raw r||s, base64url. High-S and low-S both verify.
+/** ES384 over SHA-384. Raw r||s, base64url. High-S and low-S both verify.
  * @param {PrincipalId} key @param {string} sig @param {Uint8Array} bytes @returns {Result<true>} */
 export function verifyKeySignature(key, sig, bytes) {
   const p = parsePrincipalId(key); if (!p.ok) return p;
@@ -993,19 +993,19 @@ export function verifyKeySignature(key, sig, bytes) {
   if (!(bytes instanceof Uint8Array)) return fail('bad-signature');
   return keyVerify(p.value, s.value, bytes) ? ok(true) : fail('bad-signature');
 }
-/** Sign ids bytes with a 32-byte SEA scalar. `expectedKey` is the resolver's current key.
+/** Sign ids bytes with a 48-byte signing scalar. `expectedKey` is the resolver's current key.
  * The working copy of the scalar is wiped. A bad scalar or a different public key is `bad-key`.
  * The result is raw r||s, base64url, the encoding verifyKeySignature accepts.
  * @param {Uint8Array} scalar @param {Uint8Array} bytes @param {PrincipalId} expectedKey @returns {Result<string>} */
 export function signWithKeyring(scalar, bytes, expectedKey) {
   const key = parsePrincipalId(expectedKey);
-  if (!key.ok || !(scalar instanceof Uint8Array) || scalar.length !== 32 || !(bytes instanceof Uint8Array)) return fail('bad-key');
+  if (!key.ok || !(scalar instanceof Uint8Array) || scalar.length !== 48 || !(bytes instanceof Uint8Array)) return fail('bad-key');
   const held = new Uint8Array(scalar);
   try {
-    const pub = p256.getPublicKey(held, false);
-    const derived = parsePrincipalId(b64(pub.subarray(1, 33)) + '.' + b64(pub.subarray(33)));
+    const pub = p384.getPublicKey(held, false);
+    const derived = parsePrincipalId(b64(pub.subarray(1, 49)) + '.' + b64(pub.subarray(49)));
     if (!derived.ok || derived.value !== key.value) return fail('bad-key');
-    return ok(b64(p256.sign(bytes, held, { prehash: true, lowS: true, format: 'compact' })));
+    return ok(b64(p384.sign(bytes, held, { prehash: true, lowS: true, format: 'compact' })));
   } catch { return fail('bad-key'); }
   finally { held.fill(0); }
 }

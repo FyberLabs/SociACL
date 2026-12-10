@@ -66,7 +66,7 @@ impl NativeVaultHttp {
         canonical::require_digest_hex(vault)?;
         if cookie.is_empty() || cookie.len() > 8192 ||
             !cookie.bytes().all(|b| matches!(b, 0x20..=0x7e) && b != b'"' && b != b'\\') ||
-            !cookie.contains('=') || scalar.len() != 32 {
+            !cookie.contains('=') || scalar.len() != 48 {
             return Err(EncDiscError::VaultRejected);
         }
         Ok(Self { origin: origin.into(), owner: parse_principal_id(owner).map_err(reject)?,
@@ -236,8 +236,8 @@ mod tests {
         let fixture: Value = serde_json::from_str(include_str!("../../../vectors/vault/sync-head.json")).unwrap();
         let owner = fixture["head"]["owner"].as_str().unwrap();
         let vault = fixture["head"]["vaultId"].as_str().unwrap();
-        let mut scalar = vec![0; 32];
-        scalar[31] = 1;
+        let mut scalar = vec![0; 48];
+        scalar[47] = 1;
         let client = NativeVaultHttp::new("https://test.s3r.ch", owner, vault, owner,
             Zeroizing::new("session=fixture".into()), Zeroizing::new(scalar)).unwrap();
         let envelope = client.request("write", vault, Some(b"abc"), None, 10).unwrap();
