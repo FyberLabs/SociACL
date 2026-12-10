@@ -189,9 +189,9 @@ All signatures cover `LP(domain) LP(field1) … LP(fieldN)` (§3).
 `linkId` = lowercase hex sha256 of the record's signing bytes. Record identity never depends on signature bytes (ECDSA malleability).
 
 ### 4.5 Signatures
-- **SEA key signatures:** ECDSA P-256 over SHA-256 of the signing bytes, a raw 64-byte `r||s`, base64url without padding. These can be produced from the SEA pair with WebCrypto, as s3r.ch `lib/views-backup.ts` already does for manifests. Verifiers accept high-S and low-S. The SEA `SEA{m,s}` envelope is **not** used.
+- **SociACL key signatures:** ECDSA P-384 over SHA-384 of the signing bytes, encoded as raw 96-byte `r||s` in unpadded base64url. The record verifier accepts high-S and low-S signatures.
 - **SIWE:** an EIP-4361 message whose `statement` is exactly `SociACL link: ` + hex(sha256(signing bytes)) and whose `address` is the `Eip55`. Signed with EIP-191 `personal_sign` (secp256k1, keccak256). Verification recovers the address and compares it with `===`. EIP-1271 smart-contract wallets: reject with `"unsupported-wallet"` (out of scope).
-- **Panopticon attestation:** compact JWS, `alg` = `ES256`, unique `kid` required in the caller-pinned JWKS. `iat` must equal the record's `issuedAt`; `exp` must be later and no more than 900 seconds after `iat`. Exact claims:
+- **Panopticon attestation:** compact JWS, `alg` = `ES384`, unique `kid` required in the caller-pinned JWKS. `iat` must equal the record's `issuedAt`; `exp` must be later and no more than 900 seconds after `iat`. Exact claims:
   - Wallet: `{typ:"sociacl-wallet-attest-v1", principal, linkId, iat, exp}`.
   - OIDC: `{typ:"sociacl-oidc-attest-v1", iss, tenant, sub, principal, iat, exp, nonce}`.
   - Rotation v2: `{typ:"sociacl-rotate-attest-v2", principal, nextKey, seq, iat, exp, auth:"wallet"|"oidc-fresh-login", linkId, retainedLinks}`. `linkId` equals `authorizer.link` and `retainedLinks` equals the signed array. Required when the record has no `nextEpub`.
