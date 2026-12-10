@@ -1,11 +1,11 @@
 // Deterministic public fixture scalars, never account credentials.
 import { readFileSync, writeFileSync } from 'node:fs';
-import { p256 } from '@noble/curves/nist.js';
+import { p384 } from '@noble/curves/nist.js';
 import { mintObjectId, objectRecordBytes, seeGrantBytes, signWithKeyring } from '../src/index.js';
 import { b64 } from './vector-util.mjs';
 const value = r => { if (!r.ok) throw Error(r.reason); return r.value; };
-const key = n => { const k = new Uint8Array(32); k[31] = n; return k; };
-const pub = n => { const p = p256.getPublicKey(key(n), false); return b64(p.slice(1,33))+'.'+b64(p.slice(33)); };
+const key = n => { const k = new Uint8Array(48); k[47] = n; return k; };
+const pub = n => { const p = p384.getPublicKey(key(n), false); return b64(p.slice(1, 49))+'.'+b64(p.slice(49)); };
 const mint = (kind, n) => value(mintObjectId(kind, pub(1), () => new Uint8Array(16).fill(n)));
 const base = JSON.parse(readFileSync(new URL('../../../vectors/mesh/v2/see.json', import.meta.url)));
 const at = base.accept.find(c => c.name === 'delegate-cancel-denies')?.steps[0].record.issuedAt ?? 1700000000;

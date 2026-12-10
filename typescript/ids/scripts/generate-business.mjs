@@ -1,13 +1,13 @@
 // Business consume vectors use the existing signed post fixture; public test scalars only.
 import { readFileSync, writeFileSync } from 'node:fs';
-import { p256 } from '@noble/curves/nist.js';
+import { p384 } from '@noble/curves/nist.js';
 import { mintObjectId, parsePrincipalId, objectRecordBytes, signWithKeyring } from '../src/index.js';
 import { b64 } from './vector-util.mjs';
 const value = r => { if (!r.ok) throw Error(r.reason); return r.value; };
 const principal = n => {
-  const secret = new Uint8Array(32); secret[31] = n;
-  const pub = p256.getPublicKey(secret, false);
-  return value(parsePrincipalId(b64(pub.slice(1, 33)) + '.' + b64(pub.slice(33))));
+  const secret = new Uint8Array(48); secret[47] = n;
+  const pub = p384.getPublicKey(secret, false);
+  return value(parsePrincipalId(b64(pub.slice(1, 49)) + '.' + b64(pub.slice(49))));
 };
 const post = JSON.parse(readFileSync(new URL('../../../vectors/mesh/v2/post.json', import.meta.url)));
 const cancelPost = post.accept.find(c => c.name === 'delegate-post-cancel-denies').steps;
@@ -37,7 +37,7 @@ const modes = ['distinct-principals', 'role-labels'].map(mode => {
 });
 const sourceRecords = [forum, window, mount].map(object => {
   const row = { object, owner: principal(2), issuedAt: record.issuedAt, sig: '' };
-  const scalar = new Uint8Array(32); scalar[31] = 2;
+  const scalar = new Uint8Array(48); scalar[47] = 2;
   row.sig = value(signWithKeyring(scalar, objectRecordBytes(row), row.owner));
   return row;
 });
