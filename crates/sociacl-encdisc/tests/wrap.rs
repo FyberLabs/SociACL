@@ -5,6 +5,8 @@ use sociacl_encdisc::{
     EnrolledSeaPub, GroupEpochKey, ItemDek, NamedSet, WrapScope, WrapTarget,
 };
 
+const CHAT_OBJECT: &str = "chat_p_aa87ca22be8b05378eb1c71ef320ad746e1d3b628ba79b9859f741e082542a385502f25dbf55296c3a545e3872760ab73617de4a96262c6f5d9e98bf9292dc29f8f41dbd289a147ce9da3113b5f0b8c00a60b1ce1d7e819d7a431d7c90ea0e5f_11111111111111111111111111111111";
+
 const FIXTURE: &str = include_str!("../../../vectors/encrypted-discovery/sea-fixture.json");
 
 fn alice() -> AccountSeaSecret {
@@ -38,7 +40,7 @@ fn item_dek_wraps_to_a_named_reader_epub_and_is_not_a_grant() {
     let wraps = wrap_item_dek_to_readers(
         &dek,
         3,
-        "chat_p_6b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c2964fe342e2fe1a7f9b8ee7eb4a7c0f9e162bce33576b315ececbb6406837bf51f5_11111111111111111111111111111111",
+        CHAT_OBJECT,
         &revision(),
         &[EnrolledSeaPub::from_account(&alice)],
         &granted,
@@ -63,7 +65,7 @@ fn item_dek_wraps_to_a_named_reader_epub_and_is_not_a_grant() {
     let again = wrap_item_dek_to_readers(
         &dek,
         3,
-        "chat_p_6b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c2964fe342e2fe1a7f9b8ee7eb4a7c0f9e162bce33576b315ececbb6406837bf51f5_11111111111111111111111111111111",
+        CHAT_OBJECT,
         &revision(),
         &[EnrolledSeaPub::from_account(&alice)],
         &granted,
@@ -86,7 +88,7 @@ fn a_swapped_revision_label_does_not_open() {
     let mut wrapped = wrap_item_dek_to_readers(
         &dek,
         3,
-        "chat_p_6b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c2964fe342e2fe1a7f9b8ee7eb4a7c0f9e162bce33576b315ececbb6406837bf51f5_11111111111111111111111111111111",
+        CHAT_OBJECT,
         &revision(),
         &[EnrolledSeaPub::from_account(&alice)],
         &granted,
@@ -101,7 +103,7 @@ fn a_swapped_revision_label_does_not_open() {
     let mut epoch_swap = wrap_item_dek_to_readers(
         &dek,
         3,
-        "chat_p_6b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c2964fe342e2fe1a7f9b8ee7eb4a7c0f9e162bce33576b315ececbb6406837bf51f5_11111111111111111111111111111111",
+        CHAT_OBJECT,
         &revision(),
         &[EnrolledSeaPub::from_account(&alice)],
         &granted,
@@ -123,7 +125,7 @@ fn unnamed_reader_fails_the_whole_call() {
         EnrolledSeaPub::from_account(&bob),
     ];
     assert_eq!(
-        wrap_item_dek_to_readers(&dek, 1, "chat_p_6b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c2964fe342e2fe1a7f9b8ee7eb4a7c0f9e162bce33576b315ececbb6406837bf51f5_11111111111111111111111111111111", &revision(), &readers, &granted)
+        wrap_item_dek_to_readers(&dek, 1, CHAT_OBJECT, &revision(), &readers, &granted)
             .unwrap_err(),
         EncDiscError::UnnamedReader
     );
@@ -137,7 +139,7 @@ fn unnamed_reader_fails_the_whole_call() {
         wrap_item_dek_to_readers(
             &dek,
             1,
-            "chat_p_6b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c2964fe342e2fe1a7f9b8ee7eb4a7c0f9e162bce33576b315ececbb6406837bf51f5_11111111111111111111111111111111",
+            CHAT_OBJECT,
             &revision(),
             &[corrupt],
             &granted,
@@ -188,7 +190,7 @@ fn group_epoch_key_wraps_per_member_and_the_item_dek_wraps_once() {
         &dek,
         &group_key,
         2,
-        "chat_p_6b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c2964fe342e2fe1a7f9b8ee7eb4a7c0f9e162bce33576b315ececbb6406837bf51f5_11111111111111111111111111111111",
+        CHAT_OBJECT,
         "circle-1",
         &revision(),
     )
@@ -212,7 +214,7 @@ fn group_epoch_key_wraps_per_member_and_the_item_dek_wraps_once() {
         &dek,
         &group_key,
         2,
-        "chat_p_6b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c2964fe342e2fe1a7f9b8ee7eb4a7c0f9e162bce33576b315ececbb6406837bf51f5_11111111111111111111111111111111",
+        CHAT_OBJECT,
         "circle-1",
         &revision(),
     )

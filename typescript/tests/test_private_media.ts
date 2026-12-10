@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { signPrivateMediaGrant, signPrivateMediaEpoch, signPrivateMediaFinalization, signPrivateMediaStatus, signPrivateMediaDeletion, signPrivateMediaGroupConfig } from '../contract/private-media.ts';
 const {p:owner,p2:other,obj} = JSON.parse(readFileSync(new URL('../ids/test/test-keys.json',import.meta.url),'utf8'));
-const object=String(obj).replace('room_','media_'), scalar=new Uint8Array(32);scalar[31]=1;
+const object=String(obj).replace('room_','media_'), scalar=new Uint8Array(48);scalar[47]=1;
 const deletionDraft={tenant:'11111111-1111-4111-8111-111111111111',object,owner,objectVersion:3,fence:'a'.repeat(64),issuedAt:1000,expiresAt:61000};
 const claims={object,owner,accessor:owner,from:0,until:7200000,stated:1,epoch:1,grantRevision:1,itemCiphertextDigest:'a'.repeat(64)};
 const snapshot={entries:[{accessor:owner,grantRevision:1,stated:1,from:0,until:7200000,scope:'direct',setId:'',hamState:0}]};
@@ -24,7 +24,7 @@ test('browser producers preserve drafts and caller-held keys',()=>{
   const held=scalar.slice(),input=structuredClone(claims);
   const grant=signPrivateMediaGrant(claims,scalar,owner);
   assert.deepEqual(grant.claims,input);assert.deepEqual(claims,input);assert.deepEqual(scalar,held);
-  assert.match(grant.proof.signature,/^[0-9a-f]{128}$/);
+  assert.match(grant.proof.signature,/^[0-9a-f]{192}$/);
   const finalization=signPrivateMediaFinalization(finalDraft,scalar,owner);
   const status=signPrivateMediaStatus(statusDraft,scalar,owner);
   if(process.env.PRIVATE_MEDIA_VECTOR)writeFileSync(process.env.PRIVATE_MEDIA_VECTOR,JSON.stringify({owner,object,grant,
