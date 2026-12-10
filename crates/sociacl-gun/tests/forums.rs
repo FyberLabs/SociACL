@@ -146,7 +146,7 @@ fn forum_vector_names_the_cases() {
     assert!(doc["identity"]
         .as_str()
         .unwrap()
-        .contains("GunDB SEA pubkey"));
+        .contains("SociACL signing public key"));
     assert!(doc["identity"]
         .as_str()
         .unwrap()
