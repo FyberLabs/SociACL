@@ -2210,7 +2210,7 @@ mod tests {
                 epub: index.epub.clone(),
                 class: crate::WrapClass::Delivery,
                 ciphertext_hex: format!("{marker:02x}"),
-                signature: "ab".repeat(64),
+                signature: "ab".repeat(96),
             };
             let hash = |value: &crate::EncryptedAccountWrap| crate::wrap_row_hash(value).unwrap();
             let initial = row(1);
@@ -3523,13 +3523,13 @@ mod tests {
 
         let mut wraps = crate::MemoryKeyWrapStore::new(watch(&[], &base), floor);
         let wrap_id =
-            sociacl_ids::parse_object_id("wrap_p_60fed4ba255a9d31c961eb74c6356d68c049b8923b61fa6ce669622e60f29fb67903fe1008b8bc99a41ae9e95628bc64f2f1b20c2d7e9f5177a3c294d4462299_00112233445566778899aabbccddee11").unwrap();
+            sociacl_ids::parse_object_id("wrap_p_07c230d20b5acb84e2751245cfea6c662892bcf8486a018127aa5e16049a6fdd8ab5326d0f69b5b708eb595ab4ed6ef65577b0db3bcbd4a0a84306e0336ef65c3b79949f873b5b34d1b668feeb44143a25bfe079dc4bec36e82e87ae642419e9_00112233445566778899aabbccddee11").unwrap();
         let wrap = crate::EncryptedAccountWrap {
             principal: principal.clone(),
             wrap_id: wrap_id.clone(),
             epub: chain[0]["nextEpub"].as_str().unwrap().to_string(),
             ciphertext_hex: "aa".to_string(),
-            signature: "ab".repeat(64),
+            signature: "ab".repeat(96),
             class: crate::WrapClass::Delivery,
         };
         let hash = crate::store_write::wrap_row_hash(&wrap).unwrap();

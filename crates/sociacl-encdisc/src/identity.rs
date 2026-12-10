@@ -1428,7 +1428,7 @@ mod tests {
             epub: account.epub().to_string(),
             class: WrapClass::Delivery,
             ciphertext_hex: "aa".to_string(),
-            signature: "ab".repeat(64),
+            signature: "ab".repeat(96),
         };
         let index = WrapIndex {
             principal: principal.clone(),
@@ -1778,7 +1778,7 @@ mod tests {
         let second = seal_account_backup(
             &account,
             transport.sea_pub(),
-            &parse_wrap_object("wrap_p_60fed4ba255a9d31c961eb74c6356d68c049b8923b61fa6ce669622e60f29fb67903fe1008b8bc99a41ae9e95628bc64f2f1b20c2d7e9f5177a3c294d4462299_ffeeddccbbaa99887766554433221100").unwrap(),
+            &parse_wrap_object("wrap_p_07c230d20b5acb84e2751245cfea6c662892bcf8486a018127aa5e16049a6fdd8ab5326d0f69b5b708eb595ab4ed6ef65577b0db3bcbd4a0a84306e0336ef65c3b79949f873b5b34d1b668feeb44143a25bfe079dc4bec36e82e87ae642419e9_ffeeddccbbaa99887766554433221100").unwrap(),
             &[],
             &context,
             &mut other,

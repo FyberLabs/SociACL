@@ -62,7 +62,7 @@ export function deliverKeyringWith(
     blob.set(ciphertext, 1 + point.length + nonce.length);
     if (blob.length > DELIVERY_BLOB_MAX) throw new Error("keyring-too-large");
     const message = backupSignatureMessage(blob, transportPub, wrapId, DOMAIN_DELIVERY_SIG);
-    const signature = bytesToHex(p384.sign(message, unb64(keyring.currentPriv()), { lowS: true, prehash: true }));
+    const signature = bytesToHex(p384.sign(message, unb64(keyring.currentPriv(), 64), { lowS: true, prehash: true }));
     const wrap: EncryptedAccountWrap = {
       principal: keyring.principal,
       wrapId,
