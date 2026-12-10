@@ -3,7 +3,7 @@ mod nightly_context;
 use sociacl_encdisc::*;
 use sociacl_ids::parse_principal_id;
 use std::{fs, os::unix::fs::{symlink, PermissionsExt}, sync::{Arc, Barrier}};
-const OWNER: &str = "axfR8uEsQkf4vOblY6RA8ncDfYEt6zOg9KE5RdiYwpY.T-NC4v4af5uO5-tKfA-eFivOM1drMV7Oy7ZAaDe_UfU";
+const OWNER: &str = "qofKIr6LBTeOscce8yCtdG4dO2KLp5uYWfdB4IJUKjhVAvJdv1UpbDpUXjhydgq3.NhfeSpYmLG9dnpi_kpLcKfj0Hb0omhR86doxE7XwuMAKYLHOHX6BnXpDHXyQ6g5f";
 #[test]
 #[ignore = "filesystem lifecycle belongs to central Infra nightly CI"]
 fn private_atomic_cas_restart_retry_and_hostile_paths() {
