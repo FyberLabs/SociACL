@@ -2851,11 +2851,11 @@ mod tests {
         let (genesis_pub, genesis_priv) =
             scalar_sea(ring["witnessed"]["genesisScalar"].as_u64().unwrap() as u16);
         let (genesis_epub, genesis_epriv) =
-            scalar_sea(ring["witnessed"]["genesisEpubScalar"].as_u64().unwrap() as u16);
+            wrapping_scalar(ring["witnessed"]["genesisEpubScalar"].as_u64().unwrap() as u16);
         let (current_pub, current_priv) =
             scalar_sea(ring["witnessed"]["currentScalar"].as_u64().unwrap() as u16);
         let (current_epub, current_epriv) =
-            scalar_sea(ring["witnessed"]["epubScalar"].as_u64().unwrap() as u16);
+            wrapping_scalar(ring["witnessed"]["epubScalar"].as_u64().unwrap() as u16);
         let ctx = &records["context"];
         let jwks: Jwks = serde_json::from_value(ctx["jwks"].clone()).unwrap();
         let policy: SiwePolicy = serde_json::from_value(ctx["policy"].clone()).unwrap();
@@ -3055,8 +3055,8 @@ mod tests {
         let (k0_pub, k0_priv) = scalar_sea(1);
         let (k1_pub, k1_priv) = scalar_sea(2);
         let (k2_pub, k2_priv) = scalar_sea(3);
-        let (e1_pub, _) = scalar_sea(6);
-        let (e2_pub, _) = scalar_sea(7);
+        let (e1_pub, _) = wrapping_scalar(6);
+        let (e2_pub, _) = wrapping_scalar(7);
         assert_eq!(k0_pub, records["context"]["genesis"].as_str().unwrap());
         assert_eq!(k1_pub, chain[0]["nextKey"].as_str().unwrap());
         assert_eq!(e1_pub, chain[0]["nextEpub"].as_str().unwrap());
@@ -3128,7 +3128,7 @@ mod tests {
         assert!(matches!(
             put_as(
                 &mut honest,
-                &dummy_envelope(&principal, 0, &k0, &k0),
+                &dummy_envelope(&principal, 0, &k0, &genesis_pubs().1),
                 k0_priv.as_str(),
             )
             .unwrap_err(),
@@ -3285,7 +3285,7 @@ mod tests {
         let mut pending_store = MemoryRecoveryStore::new(staged, crate::HeadFloor::new());
         put_as(
             &mut pending_store,
-            &dummy_envelope(&principal, 0, &k0, &k0),
+            &dummy_envelope(&principal, 0, &k0, &genesis_pubs().1),
             k0_priv.as_str(),
         )
         .unwrap();
@@ -3333,7 +3333,7 @@ mod tests {
                 .map_err(|_| EncDiscError::StoreRejected)
         };
         let mut rejected_commit = MemoryRecoveryStore::new(lagged, crate::HeadFloor::new());
-        let genesis_row = dummy_envelope(&principal, 0, &k0, &k0);
+        let genesis_row = dummy_envelope(&principal, 0, &k0, &genesis_pubs().1);
         put_as(&mut rejected_commit, &genesis_row, k0_priv.as_str()).unwrap();
         let mut old_pending = dummy_envelope(&principal, 1, &k1, &e1);
         old_pending.bytes[40] = 0x66;
@@ -3512,7 +3512,7 @@ mod tests {
         assert!(matches!(
             put_as(
                 &mut recovery,
-                &dummy_envelope(&principal, 0, &principal, &principal),
+                &dummy_envelope(&principal, 0, &principal, &genesis_pubs().1),
                 k0_priv.as_str(),
             )
             .unwrap_err(),
@@ -3570,7 +3570,7 @@ mod tests {
         assert!(matches!(
             put_as(
                 &mut recovery_stale,
-                &dummy_envelope(&principal, 0, &principal, &principal),
+                &dummy_envelope(&principal, 0, &principal, &genesis_pubs().1),
                 k0_priv.as_str(),
             )
             .unwrap_err(),
@@ -3599,7 +3599,7 @@ mod tests {
         }
     }
 
-    fn genesis_pubs() -> (PrincipalId, PrincipalId) {
+    fn genesis_pubs() -> (PrincipalId, EncryptionPublicKey) {
         let keyring = genesis_keyring();
         (
             keyring.current_pub().clone(),
@@ -3617,6 +3617,17 @@ mod tests {
     }
 
     fn scalar_sea(n: u16) -> (String, Zeroizing<String>) {
+        let mut bytes = [0u8; 48];
+        bytes[46..].copy_from_slice(&n.to_be_bytes());
+        let key = p384::ecdsa::SigningKey::from_slice(&bytes).unwrap();
+        bytes.zeroize();
+        (
+            crate::sea::sea_pub_from_signing(&key).unwrap(),
+            crate::sea::sea_priv_from_signing(&key).unwrap(),
+        )
+    }
+
+    fn wrapping_scalar(n: u16) -> (String, Zeroizing<String>) {
         let mut bytes = [0u8; 32];
         bytes[30] = (n >> 8) as u8;
         bytes[31] = n as u8;

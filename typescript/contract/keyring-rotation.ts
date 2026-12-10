@@ -1,7 +1,7 @@
 /** Shared rotation preparation over canonical keyring fields; no Node dependency. */
 import { signingPoint,encryptionPoint,validateKeyringFields,confirmKeyring } from './keyring-validation.ts';
 import { KEYRING_HISTORY_MAX } from './keyring-limits.ts';
-import { parsePrincipalId,parseEip55,resolveCurrentKey,checkRotationDraft,type PrincipalId,type ResolutionContext } from '../ids/src/index.js';
+import { parsePrincipalId,parseEip55,resolveCurrentKey,checkRotationDraft,type PrincipalId,type EncryptionPublicKey,type ResolutionContext } from '../ids/src/index.js';
 import type {KeyringSource,KeyringFields} from './keyring-codec.ts';
 
 export type RotationMint = {
@@ -20,7 +20,7 @@ export type RotationDraft = {
   readonly seq: number;
   readonly prevKey: PrincipalId;
   readonly nextKey: PrincipalId;
-  readonly nextEpub: PrincipalId;
+  readonly nextEpub: EncryptionPublicKey;
   readonly version: 3;
 };
 
@@ -45,7 +45,7 @@ export function prepareKeyringRotationFields(keyring:KeyringSource,trusted:reado
   ]);
   const nextPub = signingPoint(minted.signingPub, minted.signingPriv);
   const nextEpub = encryptionPoint(minted.epub, minted.epriv);
-  if (nextEpub === nextPub || holdsPoint(keyring, nextEpub) || holdsPoint(keyring, nextPub)) {
+  if (holdsEncryptionPoint(keyring, nextEpub)) {
     throw new Error("epub-reuse");
   }
   if (
@@ -64,7 +64,7 @@ export function prepareKeyringRotationFields(keyring:KeyringSource,trusted:reado
     historical.add(row.prevKey);
     historical.add(row.nextKey);
   }
-  if (historical.has(nextPub) || nextPub === resolved.value.bindingEpub || nextEpub === resolved.value.bindingEpub) {
+  if (historical.has(nextPub) || nextEpub === resolved.value.bindingEpub) {
     throw new Error("epub-reuse");
   }
   if (keyring.retired().length >= 1024) throw new Error("too-many-keys");
@@ -119,11 +119,9 @@ function disclosedLane(secret: string, laneId: string, keyring: KeyringSource): 
   return secret === laneId || secret === keyring.laneId() || keyring.priorLanes().includes(secret);
 }
 
-function holdsPoint(keyring: KeyringSource, point: PrincipalId): boolean {
+function holdsEncryptionPoint(keyring: KeyringSource, point: EncryptionPublicKey): boolean {
   return (
-    point === keyring.principal ||
     point === keyring.genesisEpub ||
-    point === keyring.pub ||
     point === keyring.epub ||
     keyring.retired().some((row) => row.epub === point)
   );
