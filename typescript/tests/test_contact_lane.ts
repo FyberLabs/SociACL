@@ -7,7 +7,7 @@ import { openFirstContactStore } from '../ids/src/first-contact-store.js';
 import { receiveFirstContact, acceptFirstContactRequest } from '../contract/first-contact-inbox.ts';
 import { sealFirstContactRequest } from '../contract/first-contact-seal.ts';
 import { firstContactRequestBytes } from '../contract/first-contact.ts';
-import { signWithKeyring, parsePrincipalId } from '../ids/src/index.js';
+import { signWithKeyring, parseEncryptionPublicKey, parsePrincipalId } from '../ids/src/index.js';
 import assert from "node:assert/strict";
 import { createHash, hkdfSync } from "node:crypto";
 import { readFileSync } from "node:fs";
@@ -635,7 +635,7 @@ for (const mode of ['direct','poll','browser','browser-after-commit'] as const) 
   try {
     const d = await store.activate({ encryptionEpub:channel.pub,expiresAt:ctx.now+600,maxLifetimeSeconds:300,maxMessageBytes:1024 });
     const principal = parsePrincipalId(sender.pub); assert.ok(principal.ok); if(!principal.ok) return;
-    const reply = parsePrincipalId(senderEnc.pub); assert.ok(reply.ok); if(!reply.ok) return;
+    const reply = parseEncryptionPublicKey(senderEnc.pub); assert.ok(reply.ok); if(!reply.ok) return;
     const r = {v:1 as const,channelId:d.channelId,descriptorRevision:d.revision,sender:principal.value,
       replyEpub:reply.value,nonce:'aa'.repeat(32),issuedAt:ctx.now,expiresAt:ctx.now+300,message:'Hello'};
     const sig = signWithKeyring(Buffer.from(sender.priv,'base64url'),firstContactRequestBytes(r),principal.value);

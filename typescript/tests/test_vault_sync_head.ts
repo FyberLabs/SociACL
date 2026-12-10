@@ -1,13 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { p384 } from '@noble/curves/nist.js';
 import { createRequire } from 'node:module';
-import { parsePrincipalId,signWithKeyring,historyState,type ResolutionContext } from '../ids/src/index.js';
+import { principalFromSec1,signWithKeyring,historyState,type ResolutionContext } from '../ids/src/index.js';
 import { readFileSync } from 'node:fs';
-import { decodeLengthPrefixed, seaPoint } from '../contract/account-key-seal.ts';
+import { decodeLengthPrefixed } from '../contract/account-key-seal.ts';
 import { vaultSyncHeadSigningBytes,vaultSyncHeadFloor,verifyVaultSyncHead,openVaultSyncHeadStore,type VaultSyncHead } from '../contract/vault-sync-head.ts';
 const {IDBFactory}=createRequire(new URL('../ids/package.json',import.meta.url))('fake-indexeddb');
 const key=new Uint8Array(48);key[47]=1;
-const principal=parsePrincipalId(seaPoint(key));if(!principal.ok)throw Error(principal.reason);
+const principal=principalFromSec1(p384.getPublicKey(key, false));if(!principal.ok)throw Error(principal.reason);
 const owner=principal.value,vaultId='12'.repeat(32);
 const context:ResolutionContext={now:20,jwks:{keys:[]},links:new Map(),pinnedIss:new Set(),
   policy:{allowedDomains:[],allowedUris:[],allowedChainIds:[],clockSkewSeconds:0},
