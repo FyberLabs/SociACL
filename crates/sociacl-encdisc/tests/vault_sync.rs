@@ -56,7 +56,7 @@ fn authenticated_head_requires_current_history_and_expected_namespace() {
     ctx.now = 9;
     assert!(verify_vault_sync_head(&head, &head.owner, &head.vault_id, &[], &ctx).is_err());
     ctx.now = 20;
-    let other = parse_principal_id("fPJ7GI0DT36KUjgDBLUaw8CJaeJ38hs1pgtI_EdmmXg.B3dVENuO0EApPZrGn3Qw27p9reY86YIpngS3nSJ4c9E").unwrap();
+    let other = parse_principal_id("CNmZBXuj0tlpJgBFxVuX8IkCWVmm9DTWUdIH0Z-5bp5P4Ohuvg5k-FuWqcdSld9h.joDx-lsbPO23v-jf_W26dLJ12HW8bMQ-kE5QXyVqtCVf_UPpTTniLWFQHnAKlA6A").unwrap();
     let retired = |p: &PrincipalId, at, until| {
         let mut state = history_state(p, &[], at, until);
         state.current_key = other.clone();
