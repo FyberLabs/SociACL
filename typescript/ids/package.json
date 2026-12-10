@@ -105,8 +105,8 @@
     "test:browser-store": "node scripts/browser-store.mjs && node scripts/browser-client.mjs && node scripts/browser-checkpoint-store.mjs && node scripts/browser-checkpoint-client.mjs && node scripts/browser-reader-wrap.mjs"
   },
   "dependencies": {
-    "@noble/curves": "2.4.0",
-    "@noble/hashes": "2.4.0",
+    "@noble/curves": "2.5.0",
+    "@noble/hashes": "2.5.0",
     "hash-wasm": "4.13.0",
     "@zxcvbn-ts/core": "4.3.0",
     "@zxcvbn-ts/language-common": "4.2.0",
@@ -122,9 +122,9 @@
   },
   "devDependencies": {
     "esbuild": "0.28.2",
-    "fake-indexeddb": "6.2.8",
+    "fake-indexeddb": "6.2.9",
     "fast-check": "4.11.0",
-    "playwright": "1.65.1",
+    "playwright": "1.65.2",
     "typescript": "7.0.2",
     "typescript-declarations": "npm:typescript@5.9.3",
     "zod": "4.6.7"
