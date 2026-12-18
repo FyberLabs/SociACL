@@ -28,7 +28,9 @@ export {admitKeyring,exportCurrentPair,importKeyring,exportKeyring,closeKeyring,
  writeFileSync(join(temp,'consumer.ts'),types);
  execFileSync(process.execPath,[join(root,'node_modules/typescript/bin/tsc'),'--strict','--noEmit','--target','ES2022','--module','NodeNext','--moduleResolution','NodeNext','consumer.ts'],{cwd:temp,stdio:'inherit'});
  writeFileSync(join(temp,'keyring-only.ts'),"export * from 'sociacl-ids/keyring';");
- const bundled=await build({entryPoints:[join(temp,'keyring-only.ts')],bundle:true,platform:'browser',format:'esm',write:false,metafile:true});
+ // Strip comments in this in-memory probe only. Keep identifiers intact so
+ // a real Buffer reference still fails even when the dependency documents it.
+ const bundled=await build({minifyWhitespace:true,legalComments:'none',entryPoints:[join(temp,'keyring-only.ts')],bundle:true,platform:'browser',format:'esm',write:false,metafile:true});
  for(const [name,input] of Object.entries(bundled.metafile.inputs))for(const ref of input.imports)if(ref.path.startsWith('node:'))throw Error('Node runtime import: '+name);
  if(bundled.outputFiles.some(f=>/\brequire\(|\bBuffer\b|node:crypto/.test(f.text)))throw Error('Node runtime in browser keyring');
  copyFileSync(join(root,'test/keyring-sdk-contract.mjs'),join(temp,'contract.mjs'));
