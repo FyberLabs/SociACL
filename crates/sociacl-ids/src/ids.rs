@@ -2,7 +2,7 @@ use crate::uri::{public_host, web_uri};
 use crate::*;
 use p256::elliptic_curve::sec1::ToSec1Point;
 use sha2::{Digest, Sha256};
-use sha3::Keccak256;
+use sha3::{Digest as _, Keccak256};
 
 id_type!(PrincipalId, parse_principal_id);
 id_type!(EncryptionPublicKey, parse_encryption_public_key);
