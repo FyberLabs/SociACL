@@ -1139,7 +1139,7 @@ name = "sociacl-ids"
 version = "0.12.0"
 dependencies = [
  "base64ct",
- "getrandom 0.2.17",
+ "getrandom 0.4.3",
  "k256",
  "p256",
  "p384",
