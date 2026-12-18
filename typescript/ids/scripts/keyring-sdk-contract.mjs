@@ -30,7 +30,13 @@ export {admitKeyring,exportCurrentPair,importKeyring,exportKeyring,closeKeyring,
  writeFileSync(join(temp,'keyring-only.ts'),"export * from 'sociacl-ids/keyring';");
  const bundled=await build({entryPoints:[join(temp,'keyring-only.ts')],bundle:true,platform:'browser',format:'esm',write:false,metafile:true});
  for(const [name,input] of Object.entries(bundled.metafile.inputs))for(const ref of input.imports)if(ref.path.startsWith('node:'))throw Error('Node runtime import: '+name);
- if(bundled.outputFiles.some(f=>/\brequire\(|\bBuffer\b|node:crypto/.test(f.text)))throw Error('Node runtime in browser keyring');
+ for(const file of bundled.outputFiles){
+  const match=/\brequire\(|\bBuffer\b|node:crypto/.exec(file.text);
+  if(match){
+   const context=file.text.slice(Math.max(0,match.index-80),match.index+80);
+   throw Error('Node runtime in browser keyring: '+JSON.stringify(context));
+  }
+ }
  copyFileSync(join(root,'test/keyring-sdk-contract.mjs'),join(temp,'contract.mjs'));
  execFileSync(process.execPath,['contract.mjs'],{cwd:temp,stdio:'inherit',env:{...process.env,
  KEYRING_VECTOR:join(repository,'vectors/encrypted-discovery/browser-keyring.json'),KEYRING_RECORDS:join(repository,'vectors/ids/records.json'),KEYRING_WRAP:join(repository,'vectors/encrypted-discovery/account-keyring.json')}});
