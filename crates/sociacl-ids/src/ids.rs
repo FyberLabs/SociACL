@@ -675,7 +675,7 @@ fn parse_soul_value(s: &str) -> Result<Soul, Reason> {
 }
 pub fn mint_object_id(kind: &str, creator: &PrincipalId) -> Result<MintedObjectId, Reason> {
     mint_object_id_with(kind, creator, |bytes| {
-        getrandom::getrandom(bytes).map_err(|_| Reason::RngFailure)
+        getrandom::fill(bytes).map_err(|_| Reason::RngFailure)
     })
 }
 pub fn mint_object_id_with(
