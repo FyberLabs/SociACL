@@ -105,12 +105,12 @@
     "test:browser-store": "node scripts/browser-store.mjs && node scripts/browser-client.mjs && node scripts/browser-checkpoint-store.mjs && node scripts/browser-checkpoint-client.mjs && node scripts/browser-reader-wrap.mjs"
   },
   "dependencies": {
-    "@noble/curves": "2.5.0",
-    "@noble/hashes": "2.5.0",
-    "hash-wasm": "4.13.0",
+    "@noble/curves": "2.5.1",
+    "@noble/hashes": "2.5.1",
     "@zxcvbn-ts/core": "4.3.0",
     "@zxcvbn-ts/language-common": "4.2.0",
-    "@zxcvbn-ts/language-en": "4.1.2"
+    "@zxcvbn-ts/language-en": "4.1.2",
+    "hash-wasm": "4.13.0"
   },
   "peerDependencies": {
     "zod": "^4.1.12"
