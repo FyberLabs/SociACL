@@ -14,7 +14,7 @@ use aes_gcm::aead::{Aead, KeyInit, Payload};
 use aes_gcm::{Aes256Gcm, Nonce};
 use hkdf::Hkdf;
 use p256::elliptic_curve::Generate;
-use sha2_hmac::Sha256;
+use sha2::Sha256;
 use sociacl_ids::{parse_encryption_public_key, parse_principal_id, PrincipalId};
 use zeroize::Zeroize;
 
