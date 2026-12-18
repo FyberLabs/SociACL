@@ -4,7 +4,7 @@ use p384::ecdsa::signature::Signer;
 use p384::ecdsa::{signature::Verifier, Signature, SigningKey, VerifyingKey};
 use serde_json::{Map, Value};
 use sha2::{Digest, Sha256};
-use sha3::Keccak256;
+use sha3::{Digest as _, Keccak256};
 use std::collections::{BTreeMap, BTreeSet};
 use zeroize::Zeroizing;
 
