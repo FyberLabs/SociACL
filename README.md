@@ -168,3 +168,5 @@ adds membership through the owner shortcut. Callers must first admit/reverify
 rows against current authenticated histories. A snapshot is not a grant, epoch
 signature, settlement result or delivery permission. Returned values are detached
 from the admitted graph; changing them cannot change its authorization decisions.
+
+The TypeScript IDs property tests use the named exports from fast-check 5.
