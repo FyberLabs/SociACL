@@ -169,4 +169,6 @@ rows against current authenticated histories. A snapshot is not a grant, epoch
 signature, settlement result or delivery permission. Returned values are detached
 from the admitted graph; changing them cannot change its authorization decisions.
 
+Update Playwright to 1.66.1 and keep TypeScript 7.0.2 for Noble declaration compatibility.
+
 The TypeScript IDs property tests use the named exports from fast-check 5.
