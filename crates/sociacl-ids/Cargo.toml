@@ -14,7 +14,7 @@ p256 = { version = "=0.14.0", features = ["ecdsa", "arithmetic"] }
 p384 = { version = "=0.14.0", default-features = false, features = ["ecdsa"] }
 k256 = { version = "=0.14.0", features = ["ecdsa"] }
 sha2 = "0.11"
-sha3 = "0.10"
+sha3 = "0.12"
 base64ct = { version = "=1.8.3", features = ["alloc"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["raw_value"] }
