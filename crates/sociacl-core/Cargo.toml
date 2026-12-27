@@ -23,7 +23,7 @@ name = "elect"
 path = "../../examples/elect.rs"
 
 [dependencies]
-ed25519-dalek = { version = "=2.1.1", default-features = false, features = ["std", "fast", "rand_core", "zeroize"] }
+ed25519-dalek = { version = "=2.2.0", default-features = false, features = ["std", "fast", "rand_core", "zeroize"] }
 rand = "0.10"
 sha2 = "0.11"
 thiserror = "2"
