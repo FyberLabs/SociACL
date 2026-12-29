@@ -1,11 +1,10 @@
 /**
  * Light Check consume contract for s3r.ch.
  *
- * s3r.ch implements these names through SociACL's published `sociacl`
- * and `sociacl-ids` npm packages. Run Check in the browser on the Gun
- * mesh. The browser does not load the SociACL Rust crate or compiled
- * native modules. This file is the checked-in contract mirror for
- * reviewers.
+ * Copy or re-type these names in the Next app. Run Check in the
+ * browser on the Gun mesh. Do not import the SociACL Rust crate.
+ * Do not add this file as an npm package. This is a contract, not
+ * a dependency.
  *
  * Identity record/verifier declarations and pinned shared-vector manifest:
  *   docs/identity-consume/ (dependency-free sibling contract)
@@ -22,9 +21,9 @@
 declare const sociaclObjectId: unique symbol;
 declare const sociaclPrincipalId: unique symbol;
 
-/** Object id. Use `sociacl-ids` parsers at runtime; this file types the contract. */
+/** Object id. A copied contract file does not import the ids package. */
 export type ObjectId = string & { readonly [sociaclObjectId]: "ObjectId" };
-/** Genesis principal. Use `sociacl-ids` parsers at runtime; this file types the contract. */
+/** Genesis principal. A copied contract file does not import the ids package. */
 export type PrincipalId = string & { readonly [sociaclPrincipalId]: "PrincipalId" };
 
 /**

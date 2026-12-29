@@ -256,12 +256,6 @@ fn consume_doc_says_browser_not_a_package() {
     let lower = md.to_ascii_lowercase();
     assert!(md.contains("s3rch-check.d.ts"));
     assert!(lower.contains("browser"));
-    assert!(
-        lower.contains("sociacl-ids")
-            || lower.contains("published typescript")
-            || lower.contains("published `sociacl`"),
-        "consume doc should name SociACL npm packages for s3r.ch"
-    );
     assert!(lower.contains("wasm later is optional"));
     assert!(
         lower.contains("later, on request"),

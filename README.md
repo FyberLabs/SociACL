@@ -15,7 +15,7 @@ Social-graph authority plane for a self-healing mesh of devices and data.
 
 Four verbs on one graph: **Check**, **Remint**, **Discover** / **Elect**, **Destroy**. People, agents, devices, groups, circles, and **networks** are first-class nodes. Grants come from jointly stated edges and named predicates. A network proves ownership and membership; it does not run BFT, elect a leader, or discover peers. Light, radio, and proximity can attest a statement; they do not grant.
 
-This repository is the public core (MIT). It is not Hypermesh or Panopticon acl-service. Social Light is a named attestation channel here. [FyberLabs/socialight](https://github.com/FyberLabs/socialight) owns badge and hop delivery. `crates/social-light` is a local lab for the hop frame. A flash is a channel, not a grant.
+This repository is the public core (MIT). It is not Hypermesh or Panopticon acl-service. Social Light is a named attestation channel here. [FyberLabs/socialight](https://github.com/FyberLabs/socialight) owns badge and hop delivery. `crates/social-light` is a local lab for the hop frame. A flash is a channel, not a grant. [FyberLabs/s3r.ch](https://github.com/FyberLabs/s3r.ch) builds on SociACL; today it depends on the `sociacl-ids` package and implements Check in TypeScript against [docs/s3rch-check.d.ts](docs/s3rch-check.d.ts).
 
 ## Verbs
 
@@ -59,7 +59,7 @@ After a cut, `export_bundle` freezes what a remaining principal already held. Th
 
 [![ci](https://github.com/FyberLabs/SociACL/actions/workflows/ci.yml/badge.svg)](https://github.com/FyberLabs/SociACL/actions/workflows/ci.yml)
 
-PR CI (`.github/workflows/ci.yml`) runs unit/contract tests and builds on GitHub-hosted runners. Runtime integration and real-browser E2E run from the nightly integration suite in [hyperme-sh/spanopticon](https://github.com/hyperme-sh/spanopticon); see [the coverage and lifecycle](docs/nightly-integration.md). The coverage snapshot below predates that separation.
+PR CI (`.github/workflows/ci.yml`) runs unit/contract tests and builds on GitHub-hosted runners. Runtime integration and real-browser E2E run today from the FyberLabs/infra nightly batch; see [the coverage and lifecycle](docs/nightly-integration.md). The coverage snapshot below predates that separation.
 
 Every push to protected `master` publishes immutable `ids-test-<full SHA>` and `sociacl-test-<full SHA>` prereleases after unit/contract and minimum-Rust checks. These contain the two npm tarballs, SHA-256 files, bundled signed build provenance, and exact source/run manifests. Stable `ids-vX.Y.Z` and `sociacl-vX.Y.Z` tags promote that revision's already tested tarball **without repacking**; package versions must match their stable tag. A failed or unrelated CI run cannot promote. Existing release bytes cannot be replaced on retry. No reviewer or manual deployment step is added.
 
@@ -119,7 +119,7 @@ cargo run --locked -p sociacl-gun --example gun
 
 The Check example is a 3-node `posix-mode` Check (mode 0640). The wills example parses and writes the templates in `examples/wills/`. The Social Light lab is three devices, one enrolled station, a voluntary badge share, and a quiet node that does not become owner. The Rust Gun example admits a signed object record before owner Check can allow. The C/Python Gun examples exercise hint transport and URL normalization.
 
-The C and Python commands below exercise the live plane, wills, the Case C client, Social Light hop frames, and Gun hint/URL transport helpers. Signed Gun mesh ownership and grants are available in Rust and TypeScript; C/Python do not yet bind that signed API. The TypeScript tests exercise `typescript/src` and `typescript/contract`. [FyberLabs/s3r.ch](https://github.com/FyberLabs/s3r.ch) builds on the published `sociacl` / `sociacl-ids` npm packages. AImmune / Brewnix IR copy [docs/aimmune-ir-check.d.ts](docs/aimmune-ir-check.d.ts) and reimplement Check in the browser.
+The C and Python commands below exercise the live plane, wills, the Case C client, Social Light hop frames, and Gun hint/URL transport helpers. Signed Gun mesh ownership and grants are available in Rust and TypeScript; C/Python do not yet bind that signed API. The TypeScript tests exercise `typescript/src` and `typescript/contract`. AImmune / Brewnix IR copy [docs/aimmune-ir-check.d.ts](docs/aimmune-ir-check.d.ts) and reimplement Check in the browser.
 
 ```bash
 cargo build --workspace --locked

@@ -1,14 +1,11 @@
 # Light Check consume contract (s3r.ch)
 
-This is the consume contract the s3r.ch Next app implements against SociACL's
-published TypeScript packages.
+This is the artifact [FyberLabs/s3r.ch](https://github.com/FyberLabs/s3r.ch)
+implements Check against on the Gun mesh.
 
 **File:** [s3rch-check.d.ts](s3rch-check.d.ts)
 
-The Next app runs Check **in the browser** on the Gun mesh with the `sociacl` and
-`sociacl-ids` packages (pinned SociACL release tarballs). The browser does **not**
-load this Rust crate, NAPI, or WASM. WASM later is optional and is **not** the
-lab-feed path.
+s3r.ch runs Check **in the browser** on the Gun mesh. WASM later is optional and is **not** the lab-feed path.
 
 `crates/sociacl-gun` in this repo is the reference implementation. It is not a runtime they load.
 
@@ -30,7 +27,7 @@ lab-feed path.
 
 `s3rch/meta` is seed cache. It is not a Check object. A permalink / RSS3 / RSS / issuer URL is a `UrlLeaf`, not a node and not a grant.
 
-Later, on request: more verbs on the TS spec for granted distribution. Not this cut. Wrapped keys, recipient-side discovery, and group predicates are named in [encrypted-discovery.md](encrypted-discovery.md). They are not extra verbs. The portable plane in `typescript/` is a copyable reference for Panopticon and other adapters.
+Later, on request: more verbs on the TS spec for granted distribution. Not this cut. Wrapped keys, recipient-side discovery, and group predicates are named in [encrypted-discovery.md](encrypted-discovery.md). They are not extra verbs. The portable plane in `typescript/` is a copyable reference for other adapters.
 
 ## Fixed Gun paths (do not fork)
 
@@ -315,7 +312,7 @@ Anyone with Check see on a need may post a `ForumOffer`. The graph stores that l
 
 This is the cut the s3r.ch design engineer wires after held-claims land.
 
-**Contract:** [s3rch-check.d.ts](s3rch-check.d.ts) (one file; Mesh section is at the bottom), mirrored by the published `sociacl` package.
+**Types:** [s3rch-check.d.ts](s3rch-check.d.ts) (one file; Mesh section is at the bottom).
 
 ### Dest ACL soul
 
@@ -469,7 +466,7 @@ These s3r.ch object spellings are deleted from `parseObjectId` / `parse_object_i
 
 [encrypted-discovery.md](encrypted-discovery.md) is the spec. s3r.ch product draft: [FyberLabs/s3r.ch#108](https://github.com/FyberLabs/s3r.ch/pull/108) (`docs/encrypted-discovery.md` there). This repo does not edit s3r.ch.
 
-Copy the new names from [s3rch-check.d.ts](s3rch-check.d.ts) (`WrappedKey`, `BlindedGrantRow`, `MeshMembership`, `checkGroupSee`, `rotateOnRevoke`, `MeshPostGrant`, `checkPost`). `crates/sociacl-gun` evaluates plaintext `MeshSeeGrant` rows, plaintext `MeshPostGrant` rows (`checkPost`), and direct `same-group` / `named-circle` edges (`checkGroupSee`). `crates/sociacl-encdisc` implements the account key, the wrap edge, the canonical ids, blinded rows, `checkPresentedGrant`, inbox admission (`filterInboxAppend`, one lane per reader, daily-shard rescan), epoch admission (`epochRevisionId`, convergent `EpochFinalization`, `epochStepCurrent`, `settledKeyOpen`), `rotateOnRevoke`, and in-place migration (`applyProtocolMigration`). Wrapped keys are not an input to that check. A shard-close watermark is not implemented. `GunFeedNode` and `GunUserNode` stay as they are. s3r.ch consumes these names from the published packages.
+Copy the new names from [s3rch-check.d.ts](s3rch-check.d.ts) (`WrappedKey`, `BlindedGrantRow`, `MeshMembership`, `checkGroupSee`, `rotateOnRevoke`, `MeshPostGrant`, `checkPost`). `crates/sociacl-gun` evaluates plaintext `MeshSeeGrant` rows, plaintext `MeshPostGrant` rows (`checkPost`), and direct `same-group` / `named-circle` edges (`checkGroupSee`). `crates/sociacl-encdisc` implements the account key, the wrap edge, the canonical ids, blinded rows, `checkPresentedGrant`, inbox admission (`filterInboxAppend`, one lane per reader, daily-shard rescan), epoch admission (`epochRevisionId`, convergent `EpochFinalization`, `epochStepCurrent`, `settledKeyOpen`), `rotateOnRevoke`, and in-place migration (`applyProtocolMigration`). Wrapped keys are not an input to that check. A shard-close watermark is not implemented. `GunFeedNode` and `GunUserNode` stay as they are.
 
 A wrap of a DEK to a reader SEA `epub` is not a grant. SEA `priv` and `epriv` never go on Gun. Check must still pass. A hop, a hint, or a wrap never mints. SociACL decides who receives a wrap: only a principal the live grant or direct membership already names.
 

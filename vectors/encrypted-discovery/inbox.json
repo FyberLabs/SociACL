@@ -9,7 +9,7 @@
     "A per-device cursor is not a field of the row or of this scan.",
     "A shard-close watermark is not in this vector. The scan reads the whole shard and dedups by entryId.",
     "The relay that accepts an append learns the writer id. The stored row has no writerPub.",
-    "An append and an opened wrap never grant. s3r.ch consumes encdisc through the published sociacl package."
+    "An append and an opened wrap never grant. s3r.ch does not import sociacl-encdisc."
   ],
   "bodies": [
     {

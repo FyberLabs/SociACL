@@ -535,7 +535,7 @@ Group search tokens are deferred. Candidate filtering happens on the client thro
 
 ## Contract types
 
-Use [s3rch-check.d.ts](s3rch-check.d.ts) and the published `sociacl` / `sociacl-ids` packages. Do not import `crates/sociacl-gun` from application code.
+Use [s3rch-check.d.ts](s3rch-check.d.ts) and SociACL npm packages as adopted by the consumer. Application code does not import `crates/sociacl-gun`.
 
 | Type or function | Role |
 | --- | --- |

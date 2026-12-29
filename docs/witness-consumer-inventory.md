@@ -6,7 +6,7 @@ Source audit for [#136](https://github.com/FyberLabs/SociACL/issues/136), perfor
 | Repository | Revision | Current integration boundary |
 | --- | --- | --- |
 | SociACL | `5ad03fd3dd7a7074e801cb2b3f40d235275253e0` | Library APIs, browser transport/store, injected record-verification contexts; no product startup consumer. |
-| s3r.ch | `2c815a4aee7662abe2eb0a927b4cb1716b8c7a62` | Browser Check on the Gun mesh via SociACL TypeScript packages; no witness-client consumer at this pin. |
+| s3r.ch | `2c815a4aee7662abe2eb0a927b4cb1716b8c7a62` | Browser Check reimplementation; no `sociacl-ids` package import or witness-client consumer. |
 | Panopticon | `96d3c3915d90b8beacd50d1e1d70875ff3aed25e` | ACL witness-policy publication/signing/storage; no SociACL checkpoint verifier or keyring-opener consumer. |
 
 This is a scoped source inventory, not a deployed-version audit or a claim about
@@ -16,15 +16,13 @@ other repositories, branches, dynamically loaded clients or external consumers.
 
 s3r.ch's
 [`lib/identity/check.ts`](https://github.com/FyberLabs/s3r.ch/blob/2c815a4aee7662abe2eb0a927b4cb1716b8c7a62/lib/identity/check.ts)
-implements the [s3rch-check](s3rch-check.md) consume contract in the browser.
-s3r.ch builds on SociACL's published TypeScript packages (`sociacl`,
-`sociacl-ids` release tarballs); it does not load this Rust crate, NAPI, or WASM
-in the browser. Its local SEA wrapping and identity UI are distinct from SociACL
-account-keyring recovery. Do not add a policy client to that Check path and call
-it account identity adoption. The application owner must define the new
-enrollment/recovery boundary and consume integration first; existing wallet or
-local SEA labels must not become an independently trusted management identity
-by inference.
+explicitly reimplements the consume contract without importing SociACL through
+npm, crates, NAPI or WASM. Its package manifest has no `sociacl-ids` dependency.
+Its local SEA wrapping and identity UI are distinct from SociACL account-keyring
+recovery. Do not add a policy client to that Check path and call it account
+identity adoption. The application owner must define the new enrollment/recovery
+boundary and consume integration first; existing wallet or local SEA labels must
+not become an independently trusted management identity by inference.
 
 Panopticon's
 [`witness_policy_routes.py`](https://github.com/FyberLabs/panopticon/blob/96d3c3915d90b8beacd50d1e1d70875ff3aed25e/core/acl-service/src/acl_service/interfaces/api/witness_policy_routes.py)
