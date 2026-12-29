@@ -1,7 +1,7 @@
 # Nightly integration and browser E2E
 
 This repository is the intended home for SociACL's own scheduled nightly suite:
-runtime integration and browser E2E beyond PR CI. **That suite does not run
+fixture-based runtime and browser checks beyond PR CI. **That suite does not run
 today.** `scripts/nightly-context.mjs` only accepts execution when
 `GITHUB_WORKFLOW_REF` is
 `FyberLabs/infra/.github/workflows/nightly-integration.yml@refs/heads/main`, with
@@ -10,10 +10,11 @@ today.** `scripts/nightly-context.mjs` only accepts execution when
 the checked-in adapter cannot be triggered until a workflow in this repository
 replaces it.
 
-Nightly jobs that hit a real deployed consumer belong in that consumer's
-repository. [FyberLabs/s3r.ch](https://github.com/FyberLabs/s3r.ch) owns those
-integration runs against `https://test.s3r.ch`. Cryptographic and internal
-fixtures for them stay in [FyberLabs/infra](https://github.com/FyberLabs/infra).
+Integration and end-to-end jobs against a real deployed consumer belong in
+[Spanopticon](https://github.com/hyperme-sh/spanopticon). Consumer and library
+repositories can run their own nightlies that set up fixtures and run checks.
+Cryptographic and internal fixtures for those paths stay in
+[FyberLabs/infra](https://github.com/FyberLabs/infra).
 
 PR CI (`.github/workflows/ci.yml`) on this repository runs unit and contract
 tests, type checks, builds, and package export checks. Automatic TEST package
@@ -48,14 +49,16 @@ The historical README coverage snapshot is historical; the removed PR coverage
 invocation included Python FFI runtime integration. Coverage scripts remain
 available for future CI-owned measurement, not a local acceptance step.
 
-## Consumer integration: native vault live
+## Live TEST vault case (integration)
 
 `scripts/nightly-integration.mjs` can add a `native-vault-live-spanopticon` case
-when `NIGHTLY_NATIVE_VAULT_ENABLED=true`. That case is integration with the live
-s3r.ch TEST vault at `https://test.s3r.ch`, not a self-contained SociACL-only
-harness. It requires cryptographic fixture material from Infra (for example an
-enrolled signing key for fresh SEA challenge and exchange, and two prepared
-synthetic SAVFILE1 envelopes). The fixture JSON has fields `origin`, `dedicated` (true), `owner`, `sessionKey`,
+when `NIGHTLY_NATIVE_VAULT_ENABLED=true`. That case hits the live s3r.ch TEST
+vault at `https://test.s3r.ch`. It is integration against a deployed consumer,
+not part of SociACL's fixture-based harness above. Spanopticon owns scheduling
+integration and e2e against deployed consumers. It requires cryptographic
+fixture material from Infra (for example an enrolled signing key for fresh SEA
+challenge and exchange, and two prepared synthetic SAVFILE1 envelopes). The
+fixture JSON has fields `origin`, `dedicated` (true), `owner`, `sessionKey`,
 `vaultId`, `scalar` (unpadded base64url), and `heads` (two padded base64
 ciphertexts). The harness acquires its session at runtime. A missing or
 unadmitted fixture fails the enabled case. Use a binding reserved for this
@@ -63,9 +66,8 @@ harness, never a shared user vault. The case alternates the two prepared heads
 and reuses two digest-addressed objects. A repeat run therefore requires neither
 remote deletion nor a reset. The run verifies signed CLI reads, object and head
 readback, exact retry, conflict refusal, and session refusal, and leaves the
-last verified ciphertext in the dedicated TEST binding. s3r.ch owns scheduling
-this consumer integration; cryptographic and internal fixtures stay in
-`FyberLabs/infra`.
+last verified ciphertext in the dedicated TEST binding. Cryptographic and internal
+fixtures stay in `FyberLabs/infra`.
 
 ## Last infra-scheduled run (November 2026)
 

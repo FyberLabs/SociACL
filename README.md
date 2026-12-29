@@ -59,7 +59,7 @@ After a cut, `export_bundle` freezes what a remaining principal already held. Th
 
 [![ci](https://github.com/FyberLabs/SociACL/actions/workflows/ci.yml/badge.svg)](https://github.com/FyberLabs/SociACL/actions/workflows/ci.yml)
 
-PR CI (`.github/workflows/ci.yml`) runs unit/contract tests and builds on GitHub-hosted runners. SociACL's own nightly integration suite is defined in [docs/nightly-integration.md](docs/nightly-integration.md) and is intended to run from this repository; it does not run today. The coverage snapshot below predates PR CI owning unit and contract coverage separately from that suite.
+PR CI (`.github/workflows/ci.yml`) runs unit/contract tests and builds on GitHub-hosted runners. SociACL's own fixture-based nightly suite is defined in [docs/nightly-integration.md](docs/nightly-integration.md) and is intended to run from this repository; it does not run today. The coverage snapshot below predates PR CI owning unit and contract coverage separately from that suite.
 
 Every push to protected `master` publishes immutable `ids-test-<full SHA>` and `sociacl-test-<full SHA>` prereleases after unit/contract and minimum-Rust checks. These contain the two npm tarballs, SHA-256 files, bundled signed build provenance, and exact source/run manifests. Stable `ids-vX.Y.Z` and `sociacl-vX.Y.Z` tags promote that revision's already tested tarball **without repacking**; package versions must match their stable tag. A failed or unrelated CI run cannot promote. Existing release bytes cannot be replaced on retry. No reviewer or manual deployment step is added.
 
