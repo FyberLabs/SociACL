@@ -10,9 +10,9 @@ today.** `scripts/nightly-context.mjs` only accepts execution when
 the checked-in adapter cannot be triggered until a workflow in this repository
 replaces it.
 
-Integration and end-to-end jobs against a real deployed consumer belong in
-[Spanopticon](https://github.com/hyperme-sh/spanopticon). Consumer and library
-repositories can run their own nightlies that set up fixtures and run checks.
+Integration and end-to-end against a real deployed environment are scheduled
+in [Spanopticon](https://github.com/hyperme-sh/spanopticon). Service and library
+repositories may run their own nightlies that set up fixtures and run checks.
 Cryptographic and internal fixtures for those paths stay in
 [FyberLabs/infra](https://github.com/FyberLabs/infra).
 
@@ -49,13 +49,13 @@ The historical README coverage snapshot is historical; the removed PR coverage
 invocation included Python FFI runtime integration. Coverage scripts remain
 available for future CI-owned measurement, not a local acceptance step.
 
-## Live TEST vault case (integration)
+## Live vault case (integration; Spanopticon)
 
 `scripts/nightly-integration.mjs` can add a `native-vault-live-spanopticon` case
-when `NIGHTLY_NATIVE_VAULT_ENABLED=true`. That case hits the live s3r.ch TEST
-vault at `https://test.s3r.ch`. It is integration against a deployed consumer,
-not part of SociACL's fixture-based harness above. Spanopticon owns scheduling
-integration and e2e against deployed consumers. It requires cryptographic
+when `NIGHTLY_NATIVE_VAULT_ENABLED=true`. A live case that calls a deployed TEST
+vault (for example `https://test.s3r.ch`) is integration, not SociACL's
+fixture-based harness above. Integration and e2e belong in Spanopticon and are
+scheduled there. The checked-in case requires cryptographic
 fixture material from Infra (for example an enrolled signing key for fresh SEA
 challenge and exchange, and two prepared synthetic SAVFILE1 envelopes). The
 fixture JSON has fields `origin`, `dedicated` (true), `owner`, `sessionKey`,
