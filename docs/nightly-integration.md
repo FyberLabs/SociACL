@@ -11,9 +11,9 @@ the checked-in adapter cannot be triggered until a workflow in this repository
 replaces it.
 
 Nightly jobs that hit a real deployed consumer belong in that consumer's
-repository. [FyberLabs/s3r.ch](https://github.com/FyberLabs/s3r.ch) owns
-integration against `https://test.s3r.ch` and the private fixtures those runs
-need.
+repository. [FyberLabs/s3r.ch](https://github.com/FyberLabs/s3r.ch) owns those
+integration runs against `https://test.s3r.ch`. Cryptographic and internal
+fixtures for them stay in [FyberLabs/infra](https://github.com/FyberLabs/infra).
 
 PR CI (`.github/workflows/ci.yml`) on this repository runs unit and contract
 tests, type checks, builds, and package export checks. Automatic TEST package
@@ -37,9 +37,7 @@ native JUnit case per executed harness:
 Browser harnesses use loopback servers, temporary profiles, synthetic signed
 vectors, and `finally` teardown. The installed consumer owns its temporary
 package/cache directory. No shared TEST tenant, host, or database is used.
-`NIGHTLY_OUTPUT` and `TEST_EVIDENCE_DIR` name run-specific output directories;
-raw JUnit is normalized there before upload. Setup failures, missing results,
-and failed teardown cannot establish success.
+Setup failures, missing results, and failed teardown cannot establish success.
 
 The adapter rejects local runs, PR workflows, and manual dispatch that do not
 match `scripts/nightly-context.mjs`. Do not run the full batch by hand outside
@@ -55,9 +53,9 @@ available for future CI-owned measurement, not a local acceptance step.
 `scripts/nightly-integration.mjs` can add a `native-vault-live-spanopticon` case
 when `NIGHTLY_NATIVE_VAULT_ENABLED=true`. That case is integration with the live
 s3r.ch TEST vault at `https://test.s3r.ch`, not a self-contained SociACL-only
-harness. It requires a private fixture: an enrolled signing key for fresh SEA
-challenge and exchange, and two prepared synthetic SAVFILE1 envelopes. The
-fixture JSON has fields `origin`, `dedicated` (true), `owner`, `sessionKey`,
+harness. It requires cryptographic fixture material from Infra (for example an
+enrolled signing key for fresh SEA challenge and exchange, and two prepared
+synthetic SAVFILE1 envelopes). The fixture JSON has fields `origin`, `dedicated` (true), `owner`, `sessionKey`,
 `vaultId`, `scalar` (unpadded base64url), and `heads` (two padded base64
 ciphertexts). The harness acquires its session at runtime. A missing or
 unadmitted fixture fails the enabled case. Use a binding reserved for this
@@ -65,8 +63,9 @@ harness, never a shared user vault. The case alternates the two prepared heads
 and reuses two digest-addressed objects. A repeat run therefore requires neither
 remote deletion nor a reset. The run verifies signed CLI reads, object and head
 readback, exact retry, conflict refusal, and session refusal, and leaves the
-last verified ciphertext in the dedicated TEST binding. Scheduling and fixtures
-for this path belong with s3r.ch.
+last verified ciphertext in the dedicated TEST binding. s3r.ch owns scheduling
+this consumer integration; cryptographic and internal fixtures stay in
+`FyberLabs/infra`.
 
 ## Last infra-scheduled run (November 2026)
 
