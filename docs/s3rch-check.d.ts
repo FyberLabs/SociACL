@@ -3,8 +3,9 @@
  *
  * s3r.ch implements these names through SociACL's published `sociacl`
  * and `sociacl-ids` npm packages. Run Check in the browser on the Gun
- * mesh. The browser does not load the SociACL Rust crate, NAPI, or
- * WASM. This file is the checked-in contract mirror for reviewers.
+ * mesh. The browser does not load the SociACL Rust crate or compiled
+ * native modules. This file is the checked-in contract mirror for
+ * reviewers.
  *
  * Identity record/verifier declarations and pinned shared-vector manifest:
  *   docs/identity-consume/ (dependency-free sibling contract)
