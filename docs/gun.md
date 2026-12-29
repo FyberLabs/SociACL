@@ -48,9 +48,9 @@ owner aborts the pair and preserves that change. Histories are resolved once
 per distinct principal, including self-requests. Members timestamps are
 nonnegative safe integers in both TypeScript and Rust.
 
-[FyberLabs/s3r.ch](https://github.com/FyberLabs/s3r.ch) owns feed, UX, and the TypeScript graph. That work lives on s3r.ch PR #7 (`cursor/gundb-feed-rearchitecture-9b12`). s3r.ch does **not** import this Rust crate, NAPI, or WASM. Check runs in the browser on the Gun mesh. WASM later is optional and is **not** the lab-feed path.
+[FyberLabs/s3r.ch](https://github.com/FyberLabs/s3r.ch) owns feed, UX, and the TypeScript graph. That work lives on s3r.ch PR #7 (`cursor/gundb-feed-rearchitecture-9b12`). Check runs in the browser on the Gun mesh. WASM later is optional and is **not** the lab-feed path.
 
-The consume contract they reimplement is **[s3rch-check.d.ts](s3rch-check.d.ts)** ([s3rch-check.md](s3rch-check.md)). Copy the file or re-type the names. Do not `npm install sociacl`. The Gun adapter surface for that product is **light Check + `delegate` only**.
+The consume contract is **[s3rch-check.d.ts](s3rch-check.d.ts)** ([s3rch-check.md](s3rch-check.md)). The Gun adapter surface for that product is **light Check + `delegate` only**.
 
 This crate verifies signed object and ACL records in the fixed s3r.ch Gun graph, then checks admitted ownership and grants. It does not fork that graph.
 

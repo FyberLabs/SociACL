@@ -338,7 +338,7 @@ Property tests (fast-check in TS, proptest in Rust; at least 10k cases per prope
 ## 7. Packaging, versioning, CI
 
 - **Location:** SociACL repo, at `typescript/ids/` (package name `sociacl-ids`, ESM, own `package.json`, `"private": false`) and `crates/sociacl-ids/` (workspace member). Vectors go in `vectors/ids/`.
-- **Distribution:** GitHub Release asset `sociacl-ids-<version>.tgz` produced by `npm pack`. s3r.ch and Panopticon depend on the tarball URL, which the lockfile pins with integrity. This needs no registry token, and avoids the GHCR/Packages auth failures we've hit. s3r.ch stops vendoring `docs/s3rch-check.d.ts` for ids (the current state is described in `typescript/package.json`: "s3r.ch still copies docs/s3rch-check.d.ts and does not import this package").
+- **Distribution:** GitHub Release asset `sociacl-ids-<version>.tgz` produced by `npm pack`. s3r.ch and Panopticon depend on the tarball URL, which the lockfile pins with integrity. This needs no registry token, and avoids the GHCR/Packages auth failures we've hit.
 - **Versioning:** independent tag track `ids-vMAJOR.MINOR.PATCH`, starting at `ids-v0.1.0`. Any change to an `accept` or `reject` vector, a grammar or a signing domain is a MAJOR change. While below 1.0, bump MINOR for it and record it in `CHANGELOG.md`.
 - **CI** (extend `scripts/test-all.sh` and `.github/workflows/ci.yml`; the CI's Node ≥ 24 check stays):
   - `cargo test -p sociacl-ids --locked`, including proptests.

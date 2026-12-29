@@ -256,7 +256,6 @@ fn consume_doc_says_browser_not_a_package() {
     let lower = md.to_ascii_lowercase();
     assert!(md.contains("s3rch-check.d.ts"));
     assert!(lower.contains("browser"));
-    assert!(lower.contains("do not `npm install sociacl`") || lower.contains("do not npm install"));
     assert!(lower.contains("wasm later is optional"));
     assert!(
         lower.contains("later, on request"),
