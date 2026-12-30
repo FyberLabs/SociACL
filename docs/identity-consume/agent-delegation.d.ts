@@ -39,7 +39,6 @@ export function verifyAgentDelegation(input: unknown, rotations: readonly unknow
 export const AGENT_DELEGATION_DOMAIN: "sociacl-agent-delegation-v1";
 export const AGENT_REVOCATION_DOMAIN: "sociacl-agent-revocation-v1";
 export const MAX_AGENT_DELEGATION_SECONDS: 86400;
-export type SignatureCheck = (bytes: Uint8Array, sig: string, issuedAt: number) => Result<unknown>;
 export type AgentDelegation = Readonly<{
     v: 1;
     principal: PrincipalId;

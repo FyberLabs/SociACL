@@ -52,3 +52,7 @@ neither enables chained delegation nor lets the agent sign as its principal.
 
 The shared vector uses public test scalars 1 and 2. It is a wire/crypto fixture,
 not a deployed identity. Runtime/browser integration belongs in scheduled CI.
+
+For Squad agents identified as an `(owner, bot)` pair (with or without a bot SEA key), see
+[owner and bot pair delegation](../owner-bot-delegation/README.md) and
+[hyperme-sh/docs#33](https://github.com/hyperme-sh/docs/issues/33).

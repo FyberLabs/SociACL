@@ -15,6 +15,7 @@ Do not treat successful TypeScript compilation as verification of a record.
 | Linked wallet/OIDC credentials | `verifyWalletLink`, `resolveWalletLinkNow`, `verifyOidcLink`, `resolveOidcLinkNow`, `prepareRetainedLinksNow` | `vectors/ids/*.json` link cases |
 | Forum need/offer transitions outside Check | `acceptForumNeedTransition`, `acceptForumOfferTransition` in `../s3rch-check.d.ts` | `vectors/mesh/forum-transitions.json`, `vectors/mesh/forums.json` |
 | Scoped agent credentials and revocation | `parseAgentDelegation`, `verifyAgentDelegation`, `parseAgentRevocation` | `vectors/agent-delegation/v1.json` |
+| Owner and bot pair delegation | `parseOwnerBotDelegation`, `verifyOwnerBotDelegation`, `parseOwnerBotRevocation` | `vectors/owner-bot-delegation/v1.json` |
 | Owner-chain rotation and sign-off (no site witness) | `resolveOwnerChain`, `verifyOwnerSignOff` | `typescript/ids/test/owner-chain.js` |
 | Owner-epoch device approval, revocation and checkpoint | `parseOwnerDeviceRecord`, `parseOwnerDeviceCheckpoint`, `resolveOwnerDevices` | `vectors/owner-device.json` |
 | Signed object and grant authority | `verifyObjectRecord`, `verifySeeGrant`, `verifyPostGrant`, `verifySignedAt` | `vectors/mesh/v2/{see,post}.json` |

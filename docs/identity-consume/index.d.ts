@@ -24,6 +24,8 @@ export { advanceWitnessPolicy, MAX_WITNESS_POLICY_HISTORY, MAX_WITNESS_STATE_BYT
 export { advanceWitnessCheckpoint, verifyWitnessCheckpoint, MAX_WITNESS_CHECKPOINT_BYTES, MAX_WITNESS_CHECKPOINT_ENVELOPE_BYTES } from './witness-checkpoint.js';
 
 export { AGENT_DELEGATION_DOMAIN, AGENT_REVOCATION_DOMAIN, MAX_AGENT_DELEGATION_SECONDS, agentDelegationBytes, parseAgentDelegation, agentRevocationBytes, parseAgentRevocation, verifyAgentDelegation } from './agent-delegation.js';
+export { OWNER_BOT_DELEGATION_DOMAIN, OWNER_BOT_REVOCATION_DOMAIN, MAX_OWNER_BOT_DELEGATION_SECONDS, ownerBotDelegationBytes, parseOwnerBotDelegation, ownerBotRevocationBytes, parseOwnerBotRevocation, verifyOwnerBotDelegation } from './owner-bot-delegation.js';
+export type { OwnerBotDelegation, OwnerBotRevocation, OwnerBotAssurance } from './owner-bot-delegation.d.ts';
 export { wrapItemDekToReaders, openItemDekReaderWrap } from './reader-wrap.js';
 export { ownerAcceptanceReceiptBytes, verifyOwnerSignOffAt } from './owner-history-receipt.js';
 
