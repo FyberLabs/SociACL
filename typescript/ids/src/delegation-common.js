@@ -77,7 +77,7 @@ export function parseOptionalAgent(agent, principal) {
   return ok(parsed.value);
 }
 
-/** @param {(raw: unknown) => Result<{revocation: {principal: PrincipalId, delegationId: string, issuedAt: number}, bytes: Uint8Array}>} parseRevocation
+/** @param {(raw: unknown) => Result<{revocation: {principal: PrincipalId, delegationId: string, issuedAt: number, sig: string}, bytes: Uint8Array}>} parseRevocation
  * @param {readonly unknown[]} revocations @param {number} now
  * @param {{current: SignatureCheck, historical: SignatureCheck}} signatures
  * @param {PrincipalId} principal @param {string} delegationId */
