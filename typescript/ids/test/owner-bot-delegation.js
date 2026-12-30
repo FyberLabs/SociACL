@@ -97,6 +97,15 @@ test('retained old revocations do not block a new delegation after owner rotatio
   const attack = { ...rev, delegationId: ids.parseOwnerBotDelegation(fresh).value.id };
   assert.equal(check([{ ...attack, sig: sign(ids.ownerBotRevocationBytes(attack)) }]).ok, false);
 });
+test('parsed keyless bound delegations remain verifiable', () => {
+  const body = { v: 1, principal: owner, bot, assurance: 'bound', audience: 'https://s3r.ch',
+    scopes: ['forum:read'], nonce: 'cd'.repeat(32), issuedAt: now - 10, expiresAt: now + 300 };
+  const row = { ...body, sig: sign(ids.ownerBotDelegationBytes({ ...body, agent: null })) };
+  const parsed = ids.parseOwnerBotDelegation(row);
+  assert.equal(parsed.ok, true);
+  assert.equal(parsed.value.delegation.agent, null);
+  assert.equal(ids.verifyOwnerBotDelegation(parsed.value.delegation, [], ctx, request).ok, true);
+});
 test('owner-chain mode applies rollback and rotation to delegations and revocations', () => {
   const rotation = { v: 1, kind: 'owner-rotate', principal: owner, seq: 1, prevKey: owner, nextKey: principal(4),
     prevId: ids.OWNER_CHAIN_GENESIS_PREV_ID, issuedAt: now - 20 };

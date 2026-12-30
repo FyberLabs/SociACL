@@ -70,7 +70,7 @@ export function parseDelegationAssurance(value) {
 
 /** @param {unknown} agent @param {PrincipalId} principal @returns {Result<PrincipalId | null>} */
 export function parseOptionalAgent(agent, principal) {
-  if (agent === undefined) return ok(null);
+  if (agent === undefined || agent === null) return ok(null);
   const parsed = parsePrincipalId(agent);
   if (!parsed.ok) return parsed;
   if (parsed.value === principal) return fail('bad-record');
