@@ -76,3 +76,25 @@ export function parseOptionalAgent(agent, principal) {
   if (parsed.value === principal) return fail('bad-record');
   return ok(parsed.value);
 }
+
+/** @param {(raw: unknown) => Result<{revocation: {principal: PrincipalId, delegationId: string, issuedAt: number}, bytes: Uint8Array}>} parseRevocation
+ * @param {readonly unknown[]} revocations @param {number} now
+ * @param {{current: SignatureCheck, historical: SignatureCheck}} signatures
+ * @param {PrincipalId} principal @param {string} delegationId */
+export function verifyDelegationRevocations(parseRevocation, revocations, now, signatures, principal, delegationId) {
+  if (!Array.isArray(revocations) || revocations.length > 1024) return fail('missing-history');
+  for (const raw of revocations) {
+    const p = parseRevocation(raw); if (!p.ok) return p;
+    const rev = p.value.revocation;
+    if (rev.principal !== principal) return fail('owner-mismatch');
+    if (rev.issuedAt > now) return fail('future-record');
+    const proof = signatures.current(p.value.bytes, rev.sig, rev.issuedAt);
+    if (!proof.ok) {
+      if (proof.reason !== 'unwitnessed-retired-key' || rev.delegationId === delegationId) return proof;
+      const signature = signatures.historical(p.value.bytes, rev.sig, rev.issuedAt);
+      if (!signature.ok) return signature;
+    }
+    if (rev.delegationId === delegationId) return fail('revoked-link');
+  }
+  return ok(undefined);
+}

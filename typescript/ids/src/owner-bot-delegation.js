@@ -1,7 +1,7 @@
 import { compareStrings } from './compare-strings.js';
 import { sha256 } from '@noble/hashes/sha2.js';
 import { parsePrincipalId } from './ids.js';
-import { delegationAudience, delegationScopes, delegationSignatures, parseBotId, parseDelegationAssurance, parseOptionalAgent } from './delegation-common.js';
+import { delegationAudience, delegationScopes, delegationSignatures, parseBotId, parseDelegationAssurance, parseOptionalAgent, verifyDelegationRevocations } from './delegation-common.js';
 import { data, integer, text, lp, hex, ok, fail } from './util.js';
 /** @import {PrincipalId, Result, ResolutionContext, OwnerAgentDelegationContext} from './types.js' */
 /** @typedef {'bound' | 'owner-fallback'} OwnerBotAssurance */
@@ -85,19 +85,7 @@ export function verifyOwnerBotDelegation(input, rotations, ctx, request) {
   if (!signatures.ok) return signatures;
   const verified = signatures.value.current(bytes, r.sig, r.issuedAt);
   if (!verified.ok) return verified;
-  if (!Array.isArray(request.revocations) || request.revocations.length > 1024) return fail('missing-history');
-  for (const raw of request.revocations) {
-    const p = parseOwnerBotRevocation(raw); if (!p.ok) return p;
-    const rev = p.value.revocation;
-    if (rev.principal !== r.principal) return fail('owner-mismatch');
-    if (rev.issuedAt > ctx.now) return fail('future-record');
-    const proof = signatures.value.current(p.value.bytes, rev.sig, rev.issuedAt);
-    if (!proof.ok) {
-      if (proof.reason !== 'unwitnessed-retired-key' || rev.delegationId === id) return proof;
-      const signature = signatures.value.historical(p.value.bytes, rev.sig, rev.issuedAt);
-      if (!signature.ok) return signature;
-    }
-    if (rev.delegationId === id) return fail('revoked-link');
-  }
+  const revocations = verifyDelegationRevocations(parseOwnerBotRevocation, request.revocations, ctx.now, signatures.value, r.principal, id);
+  if (!revocations.ok) return revocations;
   return ok(Object.freeze({ delegation: r, id, assurance: r.assurance }));
 }

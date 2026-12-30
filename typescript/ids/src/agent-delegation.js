@@ -1,7 +1,7 @@
 import { compareStrings } from './compare-strings.js';
 import { sha256 } from '@noble/hashes/sha2.js';
 import { parsePrincipalId } from './ids.js';
-import { delegationAudience, delegationScopes, delegationSignatures } from './delegation-common.js';
+import { delegationAudience, delegationScopes, delegationSignatures, verifyDelegationRevocations } from './delegation-common.js';
 import { data, integer, text, lp, hex, ok, fail } from './util.js';
 /** @import {PrincipalId, Result, ResolutionContext, OwnerAgentDelegationContext} from './types.js' */
 /** @typedef {Readonly<{v: 1, principal: PrincipalId, agent: PrincipalId, audience: string, scopes: readonly string[], nonce: string, issuedAt: number, expiresAt: number, sig: string}>} AgentDelegation */
@@ -73,21 +73,7 @@ export function verifyAgentDelegation(input, rotations, ctx, request) {
   if (!signatures.ok) return signatures;
   const verified = signatures.value.current(bytes, r.sig, r.issuedAt);
   if (!verified.ok) return verified;
-  if (!Array.isArray(request.revocations) || request.revocations.length > 1024) return fail('missing-history');
-  for (const raw of request.revocations) {
-    const p = parseAgentRevocation(raw); if (!p.ok) return p;
-    const rev = p.value.revocation;
-    if (rev.principal !== r.principal) return fail('owner-mismatch');
-    if (rev.issuedAt > ctx.now) return fail('future-record');
-    const proof = signatures.value.current(p.value.bytes, rev.sig, rev.issuedAt);
-    if (!proof.ok) {
-      // Retain authenticated historical cancellations without granting a retired
-      // key authority over a new delegation. Only unrelated IDs take this path.
-      if (proof.reason !== 'unwitnessed-retired-key' || rev.delegationId === id) return proof;
-      const signature = signatures.value.historical(p.value.bytes, rev.sig, rev.issuedAt);
-      if (!signature.ok) return signature;
-    }
-    if (rev.delegationId === id) return fail('revoked-link');
-  }
+  const revocations = verifyDelegationRevocations(parseAgentRevocation, request.revocations, ctx.now, signatures.value, r.principal, id);
+  if (!revocations.ok) return revocations;
   return ok(Object.freeze({ delegation: r, id }));
 }
