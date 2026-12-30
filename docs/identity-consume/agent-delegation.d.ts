@@ -36,6 +36,7 @@ export function verifyAgentDelegation(input: unknown, rotations: readonly unknow
 /** @import {PrincipalId, Result, ResolutionContext, OwnerAgentDelegationContext} from './types.js' */
 /** @typedef {Readonly<{v: 1, principal: PrincipalId, agent: PrincipalId, audience: string, scopes: readonly string[], nonce: string, issuedAt: number, expiresAt: number, sig: string}>} AgentDelegation */
 /** @typedef {Readonly<{v: 1, principal: PrincipalId, delegationId: string, issuedAt: number, sig: string}>} AgentRevocation */
+/** @typedef {(bytes: Uint8Array, sig: string, issuedAt: number) => Result<unknown>} SignatureCheck */
 export const AGENT_DELEGATION_DOMAIN: "sociacl-agent-delegation-v1";
 export const AGENT_REVOCATION_DOMAIN: "sociacl-agent-revocation-v1";
 export const MAX_AGENT_DELEGATION_SECONDS: 86400;
@@ -57,6 +58,7 @@ export type AgentRevocation = Readonly<{
     issuedAt: number;
     sig: string;
 }>;
+export type SignatureCheck = (bytes: Uint8Array, sig: string, issuedAt: number) => Result<unknown>;
 import type { Result } from './types.js';
 import type { ResolutionContext } from './types.js';
 import type { OwnerAgentDelegationContext } from './types.js';

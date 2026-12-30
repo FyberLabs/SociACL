@@ -97,6 +97,22 @@ test('retained old revocations do not block a new delegation after owner rotatio
   const attack = { ...rev, delegationId: ids.parseOwnerBotDelegation(fresh).value.id };
   assert.equal(check([{ ...attack, sig: sign(ids.ownerBotRevocationBytes(attack)) }]).ok, false);
 });
+test('parsed owner-fallback delegations remain verifiable without an agent field', () => {
+  const fallback = grant({ assurance: 'owner-fallback' }); delete fallback.agent;
+  fallback.sig = sign(ids.ownerBotDelegationBytes({ ...fallback, agent: null, assurance: 'owner-fallback' }));
+  const parsed = ids.parseOwnerBotDelegation(fallback);
+  assert.equal(parsed.ok, true);
+  assert.equal('agent' in parsed.value.delegation, false);
+  const slugBot = 'codex-bot';
+  const slugReq = { principal: owner, bot: slugBot, audience: 'https://s3r.ch', scopes: ['forum:read'], revocations: [] };
+  const slugBody = { v: 1, principal: owner, bot: slugBot, assurance: 'owner-fallback', audience: 'https://s3r.ch',
+    scopes: ['forum:read'], nonce: 'ef'.repeat(32), issuedAt: now - 10, expiresAt: now + 300 };
+  const slugRow = { ...slugBody, sig: sign(ids.ownerBotDelegationBytes({ ...slugBody, agent: null })) };
+  const slugParsed = ids.parseOwnerBotDelegation(slugRow);
+  assert.equal(ids.verifyOwnerBotDelegation(slugParsed.value.delegation, [], ctx, slugReq).ok, true);
+  assert.equal(ids.verifyOwnerBotDelegation(parsed.value.delegation, [], ctx, request).ok, true);
+  assert.equal(ids.parseOwnerBotDelegation({ ...slugRow, agent }).ok, false);
+});
 test('parsed keyless bound delegations remain verifiable', () => {
   const body = { v: 1, principal: owner, bot, assurance: 'bound', audience: 'https://s3r.ch',
     scopes: ['forum:read'], nonce: 'cd'.repeat(32), issuedAt: now - 10, expiresAt: now + 300 };

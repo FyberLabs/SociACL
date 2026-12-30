@@ -5,7 +5,7 @@ import { delegationAudience, delegationScopes, delegationSignatures, parseBotId,
 import { data, integer, text, lp, hex, ok, fail } from './util.js';
 /** @import {PrincipalId, Result, ResolutionContext, OwnerAgentDelegationContext} from './types.js' */
 /** @typedef {'bound' | 'owner-fallback'} OwnerBotAssurance */
-/** @typedef {Readonly<{v: 1, principal: PrincipalId, bot: string, agent: PrincipalId | null, audience: string, scopes: readonly string[], assurance: OwnerBotAssurance, nonce: string, issuedAt: number, expiresAt: number, sig: string}>} OwnerBotDelegation */
+/** @typedef {Readonly<{v: 1, principal: PrincipalId, bot: string, agent?: PrincipalId | null, audience: string, scopes: readonly string[], assurance: OwnerBotAssurance, nonce: string, issuedAt: number, expiresAt: number, sig: string}>} OwnerBotDelegation */
 /** @typedef {Readonly<{v: 1, principal: PrincipalId, delegationId: string, issuedAt: number, sig: string}>} OwnerBotRevocation */
 
 export const OWNER_BOT_DELEGATION_DOMAIN = 'sociacl-owner-bot-delegation-v1';
@@ -39,10 +39,10 @@ export function parseOwnerBotDelegation(input) {
   if (typeof r.nonce !== 'string' || !/^[0-9a-f]{64}$/.test(r.nonce) || !integer(r.issuedAt) || !integer(r.expiresAt)) return fail('bad-record');
   const issuedAt = /** @type {number} */ (r.issuedAt), expiresAt = /** @type {number} */ (r.expiresAt);
   if (expiresAt <= issuedAt || expiresAt - issuedAt > MAX_OWNER_BOT_DELEGATION_SECONDS) return fail('bad-record');
-  const delegation = Object.freeze({ v: /** @type {const} */ (1), principal: principal.value, bot: bot.value,
-    agent: agent.value, audience: aud.value, scopes: scope.value, assurance: assurance.value,
-    nonce: r.nonce, issuedAt, expiresAt, sig: sig.value });
-  const bytes = ownerBotDelegationBytes(delegation);
+  const core = { v: /** @type {const} */ (1), principal: principal.value, bot: bot.value, audience: aud.value,
+    scopes: scope.value, assurance: assurance.value, nonce: r.nonce, issuedAt, expiresAt, sig: sig.value };
+  const delegation = Object.freeze(assurance.value === 'owner-fallback' ? core : { ...core, agent: agent.value });
+  const bytes = ownerBotDelegationBytes(/** @type {Omit<OwnerBotDelegation, 'sig'>} */ (delegation));
   return ok(Object.freeze({ delegation, bytes, id: hex(sha256(bytes)) }));
 }
 

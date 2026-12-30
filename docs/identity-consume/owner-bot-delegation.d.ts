@@ -40,7 +40,7 @@ export type OwnerBotDelegation = Readonly<{
     v: 1;
     principal: PrincipalId;
     bot: string;
-    agent: PrincipalId | null;
+    agent?: PrincipalId | null;
     audience: string;
     scopes: readonly string[];
     assurance: OwnerBotAssurance;
