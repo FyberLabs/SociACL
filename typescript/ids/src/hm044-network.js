@@ -116,16 +116,13 @@ function es384SignatureBytes(v) {
   return raw;
 }
 
-/** @param {Uint8Array} publicKey @param {unknown} record */
-function verifyEs384OverCanonical(publicKey, record) {
+/** @param {Uint8Array} publicKey @param {{ alg: string, sig: string }} snapshot Parsed immutable wire record. */
+function verifyEs384OverCanonical(publicKey, snapshot) {
   try {
-    const r = data(record).ok ? record : null;
-    if (!r || typeof r !== 'object' || Array.isArray(r)) return fail('bad-record');
-    const obj = /** @type {Record<string, unknown>} */ (r);
-    if (obj.alg !== 'ES384') return fail('bad-record');
-    const canonical = canonicalJsonWithoutSig(record);
+    if (snapshot.alg !== 'ES384') return fail('bad-record');
+    const canonical = canonicalJsonWithoutSig(snapshot);
     const message = new Uint8Array([...ES384_DOMAIN, ...canonical]);
-    const sig = es384SignatureBytes(obj.sig);
+    const sig = es384SignatureBytes(snapshot.sig);
     if (!p384.verify(sig, message, publicKey, { prehash: true, lowS: true, format: 'compact' })) return fail('bad-signature');
     return ok(true);
   } catch (e) {
@@ -178,7 +175,7 @@ export function parseHm044Genesis(input) {
 export function verifyHm044Genesis(input, now) {
   if (!integer(now) || now > MAX_INTEGER) return fail('bad-record');
   const parsed = parseHm044Genesis(input); if (!parsed.ok) return parsed;
-  const networkId = genesisNetworkIdFromValue(input); if (!networkId.ok) return networkId;
+  const networkId = genesisNetworkIdFromValue(parsed.value); if (!networkId.ok) return networkId;
   let publicKey;
   try { publicKey = es384PublicKeyBytes(parsed.value.root.publicKey); }
   catch { return fail('bad-key'); }
@@ -188,7 +185,7 @@ export function verifyHm044Genesis(input, now) {
       if (!bytesEqual(fromPem, publicKey)) return fail('bad-key');
     } catch { return fail('bad-key'); }
   }
-  const verified = verifyEs384OverCanonical(publicKey, input);
+  const verified = verifyEs384OverCanonical(publicKey, parsed.value);
   if (!verified.ok) return verified;
   return ok({ genesis: parsed.value, networkId: networkId.value });
 }
@@ -244,7 +241,7 @@ export function verifyHm044Delegate(genesis, delegate, state, now) {
   catch { return fail('bad-key'); }
   try { es384PublicKeyBytes(parsed.value.delegatePublicKey); }
   catch { return fail('bad-key'); }
-  const verified = verifyEs384OverCanonical(rootKey, delegate);
+  const verified = verifyEs384OverCanonical(rootKey, parsed.value);
   if (!verified.ok) return verified;
   return ok(parsed.value);
 }
