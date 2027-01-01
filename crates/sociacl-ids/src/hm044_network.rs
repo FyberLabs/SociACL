@@ -731,3 +731,5 @@ mod tests {
         );
     }
 }
+mod service;
+pub use service::{verify_service_record, ServiceContext, ServiceRecord};

@@ -376,3 +376,58 @@ function readFullTlv(der, off) {
 export function createHm044DelegateState() {
   return { floors: new Map() };
 }
+/**
+ * @param {unknown} genesis
+ * @param {unknown} delegate
+ * @param {unknown} record
+ * @param {Hm044DelegateState} state Delegate floors before this admission.
+ * @param {number} now
+ * @param {{network:{networkId:GenesisNetworkId, spanopticonPrincipal:string, originalGenesisHash?:string},
+ *   issuer:string, clientId:string, kid:string, revokedDelegateIds:readonly string[], revokedKids:readonly string[]}} expected
+ */
+export function verifyServiceRecord(genesis, delegate, record, state, now, expected) {
+  const root = parseHm044Genesis(genesis); if (!root.ok) return root;
+  const signed = verifyServiceDelegate(root.value, delegate, state, now, expected.network);
+  if (!signed.ok) return signed;
+  const signer = signed.value;
+  const delegateKid = hex(sha256(canonicalJsonWithoutSig(signer.delegatePublicKey)));
+  if (signer.revokedDelegateIds.includes(delegateKid) || expected.revokedDelegateIds.includes(delegateKid))
+    return fail('revoked-link');
+  const raw = data(record); if (!raw.ok) return raw;
+  const r = raw.value;
+  try {
+    const fields = ['v', 'kind', 'networkId', 'keycloakIssuer', 'clientId', 'kid', 'delegateKid', 'alg', 'sig'];
+    if (r.v !== 1 || r.networkId !== signer.networkId || r.delegateKid !== delegateKid
+      || r.keycloakIssuer !== expected.issuer || root.value.keycloakIssuer !== expected.issuer
+      || !wireString(r.clientId) || r.clientId !== expected.clientId
+      || !wireString(r.kid) || r.kid !== expected.kid || r.alg !== 'ES384') return fail('bad-record');
+    const key = es384PublicKeyBytes(signer.delegatePublicKey);
+    const common = { ...r, alg: r.alg, sig: wireString(r.sig) };
+    if (r.kind === 'service-key-revocation') {
+      exact(r, [...fields, 'revokedAt']);
+      const verified = verifyEs384OverCanonical(key, common);
+      if (!verified.ok) return verified;
+      const revokedAt = r.revokedAt;
+      if (typeof revokedAt !== 'number' || !integer(revokedAt)
+        || revokedAt < signer.notBefore || revokedAt > now) return fail('bad-record');
+      return ok({ kind: r.kind, revokedAt });
+    }
+    if (r.kind !== 'service-key-certificate') return fail('bad-record');
+    exact(r, [...fields, 'publicKey', 'notBefore', 'notAfter']);
+    const publicKey = parseEs384Jwk(r.publicKey);
+    const snapshot = { ...common, publicKey };
+    const verified = verifyEs384OverCanonical(key, snapshot);
+    if (!verified.ok) return verified;
+    if (expected.revokedKids.includes(expected.kid)) return fail('revoked-link');
+    const { notBefore, notAfter } = r;
+    if (typeof notBefore !== 'number' || typeof notAfter !== 'number'
+      || !integer(notBefore) || !integer(notAfter) || notBefore < signer.notBefore
+      || notAfter > signer.notAfter || notAfter <= notBefore) return fail('bad-record');
+    if (now < notBefore) return fail('future-record');
+    if (now >= notAfter) return fail('expired');
+    const bytes = es384PublicKeyBytes(publicKey);
+    if (bytesEqual(bytes, key) || bytesEqual(bytes, es384PublicKeyBytes(root.value.root.publicKey)))
+      return fail('bad-key');
+    return ok({ kind: r.kind, publicKey, notBefore, notAfter });
+  } catch { return fail('bad-record'); }
+}

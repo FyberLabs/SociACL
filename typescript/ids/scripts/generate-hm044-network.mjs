@@ -1,3 +1,4 @@
+import { sha256 } from '@noble/hashes/sha2.js';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -161,3 +162,32 @@ const serviceMapping = {
   }, rootGenKey),
 };
 writeFileSync(join(dirname(out), 'service-mapping.json'), JSON.stringify(serviceMapping, null, 2) + '\n');
+
+const identity = {
+  v: 1, networkId: generatedNetworkId, keycloakIssuer: generatedGenesis.keycloakIssuer,
+  clientId: 'catalog', kid: 'catalog-01',
+  delegateKid: hex(sha256(canonicalJsonWithoutSig(serviceDelegate.delegatePublicKey))),
+};
+const certificate = signEs384({
+  ...identity, kind: 'service-key-certificate', publicKey: jwkFromSecret(51),
+  notBefore: 1_700_000_010, notAfter: 1_700_000_100,
+}, secret(41));
+const revocation = signEs384({
+  ...identity, kind: 'service-key-revocation', revokedAt: 1_700_000_050,
+}, secret(41));
+const records = {
+  certificate, revocation,
+  reject: {
+    peeringSigner: signEs384(certificate, secret(42)),
+    peeringRevocation: signEs384(revocation, secret(42)),
+    wrongDelegate: signEs384({ ...certificate, delegateKid: '0'.repeat(64) }, secret(41)),
+    outsideDelegate: signEs384({ ...certificate, notAfter: serviceDelegate.notAfter + 1 }, secret(41)),
+    delegateAsService: signEs384({ ...certificate, publicKey: serviceDelegate.delegatePublicKey }, secret(41)),
+    rootAsService: signEs384({ ...certificate, publicKey: rootGenJwk }, secret(41)),
+    unknownAlgorithm: { ...certificate, alg: 'ES256' },
+    alteredKey: { ...certificate, publicKey: jwkFromSecret(52) },
+    alteredRevocation: { ...revocation, revokedAt: revocation.revokedAt - 1 },
+    extraField: signEs384({ ...revocation, reason: 'other' }, secret(41)),
+  },
+};
+writeFileSync(join(dirname(out), 'service-records.json'), JSON.stringify(records, null, 2) + '\n');

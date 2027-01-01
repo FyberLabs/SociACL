@@ -29,3 +29,26 @@ remain verifiable but cannot establish a service mapping. Send extended
 delegates only to service-trust consumers. Spanopticon v1 history stays unchanged.
 
 See [shared signed examples](../../vectors/hm044-network/service-mapping.json).
+
+## Service certificates and revocations
+
+[Service records](../../schemas/hm044-network/service-record.schema.json) use
+the HM-044 ES384 signing input with a distinct signed `kind` for each operation.
+`delegateKid` is the lowercase SHA-256 hex digest of the canonical public
+delegate JWK, including its fixed algorithm and usage fields. Use that same ID
+in replacement delegates. A certificate binds a public service key and
+half-open validity window to a network, issuer, client and service `kid`.
+A revocation binds that identity to a revocation time. Never recycle a service
+`kid` within a client.
+
+Call `verify_service_record` or `verifyServiceRecord` using independently pinned
+network and client settings, the sequence floors preceding the candidate
+delegate, and the current time in Unix seconds. The result distinguishes
+a verified public key from a revocation. Only certificates supply keys.
+Retain admitted revoked delegate IDs across replacements and revoked service
+IDs per network, issuer and client across redeploys and restores. Pass these
+sets to every verification. Persist an accepted revocation before pruning
+the key. A repeated revocation remains verifiable.
+
+[Shared fixtures](../../vectors/hm044-network/service-records.json) use the
+new-network delegate in the mapping examples.
