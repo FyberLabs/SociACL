@@ -333,7 +333,7 @@ fn encrypted_discovery_spec_stays_on_the_light_surface() {
         "private information retrieval",
         "zero-knowledge",
         "sociacl runs no index",
-        "https://github.com/fyberlabs/s3r.ch/pull/108",
+        "https://github.com/s3r-ch/s3r.ch/pull/108",
         "already unwrapped",
         "grantsoul",
         "stated: 0",

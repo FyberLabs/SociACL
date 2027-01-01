@@ -6,7 +6,7 @@ today.** `scripts/nightly-context.mjs` only accepts execution when
 `GITHUB_WORKFLOW_REF` is
 `FyberLabs/infra/.github/workflows/nightly-integration.yml@refs/heads/main`, with
 `NIGHTLY_SUITE` set to `sociacl-browser` and the repository set to
-`FyberLabs/SociACL`. That workflow path no longer exists in `FyberLabs/infra`, so
+`s3r-ch/SociACL`. That workflow path no longer exists in `FyberLabs/infra`, so
 the checked-in adapter cannot be triggered until a workflow in this repository
 replaces it.
 

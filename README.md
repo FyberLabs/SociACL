@@ -15,7 +15,7 @@ Social-graph authority plane for a self-healing mesh of devices and data.
 
 Four verbs on one graph: **Check**, **Remint**, **Discover** / **Elect**, **Destroy**. People, agents, devices, groups, circles, and **networks** are first-class nodes. Grants come from jointly stated edges and named predicates. A network proves ownership and membership; it does not run BFT, elect a leader, or discover peers. Light, radio, and proximity can attest a statement; they do not grant.
 
-This repository is the public core (MIT). It is not Hypermesh or Panopticon acl-service. Social Light is a named attestation channel here. [FyberLabs/socialight](https://github.com/FyberLabs/socialight) owns badge and hop delivery. `crates/social-light` is a local lab for the hop frame. A flash is a channel, not a grant. [FyberLabs/s3r.ch](https://github.com/FyberLabs/s3r.ch) builds on SociACL; today it depends on the `sociacl-ids` package and implements Check in TypeScript against [docs/s3rch-check.d.ts](docs/s3rch-check.d.ts).
+This repository is the public core (MIT). It is not Hypermesh or Panopticon acl-service. Social Light is a named attestation channel here. [FyberLabs/socialight](https://github.com/FyberLabs/socialight) owns badge and hop delivery. `crates/social-light` is a local lab for the hop frame. A flash is a channel, not a grant. [s3r-ch/s3r.ch](https://github.com/s3r-ch/s3r.ch) builds on SociACL; today it depends on the `sociacl-ids` package and implements Check in TypeScript against [docs/s3rch-check.d.ts](docs/s3rch-check.d.ts).
 
 ## Verbs
 
@@ -57,7 +57,7 @@ After a cut, `export_bundle` freezes what a remaining principal already held. Th
 
 ## Tests and coverage
 
-[![ci](https://github.com/FyberLabs/SociACL/actions/workflows/ci.yml/badge.svg)](https://github.com/FyberLabs/SociACL/actions/workflows/ci.yml)
+[![ci](https://github.com/s3r-ch/SociACL/actions/workflows/ci.yml/badge.svg)](https://github.com/s3r-ch/SociACL/actions/workflows/ci.yml)
 
 PR CI (`.github/workflows/ci.yml`) runs unit/contract tests and builds on GitHub-hosted runners. SociACL's own fixture-based nightly suite is defined in [docs/nightly-integration.md](docs/nightly-integration.md) and is intended to run from this repository; it does not run today. The coverage snapshot below predates PR CI owning unit and contract coverage separately from that suite.
 

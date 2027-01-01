@@ -1,6 +1,6 @@
 # Witness policy bootstrap, freshness and recovery
 
-This is the integration contract for [#135](https://github.com/FyberLabs/SociACL/issues/135).
+This is the integration contract for [#135](https://github.com/s3r-ch/SociACL/issues/135).
 The [policy APIs](witness-policy-client.md) authenticate envelopes, enforce
 observed lifecycle history, and persist browser state. They do not establish
 freshness or authenticate a restored history. This contract defines those missing

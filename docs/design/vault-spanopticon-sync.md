@@ -41,14 +41,14 @@ adds the opaque `vault` record namespace, dedicated read/write scopes, condition
 writes and the 8 MiB record bound. Vault deletion and direct-access suffixes are
 not exposed. This is an untrusted ciphertext transport, not a private-head verifier.
 
-[s3r.ch#620](https://github.com/FyberLabs/s3r.ch/pull/620) composes installed
+[s3r.ch#620](https://github.com/s3r-ch/s3r.ch/pull/620) composes installed
 SociACL head/floor verification with ciphertext publication. It checks current
 owner history and predecessor continuity, uploads immutable ciphertext before
 head CAS, verifies exact head and object readback, and only then advances the
 independent client floor. Ambiguous responses reconcile the exact prepared bytes;
 they do not reseal, overwrite a conflict, or trust a server revision as freshness.
 
-[s3r.ch#622](https://github.com/FyberLabs/s3r.ch/pull/622) adds `POST /api/vault`
+[s3r.ch#622](https://github.com/s3r-ch/s3r.ch/pull/622) adds `POST /api/vault`
 and the browser transport. The server resolves the session's current SociACL
 principal through its configured complete authority source. A separate owner
 signature binds the operation domain, site origin, vault, action, ciphertext
@@ -97,12 +97,12 @@ exact retry, concurrent forks and downgrade/skip refusal with in-memory IndexedD
 Packed-import and browser-bundle checks include the new export. Real browser and
 TEST storage lifecycles belong to the natural nightly; none is dispatched here.
 
-[s3r.ch#625](https://github.com/FyberLabs/s3r.ch/pull/625) composes the installed
+[s3r.ch#625](https://github.com/s3r-ch/s3r.ch/pull/625) composes the installed
 SociACL client, browser API transport, authenticated service and vault-scoped
 record adapter in one CI contract. It covers lost committed responses, exact
 retries, successor publication, replayed-head refusal, revoked sessions and
 retained state after reopening. Storage and custody are explicit in-process
-doubles in #625. [s3r.ch#629](https://github.com/FyberLabs/s3r.ch/pull/629)
+doubles in #625. [s3r.ch#629](https://github.com/s3r-ch/s3r.ch/pull/629)
 replaces the custody double with real General JWE head encryption using a
 dedicated non-exportable AES-KW-256 key and fresh A256GCM content key. It adds
 lock and current-history checks but does not provide durable key storage or slot

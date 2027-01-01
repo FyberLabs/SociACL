@@ -140,7 +140,7 @@ EOF
 chmod +x "$tmp/bin/gh"
 
 export PATH="${tmp}/bin:${PATH}"
-export GH_REPO="FyberLabs/SociACL"
+export GH_REPO="s3r-ch/SociACL"
 export GH_TOKEN="test-token"
 export GITHUB_SHA="$sha"
 export TAG_TEST_SHA="$sha"

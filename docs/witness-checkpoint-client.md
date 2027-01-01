@@ -2,7 +2,7 @@
 
 The optional `sociacl-ids/checkpoint-client` export provides
 `openWitnessCheckpointClient(options)` for the existing-state refresh path in
-[#136](https://github.com/FyberLabs/SociACL/issues/136). It connects an authenticated
+[#136](https://github.com/s3r-ch/SociACL/issues/136). It connects an authenticated
 management HTTPS exchange to the [durable checkpoint store](witness-checkpoint.md#continuity-reconciliation-and-browser-refresh).
 It does not implement a server route, enrollment, recovery or root migration.
 

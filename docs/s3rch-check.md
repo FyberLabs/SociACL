@@ -1,6 +1,6 @@
 # Light Check consume contract (s3r.ch)
 
-This is the artifact [FyberLabs/s3r.ch](https://github.com/FyberLabs/s3r.ch)
+This is the artifact [s3r-ch/s3r.ch](https://github.com/s3r-ch/s3r.ch)
 implements Check against on the Gun mesh.
 
 **File:** [s3rch-check.d.ts](s3rch-check.d.ts)
@@ -50,7 +50,7 @@ The Rust crate in this repo remains the full plane. See [gun.md](gun.md) for tha
 
 ### Baseline acceptance for the Squad pilot
 
-The shared baseline tracked by [#129](https://github.com/FyberLabs/SociACL/issues/129)
+The shared baseline tracked by [#129](https://github.com/s3r-ch/SociACL/issues/129)
 is exercised from [forums.json](../vectors/mesh/forums.json) by
 [TypeScript](../typescript/tests/test_forums.js) and
 [Rust](../crates/sociacl-gun/tests/forums.rs):
@@ -71,10 +71,10 @@ strings. Pass the SEA pubkey as one Gun `get` segment, including its literal
 `.`; splitting it changes the graph path.
 
 This baseline is the prerequisite for the
-[Squad follow-up #123](https://github.com/FyberLabs/SociACL/issues/123).
+[Squad follow-up #123](https://github.com/s3r-ch/SociACL/issues/123).
 Group-based offer admission, pause/reassign privilege reduction and additional
 drawer admit rules remain there. The Business contract is specified below;
-Fleet roll-ups remain in [#125](https://github.com/FyberLabs/SociACL/issues/125).
+Fleet roll-ups remain in [#125](https://github.com/s3r-ch/SociACL/issues/125).
 
 ### Business role windows and shared mounts
 
@@ -236,7 +236,7 @@ explicit replacement/resume grants. `forum-cancel-every-independent-grant-path`
 in the group vectors covers group access surviving a direct cancellation.
 These test destination ACL behavior, not distributed workflow completion.
 The app coordinator, signed status writes, durable inventory, worker fencing and
-restart/concurrency tests belong to [s3r.ch #146](https://github.com/FyberLabs/s3r.ch/issues/146).
+restart/concurrency tests belong to [s3r.ch #146](https://github.com/s3r-ch/s3r.ch/issues/146).
 
 ### Drawer child admission
 
@@ -407,7 +407,7 @@ The #55 rebuild spec is not in this repository. This section is the deletion sch
 
 The #55 rebuild spec stays out of this repository. This list is the amendment record.
 
-- **PR 7:** dropped. SociACL never launched, so there is no old graph and no pre-v2 ACL row to read. There is no `migrateAclRows` / `migrate_acl_rows`, no `objectMap`, and no wallet or `s3rch/users/<wallet>` resolver. Old domains stay `legacy-row` and never reach Check. Owners mint fresh v2 rows. Do not preserve a rejected id and do not infer ownership from one. [#81](https://github.com/FyberLabs/SociACL/issues/81) removes the unsigned `sociacl/ir` entry and Rust core-plane adapter, including C/Python authority wrappers. Use signed `sociacl-object-v2` admission; see [the API replacement guide](gun.md#signed-ownership-boundary).
+- **PR 7:** dropped. SociACL never launched, so there is no old graph and no pre-v2 ACL row to read. There is no `migrateAclRows` / `migrate_acl_rows`, no `objectMap`, and no wallet or `s3rch/users/<wallet>` resolver. Old domains stay `legacy-row` and never reach Check. Owners mint fresh v2 rows. Do not preserve a rejected id and do not infer ownership from one. [#81](https://github.com/s3r-ch/SociACL/issues/81) removes the unsigned `sociacl/ir` entry and Rust core-plane adapter, including C/Python authority wrappers. Use signed `sociacl-object-v2` admission; see [the API replacement guide](gun.md#signed-ownership-boundary).
 
 `vectors/mesh/forbidden-names.json` lists the banned names and the globs that must not contain them. Scopes cover `typescript/src`, `typescript/contract`, `sociacl-gun`, `sociacl-encdisc`, and `docs/s3rch-check.d.ts`. The same see-vector tests fail when `typescript/src` imports `node:crypto` or `crypto`. WebCrypto and comments stay allowed. The scan includes `.mjs`, `.cjs`, `.mts`, and `.cts`. `vectors/mesh/access-request.json`, `vectors/mesh/post-grant.json`, and `vectors/mesh/principals.json` are gone. `principals.json` was the old label suite.
 
@@ -464,7 +464,7 @@ These s3r.ch object spellings are deleted from `parseObjectId` / `parse_object_i
 
 ## Private rows and group predicates (spec)
 
-[encrypted-discovery.md](encrypted-discovery.md) is the spec. s3r.ch product draft: [FyberLabs/s3r.ch#108](https://github.com/FyberLabs/s3r.ch/pull/108) (`docs/encrypted-discovery.md` there). This repo does not edit s3r.ch.
+[encrypted-discovery.md](encrypted-discovery.md) is the spec. s3r.ch product draft: [s3r-ch/s3r.ch#108](https://github.com/s3r-ch/s3r.ch/pull/108) (`docs/encrypted-discovery.md` there). This repo does not edit s3r.ch.
 
 Copy the new names from [s3rch-check.d.ts](s3rch-check.d.ts) (`WrappedKey`, `BlindedGrantRow`, `MeshMembership`, `checkGroupSee`, `rotateOnRevoke`, `MeshPostGrant`, `checkPost`). `crates/sociacl-gun` evaluates plaintext `MeshSeeGrant` rows, plaintext `MeshPostGrant` rows (`checkPost`), and direct `same-group` / `named-circle` edges (`checkGroupSee`). `crates/sociacl-encdisc` implements the account key, the wrap edge, the canonical ids, blinded rows, `checkPresentedGrant`, inbox admission (`filterInboxAppend`, one lane per reader, daily-shard rescan), epoch admission (`epochRevisionId`, convergent `EpochFinalization`, `epochStepCurrent`, `settledKeyOpen`), `rotateOnRevoke`, and in-place migration (`applyProtocolMigration`). Wrapped keys are not an input to that check. A shard-close watermark is not implemented. `GunFeedNode` and `GunUserNode` stay as they are.
 

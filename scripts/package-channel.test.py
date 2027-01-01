@@ -32,7 +32,7 @@ class PackageChannelTests(unittest.TestCase):
                 if args[:3]==('gh','attestation','verify'):
                     self.assertIn('--bundle',args)
                     self.assertEqual(args[args.index('--bundle')+1],str(out/'provenance.sigstore.json'))
-                    return json.dumps([dict(verificationResult=dict(statement=dict(predicate=dict(runDetails=dict(metadata=dict(invocationId='https://github.com/FyberLabs/SociACL/actions/runs/123/attempts/1'))))))])
+                    return json.dumps([dict(verificationResult=dict(statement=dict(predicate=dict(runDetails=dict(metadata=dict(invocationId='https://github.com/s3r-ch/SociACL/actions/runs/123/attempts/1'))))))])
                 self.assertEqual(args[:3],('gh','release','download'))
                 name=args[args.index('--pattern')+1]
                 (out/name).write_bytes(json.dumps(manifest).encode() if name=='release-manifest.json' else payload)

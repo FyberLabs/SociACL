@@ -45,12 +45,12 @@ network, live acceptance, fixture provisioning or release publication.
 
 ## #156 library acceptance and consumer handoff
 
-All eight library surfaces requested by [#156](https://github.com/FyberLabs/SociACL/issues/156)
-are now mapped above. [#160](https://github.com/FyberLabs/SociACL/pull/160)
+All eight library surfaces requested by [#156](https://github.com/s3r-ch/SociACL/issues/156)
+are now mapped above. [#160](https://github.com/s3r-ch/SociACL/pull/160)
 exports the existing identity declarations and manifest;
-[#162](https://github.com/FyberLabs/SociACL/pull/162) adds separate forum
+[#162](https://github.com/s3r-ch/SociACL/pull/162) adds separate forum
 transition APIs and Rust/TypeScript shared vectors;
-[#163](https://github.com/FyberLabs/SociACL/pull/163) adds signed agent delegation
+[#163](https://github.com/s3r-ch/SociACL/pull/163) adds signed agent delegation
 and revocation. The wallet/OIDC credential distinction and manifest drift check
 apply to all of them. See [forum transitions](../forum-transitions.md) and
 [delegated credentials](../agent-delegation/README.md) for caller obligations.
@@ -60,7 +60,7 @@ transitions validate candidate data updates while preserving admitted ownership.
 The owner still comes from authenticated object and key-history admission, never
 from a role label, wallet address, UI state, or the contents of an offer.
 
-[s3r.ch#281](https://github.com/FyberLabs/s3r.ch/issues/281) owns replacement of
+[s3r.ch#281](https://github.com/s3r-ch/s3r.ch/issues/281) owns replacement of
 application copies and its pinned-manifest enforcement. Session issuance, agent
 possession challenges, fresh revocation sourcing, and deployed consumer acceptance
 are not implemented merely by importing these declarations. The library issue's
