@@ -10,6 +10,13 @@ export const HM044_DELEGATE_KIND = 'hm044-network-delegate';
 const ES384_DOMAIN = utf8.encode('hm044-es384-v1\n');
 const GENESIS_ID_PREFIX = 'net:';
 const MAX_INTEGER = 9007199254740991;
+const loneSurrogate = /[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/;
+
+/** Wire JSON string: no coercion, reject unpaired UTF-16 surrogates (Rust/serde_json parity). @param {unknown} raw */
+function wireString(raw) {
+  if (typeof raw !== 'string' || loneSurrogate.test(raw)) throw Error('bad-record');
+  return raw;
+}
 
 /** @typedef {`net:${string}`} GenesisNetworkId */
 /** @typedef {{source:'generated'|'operator', publicKey: Es384Jwk, certificatePem?: string}} Hm044RootPin */
@@ -158,16 +165,21 @@ export function parseHm044Genesis(input) {
   try {
     exact(r, fields);
     if (!schemaInteger(r.v) || r.v !== 1 || r.kind !== HM044_GENESIS_KIND) return fail('bad-record');
-    if (typeof r.name !== 'string' || !r.name.length || r.name.length > 255) return fail('bad-record');
+    const name = wireString(r.name);
+    if (!name.length || name.length > 255) return fail('bad-record');
     if (r.networkClass !== 'spanopticon' && r.networkClass !== 'browser-only') return fail('bad-record');
-    if (typeof r.keycloakIssuer !== 'string' || !r.keycloakIssuer.startsWith('https://') || !r.keycloakIssuer.length || r.keycloakIssuer.length > 2048) return fail('bad-record');
-    if (typeof r.realm !== 'string' || !r.realm.length || r.realm.length > 64) return fail('bad-record');
-    if (typeof r.recoveryMethod !== 'string' || !r.recoveryMethod.length || r.recoveryMethod.length > 128) return fail('bad-record');
+    const keycloakIssuer = wireString(r.keycloakIssuer);
+    if (!keycloakIssuer.startsWith('https://') || !keycloakIssuer.length || keycloakIssuer.length > 2048) return fail('bad-record');
+    const realm = wireString(r.realm);
+    if (!realm.length || realm.length > 64) return fail('bad-record');
+    const recoveryMethod = wireString(r.recoveryMethod);
+    if (!recoveryMethod.length || recoveryMethod.length > 128) return fail('bad-record');
     if (r.alg !== 'ES384') return fail('bad-record');
     const root = parseRootPin(r.root);
-    return ok(Object.freeze({ v: 1, kind: HM044_GENESIS_KIND, name: r.name, networkClass: r.networkClass,
-      keycloakIssuer: r.keycloakIssuer, realm: r.realm, recoveryMethod: r.recoveryMethod, root,
-      alg: 'ES384', sig: String(r.sig) }));
+    const sig = wireString(r.sig);
+    return ok(Object.freeze({ v: 1, kind: HM044_GENESIS_KIND, name, networkClass: r.networkClass,
+      keycloakIssuer, realm, recoveryMethod, root,
+      alg: 'ES384', sig }));
   } catch { return fail('bad-record'); }
 }
 
@@ -219,9 +231,10 @@ export function parseHm044Delegate(input) {
       seen.add(s);
       revoked.push(s);
     }
+    const sig = wireString(r.sig);
     return ok(Object.freeze({ v: 1, kind: HM044_DELEGATE_KIND, networkId: networkId.value, seq,
       purpose: String(r.purpose), delegatePublicKey, notBefore, notAfter,
-      revokedDelegateIds: revoked, alg: 'ES384', sig: String(r.sig) }));
+      revokedDelegateIds: revoked, alg: 'ES384', sig }));
   } catch { return fail('bad-record'); }
 }
 

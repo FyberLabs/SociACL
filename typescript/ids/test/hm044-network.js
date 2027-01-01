@@ -77,6 +77,14 @@ assert.equal(
   'bad-signature',
 );
 
+assert.equal(parseHm044Genesis({ ...generated, sig: [generated.sig] }).reason, 'bad-record');
+assert.equal(parseHm044Delegate({ ...fixture.delegates.serviceCertification, sig: [generated.sig] }).reason, 'bad-record');
+
+const loneSurrogateGenesis = structuredClone(generated);
+loneSurrogateGenesis.name = '\uD800';
+assert.equal(parseHm044Genesis(loneSurrogateGenesis).reason, 'bad-record');
+assert.equal(verifyHm044Genesis(loneSurrogateGenesis, now).reason, 'bad-record');
+
 const { execSync } = await import('node:child_process');
 const pubPem = execSync('openssl ecparam -name secp384r1 -genkey -noout 2>/dev/null | openssl ec -pubout 2>/dev/null', { encoding: 'utf8' });
 assert.equal(es384PublicKeyBytesFromPem(pubPem).length, 97);
