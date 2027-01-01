@@ -34,6 +34,12 @@ export type Hm044Genesis = Readonly<{
   sig: string;
 }>;
 
+export type WalletGenesis = Omit<Hm044Genesis, 'root' | 'alg'> & Readonly<{
+  root: { readonly source: 'wallet'; readonly address: string };
+  alg: 'EIP-191';
+}>;
+export function verifyWalletGenesis(input: unknown, now: number): Result<{ genesis: WalletGenesis; networkId: GenesisNetworkId }>;
+
 export type Hm044Delegate = Readonly<{
   v: 1;
   kind: typeof HM044_DELEGATE_KIND;
@@ -46,7 +52,7 @@ export type Hm044Delegate = Readonly<{
   notBefore: number;
   notAfter: number;
   revokedDelegateIds: readonly string[];
-  alg: 'ES384';
+  alg: 'ES384' | 'EIP-191';
   sig: string;
 }>;
 

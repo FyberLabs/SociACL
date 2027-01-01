@@ -39,14 +39,14 @@ pub struct Hm044RootPin {
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub struct Hm044Genesis {
+pub struct Hm044Genesis<R = Hm044RootPin> {
     pub v: u8,
     pub name: String,
     pub network_class: String,
     pub keycloak_issuer: String,
     pub realm: String,
     pub recovery_method: String,
-    pub root: Hm044RootPin,
+    pub root: R,
     pub alg: String,
     pub sig: String,
 }
@@ -312,6 +312,14 @@ fn verify_es384_over_canonical(
 }
 
 pub fn parse_hm044_genesis(input: &Value) -> Result<Hm044Genesis, Reason> {
+    parse_genesis(input, "ES384", parse_root_pin)
+}
+
+fn parse_genesis<R>(
+    input: &Value,
+    expected_alg: &str,
+    parse_pin: impl FnOnce(&Value) -> Result<R, Reason>,
+) -> Result<Hm044Genesis<R>, Reason> {
     exact(
         input,
         &[
@@ -343,9 +351,9 @@ pub fn parse_hm044_genesis(input: &Value) -> Result<Hm044Genesis, Reason> {
     let realm = schema_text(input["realm"].as_str().ok_or(Reason::BadRecord)?, 64)?;
     let recovery_method =
         schema_text(input["recoveryMethod"].as_str().ok_or(Reason::BadRecord)?, 128)?;
-  let root = parse_root_pin(&input["root"])?;
+    let root = parse_pin(&input["root"])?;
     let alg = input["alg"].as_str().ok_or(Reason::BadRecord)?;
-    if alg != "ES384" {
+    if alg != expected_alg {
         return Err(Reason::BadRecord);
     }
     let sig = input["sig"]
@@ -386,6 +394,10 @@ pub fn verify_hm044_genesis(
 }
 
 pub fn parse_hm044_delegate(input: &Value) -> Result<Hm044Delegate, Reason> {
+    parse_delegate(input, "ES384")
+}
+
+fn parse_delegate(input: &Value, expected_alg: &str) -> Result<Hm044Delegate, Reason> {
     exact_with_optionals(
         input,
         &[
@@ -456,7 +468,7 @@ pub fn parse_hm044_delegate(input: &Value) -> Result<Hm044Delegate, Reason> {
         revoked_delegate_ids.push(id.to_string());
     }
     let alg = input["alg"].as_str().ok_or(Reason::BadRecord)?;
-    if alg != "ES384" {
+    if alg != expected_alg {
         return Err(Reason::BadRecord);
     }
     let sig = input["sig"]
@@ -512,8 +524,17 @@ pub fn verify_hm044_delegate(
     state: &Hm044DelegateState,
     now: u64,
 ) -> Result<Hm044Delegate, Reason> {
-    let (pinned_genesis, network_id) = verify_hm044_genesis(genesis, now)?;
-    let parsed = parse_hm044_delegate(delegate)?;
+    enum Signer {
+        Wallet(crate::Eip55),
+        Root(Hm044Es384Jwk),
+    }
+    let (root, network_id, parsed) = if genesis["alg"] == "EIP-191" {
+        let (wallet, id) = verify_wallet_genesis(genesis, now)?;
+        (Signer::Wallet(wallet.root), id, parse_delegate(delegate, "EIP-191")?)
+    } else {
+        let (pinned, id) = verify_hm044_genesis(genesis, now)?;
+        (Signer::Root(pinned.root.public_key), id, parse_hm044_delegate(delegate)?)
+    };
     if parsed.network_id != network_id {
         return Err(Reason::BadRecord);
     }
@@ -531,8 +552,14 @@ pub fn verify_hm044_delegate(
         return Err(Reason::Expired);
     }
     es384_verifying_key(&parsed.delegate_public_key)?;
-    let root_key = es384_verifying_key(&pinned_genesis.root.public_key)?;
-    verify_es384_over_canonical(&root_key, delegate, ES384_DOMAIN)?;
+    match root {
+        Signer::Root(jwk) => {
+            verify_es384_over_canonical(&es384_verifying_key(&jwk)?, delegate, ES384_DOMAIN)?;
+        }
+        Signer::Wallet(address) => verify_wallet_record(
+            delegate, &address, "spanopticon-network-delegate/1", HM044_DELEGATE_KIND,
+        )?,
+    }
     Ok(parsed)
 }
 
@@ -731,5 +758,9 @@ mod tests {
         );
     }
 }
+mod wallet;
+pub use wallet::verify_wallet_genesis;
+use wallet::verify_wallet_record;
+
 mod service;
 pub use service::{verify_service_record, ServiceContext, ServiceRecord};

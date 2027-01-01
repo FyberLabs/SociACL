@@ -2,11 +2,10 @@ import { compareStrings } from './compare-strings.js';
 import { webUri } from './uri.js';
 import { witnessPoint } from "./witness-key.js";
 import { p384 } from '@noble/curves/nist.js';
-import { secp256k1 } from '@noble/curves/secp256k1.js';
+import { verifyPersonalSignature } from './personal-sign.js';
 import { sha256 } from '@noble/hashes/sha2.js';
-import { keccak_256 } from '@noble/hashes/sha3.js';
-import { ok, fail, text, data, integer, b64, unb64, hex, unhex, utf8, lp } from './util.js';
-import { parseEncryptionPublicKey, parsePrincipalId, parseObjectId, objectPrincipal, parseEip55, parseOidcCredential, checksum } from './ids.js';
+import { ok, fail, text, data, integer, b64, unb64, hex, utf8, lp } from './util.js';
+import { parseEncryptionPublicKey, parsePrincipalId, parseObjectId, objectPrincipal, parseEip55, parseOidcCredential } from './ids.js';
 import { uniqueJson } from './json.js';
 import { verifyOwnerSignOffReceipt } from './owner-history-receipt.js';
 import {
@@ -243,16 +242,7 @@ function siweVerify(proof, address, message, issuedAt, now, policy, nonce) {
     while (at < lines.length && lines[at].startsWith('- ') && webUri(lines[at].slice(2))) at++;
   }
   if (at !== lines.length) return fail('bad-signature');
-  try {
-    const sig = unhex(proof.signature.slice(2));
-    const recovery = sig[64] >= 27 ? sig[64] - 27 : sig[64];
-    if (recovery > 1) return fail('bad-signature');
-    const encoded = utf8.encode(proof.message);
-    const digest = keccak_256(new Uint8Array([...utf8.encode('\x19Ethereum Signed Message:\n' + encoded.length), ...encoded]));
-    const recovered = secp256k1.recoverPublicKey(new Uint8Array([recovery, ...sig.slice(0, 64)]), digest, { prehash: false });
-    const raw = secp256k1.Point.fromBytes(recovered).toBytes(false);
-    return checksum('0x' + hex(keccak_256(raw.slice(1))).slice(-40)) === address ? ok(true) : fail('bad-signature');
-  } catch { return fail('bad-signature'); }
+  return verifyPersonalSignature(utf8.encode(proof.message), proof.signature, address);
 }
 /** @param {string} jws @param {Jwks} jwks @param {number} now @param {number} [skew] @returns {Result<Record<string, unknown>>} */
 function attestVerify(jws, jwks, now, skew = 0) {

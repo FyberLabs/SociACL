@@ -17,6 +17,10 @@
     "alg",
     "sig"
   ],
+  "oneOf": [
+    { "properties": { "alg": { "const": "ES384" }, "sig": { "minLength": 1, "maxLength": 128 } } },
+    { "properties": { "alg": { "const": "EIP-191" }, "sig": { "pattern": "^0x[0-9a-fA-F]{128}(1[bBcC]|0[01])$" } } }
+  ],
   "dependentRequired": { "originalGenesisHash": ["spanopticonPrincipal"] },
   "if": { "required": ["spanopticonPrincipal"] },
   "then": { "properties": { "purpose": { "const": "service-certification" } } },
@@ -41,7 +45,7 @@
       "type": "array",
       "items": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
     },
-    "alg": { "const": "ES384" },
-    "sig": { "type": "string", "minLength": 1, "maxLength": 128 }
+    "alg": { "type": "string" },
+    "sig": { "type": "string" }
   }
 }
