@@ -1,0 +1,51 @@
+{
+  "newNetwork": {
+    "v": 1,
+    "kind": "hm044-network-delegate",
+    "networkId": "net:7bd0f75c2a70e384984206d52498c505af7fa8e8f80ea3aad5dae19c7b160afd",
+    "seq": 1,
+    "purpose": "service-certification",
+    "delegatePublicKey": {
+      "kty": "EC",
+      "crv": "P-384",
+      "alg": "ES384",
+      "use": "sig",
+      "key_ops": [
+        "verify"
+      ],
+      "x": "LON7KRetDVxBGl7ZIKiLCVGF1FayeaGEENECNLYJuMcHewXKapT3bRDz856Hx2KT",
+      "y": "vyfj4Hug67naveb0hK3AT7q1t7iPgDVHggj224WSJ7tN2ki0-l0d_c-KfXvip2B-"
+    },
+    "notBefore": 1700000000,
+    "notAfter": 1733000000,
+    "revokedDelegateIds": [],
+    "alg": "ES384",
+    "spanopticonPrincipal": "Example.Network",
+    "sig": "imPjRlI3c2H12cfsYYAwaI7ScM1YMBZmYveMCJfbv_WYDnyXydBHj5XmF0UfUbsuOzS-3pGRMCz4--bA3nK4j0mqMm7dkrupL-W5FdwXf1w6JbWUr2w6hxTAebruuB_l"
+  },
+  "existingNetwork": {
+    "v": 1,
+    "kind": "hm044-network-delegate",
+    "networkId": "net:7bd0f75c2a70e384984206d52498c505af7fa8e8f80ea3aad5dae19c7b160afd",
+    "seq": 1,
+    "purpose": "service-certification",
+    "delegatePublicKey": {
+      "kty": "EC",
+      "crv": "P-384",
+      "alg": "ES384",
+      "use": "sig",
+      "key_ops": [
+        "verify"
+      ],
+      "x": "LON7KRetDVxBGl7ZIKiLCVGF1FayeaGEENECNLYJuMcHewXKapT3bRDz856Hx2KT",
+      "y": "vyfj4Hug67naveb0hK3AT7q1t7iPgDVHggj224WSJ7tN2ki0-l0d_c-KfXvip2B-"
+    },
+    "notBefore": 1700000000,
+    "notAfter": 1733000000,
+    "revokedDelegateIds": [],
+    "alg": "ES384",
+    "spanopticonPrincipal": "example.network",
+    "originalGenesisHash": "ce31fd2af59851b26d03421c95bc584bc1c6278dcf34722e97ec6bac972da747",
+    "sig": "g6LWrIJp8Gt2ewNfgCQl_17qZ-2MKHJpEsYWMJ7I0PQqg-ohHhgPzYeKHgEg4R-PO0HJFwvMe_SjFB1999ip_Nhw1RjWoeQtYZDnKjqFpyFA6SSfHsrxyAjBG98jzNJ7"
+  }
+}

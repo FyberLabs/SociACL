@@ -40,6 +40,8 @@ export type Hm044Delegate = Readonly<{
   networkId: GenesisNetworkId;
   seq: number;
   purpose: 'service-certification' | 'peering';
+  spanopticonPrincipal?: string;
+  originalGenesisHash?: string;
   delegatePublicKey: Es384Jwk;
   notBefore: number;
   notAfter: number;
@@ -59,6 +61,12 @@ export function parseHm044Genesis(input: unknown): Result<Hm044Genesis>;
 export function verifyHm044Genesis(input: unknown, now: number): Result<{ genesis: Hm044Genesis; networkId: GenesisNetworkId }>;
 export function parseHm044Delegate(input: unknown): Result<Hm044Delegate>;
 export function verifyHm044Delegate(genesis: unknown, delegate: unknown, state: Hm044DelegateState, now: number): Result<Hm044Delegate>;
+export type ServiceNetwork = Readonly<{
+  networkId: GenesisNetworkId;
+  spanopticonPrincipal: string;
+  originalGenesisHash?: string;
+}>;
+export function verifyServiceDelegate(genesis: unknown, delegate: unknown, state: Hm044DelegateState, now: number, expected: ServiceNetwork): Result<Hm044Delegate & ServiceNetwork>;
 export function admitHm044Delegate(state: Hm044DelegateState, delegate: Pick<Hm044Delegate, 'networkId' | 'purpose' | 'seq'>): void;
 export function createHm044DelegateState(): Hm044DelegateState;
 export function es384PublicKeyBytesFromPem(pem: string): Uint8Array;

@@ -65,6 +65,8 @@ pub struct Hm044Delegate {
     pub network_id: GenesisNetworkId,
     pub seq: u64,
     pub purpose: String,
+    pub spanopticon_principal: Option<String>,
+    pub original_genesis_hash: Option<String>,
     pub delegate_public_key: Hm044Es384Jwk,
     pub not_before: u64,
     pub not_after: u64,
@@ -384,7 +386,7 @@ pub fn verify_hm044_genesis(
 }
 
 pub fn parse_hm044_delegate(input: &Value) -> Result<Hm044Delegate, Reason> {
-    exact(
+    exact_with_optionals(
         input,
         &[
             "v",
@@ -399,6 +401,7 @@ pub fn parse_hm044_delegate(input: &Value) -> Result<Hm044Delegate, Reason> {
             "alg",
             "sig",
         ],
+        &["spanopticonPrincipal", "originalGenesisHash"],
     )?;
     if input["kind"] != HM044_DELEGATE_KIND || integer(&input["v"])? != 1 {
         return Err(Reason::BadRecord);
@@ -414,6 +417,25 @@ pub fn parse_hm044_delegate(input: &Value) -> Result<Hm044Delegate, Reason> {
     {
         return Err(Reason::BadRecord);
     }
+    let spanopticon_principal = match input.get("spanopticonPrincipal") {
+        None => None,
+        Some(Value::String(name))
+            if purpose == Hm044DelegatePurpose::SERVICE_CERTIFICATION.0
+                && name.len() <= 255
+                && name.starts_with(|c: char| c.is_ascii_alphanumeric())
+                && name.bytes().all(|b| b.is_ascii_alphanumeric() || b"._:/-".contains(&b)) =>
+        {
+            Some(name.clone())
+        }
+        _ => return Err(Reason::BadRecord),
+    };
+    let original_genesis_hash = match input.get("originalGenesisHash") {
+        None => None,
+        Some(Value::String(id)) if spanopticon_principal.is_some() && is_hex(id, 64) => {
+            Some(id.clone())
+        }
+        _ => return Err(Reason::BadRecord),
+    };
     let delegate_public_key = parse_es384_jwk(&input["delegatePublicKey"])?;
     let not_before = integer(&input["notBefore"])?;
     let not_after = integer(&input["notAfter"])?;
@@ -446,6 +468,8 @@ pub fn parse_hm044_delegate(input: &Value) -> Result<Hm044Delegate, Reason> {
         network_id,
         seq,
         purpose: purpose.to_string(),
+        spanopticon_principal,
+        original_genesis_hash,
         delegate_public_key,
         not_before,
         not_after,
@@ -453,6 +477,32 @@ pub fn parse_hm044_delegate(input: &Value) -> Result<Hm044Delegate, Reason> {
         alg: alg.to_string(),
         sig,
     })
+}
+
+/// Deployment pins obtained independently of the incoming records.
+pub struct ServiceNetwork<'a> {
+    pub network_id: &'a GenesisNetworkId,
+    pub spanopticon_principal: &'a str,
+    /// Original Spanopticon v1 genesis record ID, absent for a new network.
+    pub original_genesis_hash: Option<&'a str>,
+}
+
+pub fn verify_service_delegate(
+    genesis: &Value,
+    delegate: &Value,
+    state: &Hm044DelegateState,
+    now: u64,
+    expected: &ServiceNetwork<'_>,
+) -> Result<Hm044Delegate, Reason> {
+    let signed = verify_hm044_delegate(genesis, delegate, state, now)?;
+    if signed.purpose != Hm044DelegatePurpose::SERVICE_CERTIFICATION.0
+        || &signed.network_id != expected.network_id
+        || signed.spanopticon_principal.as_deref() != Some(expected.spanopticon_principal)
+        || signed.original_genesis_hash.as_deref() != expected.original_genesis_hash
+    {
+        return Err(Reason::BadRecord);
+    }
+    Ok(signed)
 }
 
 /// Verify a delegate against the pinned genesis root and monotonic state.

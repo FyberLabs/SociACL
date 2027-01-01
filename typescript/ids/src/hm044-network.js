@@ -208,7 +208,19 @@ export function parseHm044Delegate(input) {
   const r = raw.value;
   const fields = ['v', 'kind', 'networkId', 'seq', 'purpose', 'delegatePublicKey', 'notBefore', 'notAfter', 'revokedDelegateIds', 'alg', 'sig'];
   try {
-    exact(r, fields);
+    /** @type {{spanopticonPrincipal?: string, originalGenesisHash?: string}} */
+    const mapping = {};
+    if (r.purpose === 'service-certification' && Object.hasOwn(r, 'spanopticonPrincipal')) {
+      const name = wireString(r.spanopticonPrincipal);
+      if (name.length > 255 || !/^[A-Za-z0-9]/.test(name) || /[^A-Za-z0-9._:/-]/.test(name)) return fail('bad-record');
+      mapping.spanopticonPrincipal = name;
+      if (Object.hasOwn(r, 'originalGenesisHash')) {
+        const id = wireString(r.originalGenesisHash);
+        if (id.length !== 64 || /[^0-9a-f]/.test(id)) return fail('bad-record');
+        mapping.originalGenesisHash = id;
+      }
+    }
+    exact(r, [...fields, ...Object.keys(mapping)]);
     if (!schemaInteger(r.v) || r.v !== 1 || r.kind !== HM044_DELEGATE_KIND) return fail('bad-record');
     const networkId = parseGenesisNetworkId(String(r.networkId)); if (!networkId.ok) return networkId;
     if (!integer(r.seq) || r.seq === 0) return fail('bad-sequence');
@@ -233,7 +245,7 @@ export function parseHm044Delegate(input) {
     }
     const sig = wireString(r.sig);
     return ok(Object.freeze({ v: 1, kind: HM044_DELEGATE_KIND, networkId: networkId.value, seq,
-      purpose: String(r.purpose), delegatePublicKey, notBefore, notAfter,
+      purpose: String(r.purpose), ...mapping, delegatePublicKey, notBefore, notAfter,
       revokedDelegateIds: revoked, alg: 'ES384', sig }));
   } catch { return fail('bad-record'); }
 }
@@ -257,6 +269,25 @@ export function verifyHm044Delegate(genesis, delegate, state, now) {
   const verified = verifyEs384OverCanonical(rootKey, parsed.value);
   if (!verified.ok) return verified;
   return ok(parsed.value);
+}
+
+/**
+ * @param {unknown} genesis
+ * @param {unknown} delegate
+ * @param {Hm044DelegateState} state
+ * @param {number} now
+ * @param {{networkId:GenesisNetworkId,spanopticonPrincipal:string,originalGenesisHash?:string}} expected
+ */
+export function verifyServiceDelegate(genesis, delegate, state, now, expected) {
+  const signed = verifyHm044Delegate(genesis, delegate, state, now);
+  if (!signed.ok) return signed;
+  const record = signed.value;
+  if (!expected || record.purpose !== 'service-certification'
+    || typeof expected.spanopticonPrincipal !== 'string'
+    || record.networkId !== expected.networkId
+    || record.spanopticonPrincipal !== expected.spanopticonPrincipal
+    || record.originalGenesisHash !== expected.originalGenesisHash) return fail('bad-record');
+  return signed;
 }
 
 /** @param {Hm044DelegateState} state @param {{networkId: GenesisNetworkId, purpose: string, seq: number}} delegate */

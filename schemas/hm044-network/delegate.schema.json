@@ -17,7 +17,18 @@
     "alg",
     "sig"
   ],
+  "dependentRequired": { "originalGenesisHash": ["spanopticonPrincipal"] },
+  "if": { "required": ["spanopticonPrincipal"] },
+  "then": { "properties": { "purpose": { "const": "service-certification" } } },
   "properties": {
+    "spanopticonPrincipal": {
+      "type": "string", "maxLength": 255, "pattern": "^[A-Za-z0-9]",
+      "not": { "pattern": "[^A-Za-z0-9._:/-]" }
+    },
+    "originalGenesisHash": {
+      "type": "string", "minLength": 64, "maxLength": 64,
+      "not": { "pattern": "[^0-9a-f]" }
+    },
     "v": { "const": 1 },
     "kind": { "const": "hm044-network-delegate" },
     "networkId": { "type": "string", "pattern": "^net:[0-9a-f]{64}$" },
