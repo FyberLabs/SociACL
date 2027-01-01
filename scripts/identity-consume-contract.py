@@ -10,7 +10,7 @@ TARGET = ROOT / 'docs/identity-consume'
 # No optional Zod dependency, browser persistence implementation, or runtime JS.
 FILES = ('index.d.ts', 'types.d.ts', 'ids.d.ts', 'records.d.ts', 'json.d.ts',
          'util.d.ts', 'witness-policy.d.ts', 'witness-checkpoint.d.ts', 'agent-delegation.d.ts', 'owner-bot-delegation.d.ts',
-         'owner-chain.d.ts', 'network-history.d.ts', 'owner-chain-core.d.ts', 'owner-device.d.ts', 'owner-history-receipt.d.ts',
+         'owner-chain.d.ts', 'network-history.d.ts', 'hm044-network.d.ts', 'owner-chain-core.d.ts', 'owner-device.d.ts', 'owner-history-receipt.d.ts',
          'owner-group-rows.d.ts', 'group-signing.d.ts', 'reader-wrap.d.ts', 'keyring.d.ts')
 
 
@@ -18,7 +18,7 @@ def snapshot():
     files = {name: (ROOT/'typescript/ids/dist'/name).read_bytes() for name in FILES}
     hashes = {f'docs/identity-consume/{name}': hashlib.sha256(data).hexdigest()
               for name, data in files.items()}
-    for directory in ('vectors/ids', 'vectors/mesh', 'vectors/agent-delegation', 'vectors/owner-bot-delegation', 'vectors/first-contact'):
+    for directory in ('vectors/ids', 'vectors/mesh', 'vectors/agent-delegation', 'vectors/owner-bot-delegation', 'vectors/first-contact', 'vectors/hm044-network'):
         for path in sorted((ROOT/directory).rglob('*.json')):
             hashes[path.relative_to(ROOT).as_posix()] = hashlib.sha256(path.read_bytes()).hexdigest()
     for vector in ('vectors/owner-device.json', 'vectors/network-history.json'):
