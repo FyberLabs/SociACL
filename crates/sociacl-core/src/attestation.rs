@@ -341,6 +341,16 @@ pub struct Attestation {
     pub signature: AttestationSig,
 }
 
+/// Domain tag for the canonical attestation digest.
+pub const ATTESTATION_DIGEST_DOMAIN: &str = "sociacl:attestation:v1";
+/// Signature scheme identifier bound into the canonical attestation digest.
+pub const ATTESTATION_SIGNATURE_SCHEME: &str = "ed25519";
+
+fn digest_field(hasher: &mut Sha256, field: &[u8]) {
+    hasher.update((field.len() as u64).to_be_bytes());
+    hasher.update(field);
+}
+
 impl Attestation {
     /// Unsigned statement. Call [`Self::sign`] with the issuer secret.
     /// The plane will not accept a digest stuffed into `signature`.
@@ -369,22 +379,33 @@ impl Attestation {
     }
 
     /// Canonical message. This is what the issuer signs.
+    ///
+    /// Versioned, domain-separated and length-prefixed: `sociacl:attestation:v1`,
+    /// the `ed25519` scheme identifier, then the fields below. Variable-length
+    /// fields use u64 big-endian byte lengths; timestamps and versions are
+    /// fixed-width u64 big-endian and snapshot hashes are 32 raw bytes.
     pub fn digest(&self) -> [u8; 32] {
         let mut hasher = Sha256::new();
-        hasher.update(self.issuer.as_bytes());
-        hasher.update(self.subject.as_bytes());
-        hasher.update(self.claim.as_str().as_bytes());
-        hasher.update(self.issued_at.0.to_le_bytes());
-        hasher.update(self.enrollment.as_bytes());
+        digest_field(&mut hasher, ATTESTATION_DIGEST_DOMAIN.as_bytes());
+        digest_field(&mut hasher, ATTESTATION_SIGNATURE_SCHEME.as_bytes());
+        for field in [
+            self.issuer.as_bytes(),
+            self.subject.as_bytes(),
+            self.claim.as_str().as_bytes(),
+        ] {
+            digest_field(&mut hasher, field);
+        }
+        hasher.update(self.issued_at.0.to_be_bytes());
+        digest_field(&mut hasher, self.enrollment.as_bytes());
         match &self.binding {
             AttestationBinding::ObjectVersion { object, version } => {
-                hasher.update(b"ver");
-                hasher.update(object.as_bytes());
-                hasher.update(version.0.to_le_bytes());
+                digest_field(&mut hasher, b"object-version");
+                digest_field(&mut hasher, object.as_bytes());
+                hasher.update(version.0.to_be_bytes());
             }
             AttestationBinding::Snapshot { object, hash } => {
-                hasher.update(b"snap");
-                hasher.update(object.as_bytes());
+                digest_field(&mut hasher, b"snapshot");
+                digest_field(&mut hasher, object.as_bytes());
                 hasher.update(hash.0);
             }
         }
@@ -416,4 +437,20 @@ pub struct AttestationFactor {
     pub issuer: NodeId,
     pub claim: AttestationClaim,
     pub binding: AttestationBinding,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn length_prefixes_keep_subject_and_claim_boundaries_distinct() {
+        let mut first = Sha256::new();
+        digest_field(&mut first, b"alice");
+        digest_field(&mut first, b"identity-live");
+        let mut second = Sha256::new();
+        digest_field(&mut second, b"aliceidentity");
+        digest_field(&mut second, b"-live");
+        assert_ne!(first.finalize(), second.finalize());
+    }
 }

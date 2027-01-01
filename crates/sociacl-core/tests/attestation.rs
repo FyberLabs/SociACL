@@ -1,8 +1,10 @@
 use sociacl_core::{
     Attestation, AttestationBinding, AttestationClaim, AttestationError, AttestationSig,
-    CheckError, CheckRequest, EnrollmentKind, IssuerSecret, Plane, PredicateId, Timestamp,
-    VerbError, VerifyKey,
+    CheckError, CheckRequest, EnrollmentKind, IssuerSecret, ObjectVersion, Plane, PredicateId,
+    SnapshotHash, Timestamp, VerbError, VerifyKey,
 };
+
+use sha2::{Digest, Sha256};
 
 fn enroll(plane: &mut Plane, issuer: &str, kind: EnrollmentKind) -> IssuerSecret {
     let secret = IssuerSecret::generate();
@@ -332,4 +334,139 @@ fn elect_from_attestation_always_refuses() {
         .sign(&secret);
     let err = plane.elect_from_attestation(&doc, &att).unwrap_err();
     assert_eq!(err, VerbError::ElectDoesNotFireOnAttestation);
+}
+
+fn put(hasher: &mut Sha256, bytes: &[u8]) {
+    hasher.update((bytes.len() as u64).to_be_bytes());
+    hasher.update(bytes);
+}
+
+fn finish(hasher: Sha256) -> [u8; 32] {
+    let out = hasher.finalize();
+    let mut bytes = [0u8; 32];
+    bytes.copy_from_slice(&out);
+    bytes
+}
+
+fn canonical_digest(att: &Attestation, domain: &str, scheme: &str) -> [u8; 32] {
+    let mut h = Sha256::new();
+    put(&mut h, domain.as_bytes());
+    put(&mut h, scheme.as_bytes());
+    for field in [
+        att.issuer.as_bytes(),
+        att.subject.as_bytes(),
+        att.claim.as_str().as_bytes(),
+    ] {
+        put(&mut h, field);
+    }
+    h.update(att.issued_at.0.to_be_bytes());
+    put(&mut h, att.enrollment.as_bytes());
+    match &att.binding {
+        AttestationBinding::ObjectVersion { object, version } => {
+            put(&mut h, b"object-version");
+            put(&mut h, object.as_bytes());
+            h.update(version.0.to_be_bytes());
+        }
+        AttestationBinding::Snapshot { object, hash } => {
+            put(&mut h, b"snapshot");
+            put(&mut h, object.as_bytes());
+            h.update(hash.0);
+        }
+    }
+    finish(h)
+}
+
+fn legacy_digest(att: &Attestation) -> [u8; 32] {
+    let mut h = Sha256::new();
+    h.update(att.issuer.as_bytes());
+    h.update(att.subject.as_bytes());
+    h.update(att.claim.as_str().as_bytes());
+    h.update(att.issued_at.0.to_le_bytes());
+    h.update(att.enrollment.as_bytes());
+    match &att.binding {
+        AttestationBinding::ObjectVersion { object, version } => {
+            h.update(b"ver");
+            h.update(object.as_bytes());
+            h.update(version.0.to_le_bytes());
+        }
+        AttestationBinding::Snapshot { object, hash } => {
+            h.update(b"snap");
+            h.update(object.as_bytes());
+            h.update(hash.0);
+        }
+    }
+    finish(h)
+}
+
+fn sample_attestation() -> Attestation {
+    Attestation::new(
+        "issuer",
+        "subject",
+        AttestationClaim::IdentityLive,
+        Timestamp(9),
+        AttestationBinding::ObjectVersion {
+            object: "object".into(),
+            version: ObjectVersion(3),
+        },
+    )
+}
+
+#[test]
+fn field_boundaries_do_not_collide_under_length_prefixes() {
+    let mut first = Attestation::new(
+        "ab",
+        "c",
+        AttestationClaim::IdentityLive,
+        Timestamp(7),
+        AttestationBinding::Snapshot {
+            object: "object".into(),
+            hash: SnapshotHash([1; 32]),
+        },
+    );
+    first.enrollment = "enrollment".into();
+    let mut second = first.clone();
+    second.issuer = "a".into();
+    second.subject = "bc".into();
+    assert_ne!(first.digest(), second.digest());
+
+    let mut left = first.clone();
+    left.enrollment = "enroll".into();
+    left.binding = AttestationBinding::Snapshot {
+        object: "snapobject".into(),
+        hash: SnapshotHash([1; 32]),
+    };
+    let mut right = left.clone();
+    right.enrollment = "enrollsnap".into();
+    right.binding = AttestationBinding::Snapshot {
+        object: "object".into(),
+        hash: SnapshotHash([1; 32]),
+    };
+    assert_ne!(left.digest(), right.digest());
+}
+
+#[test]
+fn domain_and_signature_scheme_are_bound_into_the_digest() {
+    let secret = IssuerSecret::from_bytes([7; 32]);
+    let att = sample_attestation();
+    let mut valid = att.clone();
+    valid.signature = secret.sign(&canonical_digest(&att, "sociacl:attestation:v1", "ed25519"));
+    assert!(valid.verify(&secret.verify_key()));
+    let mut wrong_domain = att.clone();
+    wrong_domain.signature =
+        secret.sign(&canonical_digest(&att, "sociacl:attestation:v2", "ed25519"));
+    assert!(!wrong_domain.verify(&secret.verify_key()));
+    let mut wrong_scheme = att.clone();
+    wrong_scheme.signature =
+        secret.sign(&canonical_digest(&att, "sociacl:attestation:v1", "es384"));
+    assert!(!wrong_scheme.verify(&secret.verify_key()));
+}
+
+#[test]
+fn legacy_unversioned_digest_signatures_are_rejected() {
+    let secret = IssuerSecret::from_bytes([9; 32]);
+    let att = sample_attestation();
+    let mut legacy = att.clone();
+    legacy.signature = secret.sign(&legacy_digest(&att));
+    assert!(!legacy.verify(&secret.verify_key()));
+    assert!(att.sign(&secret).verify(&secret.verify_key()));
 }

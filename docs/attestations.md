@@ -12,6 +12,15 @@ A signed statement. Not a grant. Light, radio, and proximity can carry one. They
 - `binding` — this object version, or this snapshot hash
 - `signature` — Ed25519 over the SHA-256 field digest. The digest is the message. It is not the signature.
 
+## Canonical digest
+
+`Attestation::digest()` signs a v1 preimage: domain tag
+`sociacl:attestation:v1`, signature scheme `ed25519`, then length-prefixed
+`issuer`, `subject`, `claim`, `enrollment`, binding tag (`object-version` or
+`snapshot`) and object, with fixed-width big-endian `issued_at` and binding
+value. All length prefixes are u64 big-endian byte lengths. The previous
+unversioned digest is rejected rather than reinterpreted under v1.
+
 Forbidden claims fail closed: `silence`, `loud`, `vacancy`, `flash`, `ping`, `death`, and any unnamed id. Silence is a bad oracle under attack. A loud station is not a grant.
 
 ## Enrollment
