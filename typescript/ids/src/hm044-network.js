@@ -65,8 +65,17 @@ export function es384PublicKeyBytes(jwk) {
 }
 
 /** @param {unknown} value @param {boolean} stripSig @returns {unknown} */
+/** @param {unknown} v */
+function schemaInteger(v) {
+  return typeof v === 'number' && Number.isSafeInteger(v) && v >= 0 && v <= MAX_INTEGER;
+}
+
 function canonicalizeValue(value, stripSig) {
-  if (value === null || typeof value === 'boolean' || typeof value === 'number' || typeof value === 'string') return value;
+  if (typeof value === 'number') {
+    if (!schemaInteger(value)) throw Error('bad-record');
+    return value;
+  }
+  if (value === null || typeof value === 'boolean' || typeof value === 'string') return value;
   if (Array.isArray(value)) return value.map(v => canonicalizeValue(v, stripSig));
   if (typeof value === 'object') {
     /** @type {Record<string, unknown>} */
@@ -127,11 +136,13 @@ function parseRootPin(input) {
   /** @type {'generated'|'operator'} */
   const source = raw.value.source === 'generated' ? 'generated' : raw.value.source === 'operator' ? 'operator' : (() => { throw Error('bad-record'); })();
   const publicKey = parseEs384Jwk(raw.value.publicKey);
-  const certificatePem = typeof raw.value.certificatePem === 'string' ? raw.value.certificatePem : undefined;
-  if (certificatePem && source !== 'operator') throw Error('bad-record');
   /** @type {Hm044RootPin} */
   const root = { source, publicKey };
-  if (certificatePem) root.certificatePem = certificatePem;
+  if (Object.hasOwn(raw.value, 'certificatePem')) {
+    if (typeof raw.value.certificatePem !== 'string' || !raw.value.certificatePem.length) throw Error('bad-record');
+    if (source !== 'operator') throw Error('bad-record');
+    root.certificatePem = raw.value.certificatePem;
+  }
   return root;
 }
 
@@ -142,7 +153,7 @@ export function parseHm044Genesis(input) {
   const fields = ['v', 'kind', 'name', 'networkClass', 'keycloakIssuer', 'realm', 'recoveryMethod', 'root', 'alg', 'sig'];
   try {
     exact(r, fields);
-    if (r.v !== 1 || r.kind !== HM044_GENESIS_KIND) return fail('bad-record');
+    if (!schemaInteger(r.v) || r.v !== 1 || r.kind !== HM044_GENESIS_KIND) return fail('bad-record');
     if (typeof r.name !== 'string' || !r.name.length || r.name.length > 255) return fail('bad-record');
     if (r.networkClass !== 'spanopticon' && r.networkClass !== 'browser-only') return fail('bad-record');
     if (typeof r.keycloakIssuer !== 'string' || !r.keycloakIssuer.startsWith('https://') || !r.keycloakIssuer.length || r.keycloakIssuer.length > 2048) return fail('bad-record');
@@ -182,7 +193,7 @@ export function parseHm044Delegate(input) {
   const fields = ['v', 'kind', 'networkId', 'seq', 'purpose', 'delegatePublicKey', 'notBefore', 'notAfter', 'revokedDelegateIds', 'alg', 'sig'];
   try {
     exact(r, fields);
-    if (r.v !== 1 || r.kind !== HM044_DELEGATE_KIND) return fail('bad-record');
+    if (!schemaInteger(r.v) || r.v !== 1 || r.kind !== HM044_DELEGATE_KIND) return fail('bad-record');
     const networkId = parseGenesisNetworkId(String(r.networkId)); if (!networkId.ok) return networkId;
     if (!integer(r.seq) || r.seq === 0) return fail('bad-sequence');
     if (r.purpose !== 'service-certification' && r.purpose !== 'peering') return fail('bad-record');
@@ -224,6 +235,8 @@ export function verifyHm044Delegate(genesis, delegate, state, now) {
   let rootKey;
   try { rootKey = es384PublicKeyBytes(pinned.value.genesis.root.publicKey); }
   catch { return fail('bad-key'); }
+  try { es384PublicKeyBytes(parsed.value.delegatePublicKey); }
+  catch { return fail('bad-key'); }
   const verified = verifyEs384OverCanonical(rootKey, delegate);
   if (!verified.ok) return verified;
   return ok(parsed.value);
@@ -242,9 +255,12 @@ export function es384PublicKeyBytesFromPem(pem) {
   const begin = `-----BEGIN ${label}-----`;
   const end = `-----END ${label}-----`;
   const s = pem.trim();
-  const i = s.indexOf(begin), j = s.indexOf(end);
-  if (i < 0 || j < 0) throw Error('bad-key');
-  const b64 = s.slice(i + begin.length, j).replace(/\s+/g, '');
+  const i = s.indexOf(begin);
+  if (i < 0) throw Error('bad-key');
+  const bodyStart = i + begin.length;
+  const j = s.indexOf(end, bodyStart);
+  if (j < 0 || j < bodyStart) throw Error('bad-key');
+  const b64 = s.slice(bodyStart, j).replace(/\s+/g, '');
   const der = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
   const spki = label === 'CERTIFICATE' ? extractSpkiFromCert(der) : der;
   return extractP384FromSpki(spki);

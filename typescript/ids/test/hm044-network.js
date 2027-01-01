@@ -34,6 +34,12 @@ assert.equal('certificatePem' in generatedParsed.value.root, false);
 const round = verifyHm044Genesis(generatedParsed.value, now);
 assert.ok(round.ok);
 
+const floatV = JSON.parse(JSON.stringify({ ...generated, v: 1.0 }));
+assert.equal(genesisNetworkIdFromValue(generated).value, genesisNetworkIdFromValue(floatV).value);
+
+const badPemOrder = '-----END PUBLIC KEY-----\nAA==\n-----BEGIN PUBLIC KEY-----';
+assert.throws(() => es384PublicKeyBytesFromPem(badPemOrder), /bad-key/);
+
 const { execSync } = await import('node:child_process');
 const pubPem = execSync('openssl ecparam -name secp384r1 -genkey -noout 2>/dev/null | openssl ec -pubout 2>/dev/null', { encoding: 'utf8' });
 assert.equal(es384PublicKeyBytesFromPem(pubPem).length, 97);

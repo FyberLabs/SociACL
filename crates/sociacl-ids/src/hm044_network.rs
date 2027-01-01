@@ -116,9 +116,23 @@ impl std::fmt::Display for GenesisNetworkId {
 }
 
 fn integer(v: &Value) -> Result<u64, Reason> {
-    v.as_u64()
-        .filter(|n| *n <= MAX_INTEGER)
-        .ok_or(Reason::BadRecord)
+    if let Some(n) = v.as_u64() {
+        if n > MAX_INTEGER {
+            return Err(Reason::BadRecord);
+        }
+        return Ok(n);
+    }
+    if let Some(f) = v.as_f64() {
+        if !f.is_finite() || f.fract() != 0.0 || f < 0.0 || f > MAX_INTEGER as f64 {
+            return Err(Reason::BadRecord);
+        }
+        return Ok(f as u64);
+    }
+    Err(Reason::BadRecord)
+}
+
+fn normalize_json_number(n: &serde_json::Number) -> Result<Value, Reason> {
+    integer(&Value::Number(n.clone())).map(|u| Value::Number(serde_json::Number::from(u)))
 }
 
 fn exact(obj: &Value, fields: &[&str]) -> Result<(), Reason> {
@@ -208,10 +222,16 @@ fn parse_root_pin(v: &Value) -> Result<Hm044RootPin, Reason> {
         _ => return Err(Reason::BadRecord),
     };
     let public_key = parse_es384_jwk(&v["publicKey"])?;
-    let certificate_pem = v
-        .get("certificatePem")
-        .map(|p| p.as_str().ok_or(Reason::BadRecord).map(str::to_string))
-        .transpose()?;
+    let certificate_pem = match v.get("certificatePem") {
+        None => None,
+        Some(p) => {
+            let pem = p.as_str().ok_or(Reason::BadRecord)?;
+            if pem.is_empty() {
+                return Err(Reason::BadRecord);
+            }
+            Some(pem.to_string())
+        }
+    };
     if certificate_pem.is_some() && !matches!(source, Hm044RootSource::Operator) {
         return Err(Reason::BadRecord);
     }
@@ -230,7 +250,9 @@ pub fn canonical_json_without_sig(value: &Value) -> Result<Vec<u8>, Reason> {
 
 fn canonicalize_value(value: &Value, strip_sig: bool) -> Result<Value, Reason> {
     match value {
-        Value::Null | Value::Bool(_) | Value::Number(_) | Value::String(_) => Ok(value.clone()),
+        Value::Null | Value::Bool(_) => Ok(value.clone()),
+        Value::Number(n) => normalize_json_number(n),
+        Value::String(_) => Ok(value.clone()),
         Value::Array(items) => {
             let mut out = Vec::with_capacity(items.len());
             for item in items {
@@ -303,7 +325,7 @@ pub fn parse_hm044_genesis(input: &Value) -> Result<Hm044Genesis, Reason> {
             "sig",
         ],
     )?;
-    if input["kind"] != HM044_GENESIS_KIND || input["v"] != 1 {
+    if input["kind"] != HM044_GENESIS_KIND || integer(&input["v"])? != 1 {
         return Err(Reason::BadRecord);
     }
     let name = schema_text(input["name"].as_str().ok_or(Reason::BadRecord)?, 255)?;
@@ -378,7 +400,7 @@ pub fn parse_hm044_delegate(input: &Value) -> Result<Hm044Delegate, Reason> {
             "sig",
         ],
     )?;
-    if input["kind"] != HM044_DELEGATE_KIND || input["v"] != 1 {
+    if input["kind"] != HM044_DELEGATE_KIND || integer(&input["v"])? != 1 {
         return Err(Reason::BadRecord);
     }
     let network_id = parse_genesis_network_id(input["networkId"].as_str().ok_or(Reason::BadRecord)?)?;
@@ -458,6 +480,7 @@ pub fn verify_hm044_delegate(
     if now >= parsed.not_after {
         return Err(Reason::Expired);
     }
+    es384_verifying_key(&parsed.delegate_public_key)?;
     let root_key = es384_verifying_key(&pinned_genesis.root.public_key)?;
     verify_es384_over_canonical(&root_key, delegate, ES384_DOMAIN)?;
     Ok(parsed)
@@ -487,8 +510,10 @@ fn pem_label_body(pem: &str, labels: &[&str]) -> Result<Vec<u8>, Reason> {
     let begin_marker = format!("-----BEGIN {label}-----");
     let start = trimmed.find(&begin_marker).ok_or(Reason::BadKey)?;
     let body_start = start + begin_marker.len();
-    let end = trimmed
-        .find(&format!("-----END {label}-----"))
+    let end_marker = format!("-----END {label}-----");
+    let end = trimmed[body_start..]
+        .find(&end_marker)
+        .map(|off| body_start + off)
         .ok_or(Reason::BadKey)?;
     let b64: String = trimmed[body_start..end]
         .chars()
@@ -638,5 +663,21 @@ mod tests {
         let v = serde_json::json!({"b":1,"a":{"d":2,"c":3}});
         let bytes = canonical_json_without_sig(&v).unwrap();
         assert_eq!(bytes, br#"{"a":{"c":3,"d":2},"b":1}"#);
+    }
+
+    #[test]
+    fn canonical_json_normalizes_integral_floats() {
+        let v = serde_json::json!({"v":1.0,"kind":"x"});
+        let bytes = canonical_json_without_sig(&v).unwrap();
+        assert_eq!(bytes, br#"{"kind":"x","v":1}"#);
+    }
+
+    #[test]
+    fn malformed_pem_marker_order_returns_bad_key() {
+        let pem = "-----END PUBLIC KEY-----\nAA==\n-----BEGIN PUBLIC KEY-----";
+        assert_eq!(
+            es384_verifying_key_from_pem(pem),
+            Err(Reason::BadKey)
+        );
     }
 }
