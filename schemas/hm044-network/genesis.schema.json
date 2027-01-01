@@ -4,6 +4,10 @@
   "title": "HM-044 Spanopticon network genesis",
   "type": "object",
   "additionalProperties": false,
+  "not": {
+    "required": ["recoveryPublicKey"],
+    "properties": { "recoveryMethod": { "const": "freeze-until-out-of-band-proof" } }
+  },
   "required": [
     "v",
     "kind",
@@ -43,6 +47,7 @@
     "networkClass": { "enum": ["spanopticon", "browser-only"] },
     "keycloakIssuer": { "type": "string", "minLength": 1, "maxLength": 2048, "pattern": "^https://" },
     "realm": { "type": "string", "minLength": 1, "maxLength": 64 },
+    "recoveryPublicKey": { "$ref": "#/$defs/es384Jwk" },
     "recoveryMethod": { "type": "string", "minLength": 1, "maxLength": 128 },
     "root": { "type": "object" },
     "alg": { "enum": ["ES384", "EIP-191"] },

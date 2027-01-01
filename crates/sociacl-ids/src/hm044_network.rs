@@ -46,6 +46,7 @@ pub struct Hm044Genesis<R = Hm044RootPin> {
     pub keycloak_issuer: String,
     pub realm: String,
     pub recovery_method: String,
+    pub recovery_public_key: Option<Hm044Es384Jwk>,
     pub root: R,
     pub alg: String,
     pub sig: String,
@@ -320,7 +321,7 @@ fn parse_genesis<R>(
     expected_alg: &str,
     parse_pin: impl FnOnce(&Value) -> Result<R, Reason>,
 ) -> Result<Hm044Genesis<R>, Reason> {
-    exact(
+    exact_with_optionals(
         input,
         &[
             "v",
@@ -334,6 +335,7 @@ fn parse_genesis<R>(
             "alg",
             "sig",
         ],
+        &["recoveryPublicKey"],
     )?;
     if input["kind"] != HM044_GENESIS_KIND || integer(&input["v"])? != 1 {
         return Err(Reason::BadRecord);
@@ -351,6 +353,15 @@ fn parse_genesis<R>(
     let realm = schema_text(input["realm"].as_str().ok_or(Reason::BadRecord)?, 64)?;
     let recovery_method =
         schema_text(input["recoveryMethod"].as_str().ok_or(Reason::BadRecord)?, 128)?;
+    let recovery_public_key = input.get("recoveryPublicKey").map(parse_es384_jwk).transpose()?;
+    if let Some(recovery) = &recovery_public_key {
+        es384_verifying_key(recovery)?;
+        if recovery_method == "freeze-until-out-of-band-proof"
+            || input["root"]["publicKey"] == input["recoveryPublicKey"]
+        {
+            return Err(Reason::BadRecord);
+        }
+    }
     let root = parse_pin(&input["root"])?;
     let alg = input["alg"].as_str().ok_or(Reason::BadRecord)?;
     if alg != expected_alg {
@@ -367,6 +378,7 @@ fn parse_genesis<R>(
         keycloak_issuer: keycloak_issuer.to_string(),
         realm: realm.to_string(),
         recovery_method: recovery_method.to_string(),
+        recovery_public_key,
         root,
         alg: alg.to_string(),
         sig,

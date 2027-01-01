@@ -165,7 +165,7 @@ function parseAnyGenesis(input) {
   const r = raw.value;
   const fields = ['v', 'kind', 'name', 'networkClass', 'keycloakIssuer', 'realm', 'recoveryMethod', 'root', 'alg', 'sig'];
   try {
-    exact(r, fields);
+    exactWithOptionals(r, fields, ['recoveryPublicKey']);
     if (!schemaInteger(r.v) || r.v !== 1 || r.kind !== HM044_GENESIS_KIND) return fail('bad-record');
     const name = wireString(r.name);
     if (!name.length || name.length > 255) return fail('bad-record');
@@ -176,6 +176,12 @@ function parseAnyGenesis(input) {
     if (!realm.length || realm.length > 64) return fail('bad-record');
     const recoveryMethod = wireString(r.recoveryMethod);
     if (!recoveryMethod.length || recoveryMethod.length > 128) return fail('bad-record');
+    const recovery = Object.hasOwn(r, 'recoveryPublicKey')
+      ? { recoveryPublicKey: parseEs384Jwk(r.recoveryPublicKey) } : {};
+    if (recovery.recoveryPublicKey) {
+      if (recoveryMethod === 'freeze-until-out-of-band-proof') return fail('bad-record');
+      es384PublicKeyBytes(recovery.recoveryPublicKey);
+    }
     const sig = wireString(r.sig);
     if (r.alg === 'EIP-191') {
       const pin = data(r.root); if (!pin.ok) return pin;
@@ -184,12 +190,14 @@ function parseAnyGenesis(input) {
       const address = parseEip55(pin.value.address); if (!address.ok) return address;
       const root = Object.freeze({ source: 'wallet', address: address.value });
       return ok(Object.freeze({ v: 1, kind: HM044_GENESIS_KIND, name, networkClass: r.networkClass,
-        keycloakIssuer, realm, recoveryMethod, root, alg: 'EIP-191', sig }));
+        keycloakIssuer, realm, recoveryMethod, ...recovery, root, alg: 'EIP-191', sig }));
     }
     if (r.alg !== 'ES384') return fail('bad-record');
     const root = parseRootPin(r.root);
+    if (recovery.recoveryPublicKey && root.publicKey.x === recovery.recoveryPublicKey.x
+        && root.publicKey.y === recovery.recoveryPublicKey.y) return fail('bad-record');
     return ok(Object.freeze({ v: 1, kind: HM044_GENESIS_KIND, name, networkClass: r.networkClass,
-      keycloakIssuer, realm, recoveryMethod, root,
+      keycloakIssuer, realm, recoveryMethod, ...recovery, root,
       alg: 'ES384', sig }));
   } catch { return fail('bad-record'); }
 }
