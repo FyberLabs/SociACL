@@ -72,6 +72,13 @@ fn hm044_vectors_match_rust_and_typescript_ids() {
         verify_hm044_genesis(&bad_sig, 1_700_000_000),
         Err(Reason::BadSignature)
     );
+
+    let mut bad_network = delegate.clone();
+    bad_network["networkId"] = serde_json::json!([network_id]);
+    assert_eq!(
+        verify_hm044_delegate(genesis, &bad_network, &Hm044DelegateState::default(), 1_700_000_000),
+        Err(Reason::BadRecord)
+    );
 }
 
 #[test]

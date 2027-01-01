@@ -210,7 +210,7 @@ export function parseHm044Delegate(input) {
   try {
     exact(r, fields);
     if (!schemaInteger(r.v) || r.v !== 1 || r.kind !== HM044_DELEGATE_KIND) return fail('bad-record');
-    const networkId = parseGenesisNetworkId(String(r.networkId)); if (!networkId.ok) return networkId;
+    const networkId = parseGenesisNetworkId(wireString(r.networkId)); if (!networkId.ok) return networkId;
     if (!integer(r.seq) || r.seq === 0) return fail('bad-sequence');
     if (r.purpose !== 'service-certification' && r.purpose !== 'peering') return fail('bad-record');
     const notBefore = /** @type {number} */ (r.notBefore);
