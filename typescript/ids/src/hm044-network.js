@@ -70,6 +70,7 @@ function schemaInteger(v) {
   return typeof v === 'number' && Number.isSafeInteger(v) && v >= 0 && v <= MAX_INTEGER;
 }
 
+/** @param {unknown} value @param {boolean} stripSig @returns {unknown} */
 function canonicalizeValue(value, stripSig) {
   if (typeof value === 'number') {
     if (!schemaInteger(value)) throw Error('bad-record');
