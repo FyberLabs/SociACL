@@ -6,7 +6,7 @@ use base64ct::{Base64, Base64UrlUnpadded, Encoding as _};
 use p384::ecdsa::{signature::Verifier, Signature, VerifyingKey};
 use serde_json::Value;
 use sha2::{Digest, Sha256};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 pub const HM044_GENESIS_KIND: &str = "hm044-network-genesis";
 pub const HM044_DELEGATE_KIND: &str = "hm044-network-delegate";
@@ -131,6 +131,31 @@ fn exact(obj: &Value, fields: &[&str]) -> Result<(), Reason> {
     Ok(())
 }
 
+fn exact_with_optionals(obj: &Value, required: &[&str], optional: &[&str]) -> Result<(), Reason> {
+    let Some(map) = obj.as_object() else {
+        return Err(Reason::BadRecord);
+    };
+  if !required.iter().all(|k| map.contains_key(*k)) {
+        return Err(Reason::BadRecord);
+    }
+    let allowed: std::collections::BTreeSet<&str> = required
+        .iter()
+        .chain(optional.iter())
+        .copied()
+        .collect();
+    if map.len() > allowed.len() || !map.keys().all(|k| allowed.contains(k.as_str())) {
+        return Err(Reason::BadRecord);
+    }
+    Ok(())
+}
+
+fn schema_text(s: &str, max_utf16: usize) -> Result<&str, Reason> {
+    if s.is_empty() || s.encode_utf16().count() > max_utf16 {
+        return Err(Reason::BadRecord);
+    }
+    Ok(s)
+}
+
 fn parse_jwk_coordinate(v: &Value) -> Result<String, Reason> {
     let s = v.as_str().ok_or(Reason::BadKey)?;
     if s.is_empty() || s.len() > 64 {
@@ -176,7 +201,7 @@ pub fn es384_verifying_key(jwk: &Hm044Es384Jwk) -> Result<VerifyingKey, Reason> 
 }
 
 fn parse_root_pin(v: &Value) -> Result<Hm044RootPin, Reason> {
-    exact(v, &["source", "publicKey"])?;
+    exact_with_optionals(v, &["source", "publicKey"], &["certificatePem"])?;
     let source = match v["source"].as_str() {
         Some("generated") => Hm044RootSource::Generated,
         Some("operator") => Hm044RootSource::Operator,
@@ -281,27 +306,19 @@ pub fn parse_hm044_genesis(input: &Value) -> Result<Hm044Genesis, Reason> {
     if input["kind"] != HM044_GENESIS_KIND || input["v"] != 1 {
         return Err(Reason::BadRecord);
     }
-    let name = input["name"].as_str().ok_or(Reason::BadRecord)?;
-    if name.is_empty() || name.len() > 255 {
-        return Err(Reason::BadRecord);
-    }
+    let name = schema_text(input["name"].as_str().ok_or(Reason::BadRecord)?, 255)?;
     let network_class = input["networkClass"].as_str().ok_or(Reason::BadRecord)?;
     if !matches!(network_class, "spanopticon" | "browser-only") {
         return Err(Reason::BadRecord);
     }
-    let keycloak_issuer = input["keycloakIssuer"].as_str().ok_or(Reason::BadRecord)?;
-    if keycloak_issuer.is_empty() || keycloak_issuer.len() > 2048 || !keycloak_issuer.starts_with("https://")
-    {
+    let keycloak_issuer =
+        schema_text(input["keycloakIssuer"].as_str().ok_or(Reason::BadRecord)?, 2048)?;
+    if !keycloak_issuer.starts_with("https://") {
         return Err(Reason::BadRecord);
     }
-    let realm = input["realm"].as_str().ok_or(Reason::BadRecord)?;
-    if realm.is_empty() || realm.len() > 64 {
-        return Err(Reason::BadRecord);
-    }
-    let recovery_method = input["recoveryMethod"].as_str().ok_or(Reason::BadRecord)?;
-    if recovery_method.is_empty() || recovery_method.len() > 128 {
-        return Err(Reason::BadRecord);
-    }
+    let realm = schema_text(input["realm"].as_str().ok_or(Reason::BadRecord)?, 64)?;
+    let recovery_method =
+        schema_text(input["recoveryMethod"].as_str().ok_or(Reason::BadRecord)?, 128)?;
   let root = parse_root_pin(&input["root"])?;
     let alg = input["alg"].as_str().ok_or(Reason::BadRecord)?;
     if alg != "ES384" {
@@ -383,15 +400,17 @@ pub fn parse_hm044_delegate(input: &Value) -> Result<Hm044Delegate, Reason> {
     }
     let revoked = input["revokedDelegateIds"].as_array().ok_or(Reason::BadRecord)?;
     let mut revoked_delegate_ids = Vec::with_capacity(revoked.len());
+    let mut seen = BTreeSet::new();
     for item in revoked {
         let id = item.as_str().ok_or(Reason::BadRecord)?;
         if id.len() != 64 || !is_hex(id, 64) {
             return Err(Reason::BadRecord);
         }
+        if !seen.insert(id.to_string()) {
+            return Err(Reason::BadRecord);
+        }
         revoked_delegate_ids.push(id.to_string());
     }
-    revoked_delegate_ids.sort();
-    revoked_delegate_ids.dedup();
     let alg = input["alg"].as_str().ok_or(Reason::BadRecord)?;
     if alg != "ES384" {
         return Err(Reason::BadRecord);
@@ -465,13 +484,13 @@ fn pem_label_body(pem: &str, labels: &[&str]) -> Result<Vec<u8>, Reason> {
         .iter()
         .find(|l| trimmed.contains(&format!("BEGIN {l}")))
         .ok_or(Reason::BadKey)?;
-    let start = trimmed
-        .find(&format!("-----BEGIN {label}-----"))
-        .ok_or(Reason::BadKey)?;
+    let begin_marker = format!("-----BEGIN {label}-----");
+    let start = trimmed.find(&begin_marker).ok_or(Reason::BadKey)?;
+    let body_start = start + begin_marker.len();
     let end = trimmed
         .find(&format!("-----END {label}-----"))
         .ok_or(Reason::BadKey)?;
-    let b64: String = trimmed[start + label.len() + 11..end]
+    let b64: String = trimmed[body_start..end]
         .chars()
         .filter(|c| !c.is_whitespace())
         .collect();
@@ -490,33 +509,38 @@ fn es384_verifying_key_from_der_certificate(der: &[u8]) -> Result<VerifyingKey, 
 }
 
 fn extract_spki_from_cert(der: &[u8]) -> Result<Vec<u8>, Reason> {
-    let mut reader = DerReader::new(der)?;
-    reader.expect_tag(0x30)?;
-    let _ = reader.read_tlv()?;
-    let spki = reader.read_tlv()?;
-    Ok(spki)
+    let mut cert = DerReader::new(der)?;
+    cert.expect_tag(0x30)?;
+    let _ = cert.read_length()?;
+    let tbs = cert.read_tlv()?;
+    let mut tbs_reader = DerReader::new(&tbs)?;
+    tbs_reader.expect_tag(0x30)?;
+    let _ = tbs_reader.read_length()?;
+    if tbs_reader.peek_tag() == Some(0xa0) {
+        tbs_reader.read_tlv()?;
+    }
+    for _ in 0..5 {
+        tbs_reader.read_tlv()?;
+    }
+    tbs_reader.read_tlv()
 }
 
 fn extract_p384_sec1_from_spki(spki: &[u8]) -> Result<Vec<u8>, Reason> {
     let mut reader = DerReader::new(spki)?;
     reader.expect_tag(0x30)?;
-    let seq_len = reader.read_length()?;
-    let start = reader.offset;
+    let _ = reader.read_length()?;
     let _alg = reader.read_tlv()?;
-    let bit_string = reader.read_tlv()?;
-    if reader.offset - start != seq_len {
-        return Err(Reason::BadKey);
-    }
-    if bit_string.first() != Some(&0x03) {
-        return Err(Reason::BadKey);
-    }
-    let mut inner = DerReader::new(&bit_string[2..])?;
-    let unused = inner.read_u8()?;
+    let bit_tlv = reader.read_tlv()?;
+    let mut bits = DerReader::new(&bit_tlv)?;
+    bits.expect_tag(0x03)?;
+    let content_len = bits.read_length()?;
+    let unused = bits.read_u8()?;
     if unused != 0 {
         return Err(Reason::BadKey);
     }
-    let point = inner.read_rest()?;
-    if point.len() != 97 || point[0] != 4 {
+    let point_len = content_len.checked_sub(1).ok_or(Reason::BadKey)?;
+    let point = bits.read_rest()?;
+    if point.len() != point_len || point.len() != 97 || point[0] != 4 {
         return Err(Reason::BadKey);
     }
     Ok(point.to_vec())
@@ -555,6 +579,10 @@ impl<'a> DerReader<'a> {
             len = (len << 8) | self.read_u8()? as usize;
         }
         Ok(len)
+    }
+
+    fn peek_tag(&self) -> Option<u8> {
+        self.data.get(self.offset).copied()
     }
 
     fn expect_tag(&mut self, tag: u8) -> Result<(), Reason> {

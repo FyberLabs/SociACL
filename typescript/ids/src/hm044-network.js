@@ -29,6 +29,14 @@ function exact(obj, fields) {
   if (Object.keys(obj).length !== fields.length || !fields.every(f => Object.hasOwn(obj, f))) throw Error('bad-record');
 }
 
+/** @param {Record<string, unknown>} obj @param {readonly string[]} required @param {readonly string[]} optional */
+function exactWithOptionals(obj, required, optional) {
+  if (!required.every(f => Object.hasOwn(obj, f))) throw Error('bad-record');
+  const allowed = new Set([...required, ...optional]);
+  const keys = Object.keys(obj);
+  if (keys.length > allowed.size || keys.some(k => !allowed.has(k))) throw Error('bad-record');
+}
+
 /** @param {unknown} v */
 function parseJwkCoordinate(v) {
   if (typeof v !== 'string' || !v.length || v.length > 64) throw Error('bad-key');
@@ -94,21 +102,28 @@ function es384SignatureBytes(v) {
 
 /** @param {Uint8Array} publicKey @param {unknown} record */
 function verifyEs384OverCanonical(publicKey, record) {
-  const r = data(record).ok ? record : null;
-  if (!r || typeof r !== 'object' || Array.isArray(r)) return fail('bad-record');
-  const obj = /** @type {Record<string, unknown>} */ (r);
-  if (obj.alg !== 'ES384') return fail('bad-record');
-  const canonical = canonicalJsonWithoutSig(record);
-  const message = new Uint8Array([...ES384_DOMAIN, ...canonical]);
-  const sig = es384SignatureBytes(obj.sig);
-  if (!p384.verify(sig, message, publicKey, { prehash: true, lowS: true, format: 'compact' })) return fail('bad-signature');
-  return ok(true);
+  try {
+    const r = data(record).ok ? record : null;
+    if (!r || typeof r !== 'object' || Array.isArray(r)) return fail('bad-record');
+    const obj = /** @type {Record<string, unknown>} */ (r);
+    if (obj.alg !== 'ES384') return fail('bad-record');
+    const canonical = canonicalJsonWithoutSig(record);
+    const message = new Uint8Array([...ES384_DOMAIN, ...canonical]);
+    const sig = es384SignatureBytes(obj.sig);
+    if (!p384.verify(sig, message, publicKey, { prehash: true, lowS: true, format: 'compact' })) return fail('bad-signature');
+    return ok(true);
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : '';
+    if (msg === 'bad-signature' || msg === 'base64url' || msg === 'noncanonical') return fail('bad-signature');
+    if (msg === 'bad-key') return fail('bad-key');
+    return fail('bad-record');
+  }
 }
 
 /** @param {unknown} input */
 function parseRootPin(input) {
   const raw = data(input); if (!raw.ok) throw Error('bad-record');
-  exact(raw.value, ['source', 'publicKey']);
+  exactWithOptionals(raw.value, ['source', 'publicKey'], ['certificatePem']);
   /** @type {'generated'|'operator'} */
   const source = raw.value.source === 'generated' ? 'generated' : raw.value.source === 'operator' ? 'operator' : (() => { throw Error('bad-record'); })();
   const publicKey = parseEs384Jwk(raw.value.publicKey);
@@ -143,10 +158,14 @@ export function verifyHm044Genesis(input, now) {
   if (!integer(now) || now > MAX_INTEGER) return fail('bad-record');
   const parsed = parseHm044Genesis(input); if (!parsed.ok) return parsed;
   const networkId = genesisNetworkIdFromValue(input); if (!networkId.ok) return networkId;
-  const publicKey = es384PublicKeyBytes(parsed.value.root.publicKey);
+  let publicKey;
+  try { publicKey = es384PublicKeyBytes(parsed.value.root.publicKey); }
+  catch { return fail('bad-key'); }
   if (parsed.value.root.certificatePem) {
-    const fromPem = es384PublicKeyBytesFromPem(parsed.value.root.certificatePem);
-    if (!bytesEqual(fromPem, publicKey)) return fail('bad-key');
+    try {
+      const fromPem = es384PublicKeyBytesFromPem(parsed.value.root.certificatePem);
+      if (!bytesEqual(fromPem, publicKey)) return fail('bad-key');
+    } catch { return fail('bad-key'); }
   }
   const verified = verifyEs384OverCanonical(publicKey, input);
   if (!verified.ok) return verified;
@@ -174,7 +193,14 @@ export function parseHm044Delegate(input) {
     }
     if (r.alg !== 'ES384') return fail('bad-record');
     const delegatePublicKey = parseEs384Jwk(r.delegatePublicKey);
-    const revoked = [...r.revokedDelegateIds].map(String).sort();
+    const revoked = [];
+    const seen = new Set();
+    for (const id of r.revokedDelegateIds) {
+      const s = String(id);
+      if (seen.has(s)) return fail('bad-record');
+      seen.add(s);
+      revoked.push(s);
+    }
     return ok(Object.freeze({ v: 1, kind: HM044_DELEGATE_KIND, networkId: networkId.value, seq,
       purpose: String(r.purpose), delegatePublicKey, notBefore, notAfter,
       revokedDelegateIds: revoked, alg: 'ES384', sig: String(r.sig) }));
@@ -192,7 +218,9 @@ export function verifyHm044Delegate(genesis, delegate, state, now) {
   if (!integer(now) || now > MAX_INTEGER) return fail('bad-record');
   if (now < parsed.value.notBefore) return fail('future-record');
   if (now >= parsed.value.notAfter) return fail('expired');
-  const rootKey = es384PublicKeyBytes(pinned.value.genesis.root.publicKey);
+  let rootKey;
+  try { rootKey = es384PublicKeyBytes(pinned.value.genesis.root.publicKey); }
+  catch { return fail('bad-key'); }
   const verified = verifyEs384OverCanonical(rootKey, delegate);
   if (!verified.ok) return verified;
   return ok(parsed.value);
@@ -226,27 +254,31 @@ function bytesEqual(a, b) {
 
 /** @param {Uint8Array} der */
 function extractSpkiFromCert(der) {
-  let off = skipTlv(der, 0);
-  off = skipTlv(der, off);
-  const { value, next } = readTlv(der, off);
-  return value;
+  if (der[0] !== 0x30) throw Error('bad-key');
+  const certBody = readTlv(der, 0).value;
+  if (certBody[0] !== 0x30) throw Error('bad-key');
+  const tbsBody = readTlv(certBody, 0).value;
+  let off = 0;
+  if (tbsBody[off] === 0xa0) off = readTlv(tbsBody, off).next;
+  for (let i = 0; i < 5; i++) off = readTlv(tbsBody, off).next;
+  return readFullTlv(tbsBody, off).tlv;
 }
 
 /** @param {Uint8Array} spki */
 function extractP384FromSpki(spki) {
-  let off = skipTlv(spki, 0);
-  off = skipTlv(spki, off);
-  const { value } = readTlv(spki, off);
-  const unused = value[0];
-  if (unused !== 0) throw Error('bad-key');
-  const point = value.slice(1);
+  if (spki[0] !== 0x30) throw Error('bad-key');
+  const seqBody = readTlv(spki, 0).value;
+  let off = 0;
+  off = readTlv(seqBody, off).next;
+  const bits = readTlv(seqBody, off);
+  if (bits.value[0] !== 0) throw Error('bad-key');
+  const point = bits.value.slice(1);
   if (point.length !== 97 || point[0] !== 4) throw Error('bad-key');
   return point;
 }
 
 /** @param {Uint8Array} der @param {number} off */
-function readTlv(der, off) {
-  const tag = der[off++];
+function readLength(der, off) {
   const lenByte = der[off++];
   let len = lenByte;
   if (lenByte & 0x80) {
@@ -254,13 +286,23 @@ function readTlv(der, off) {
     len = 0;
     for (let i = 0; i < count; i++) len = (len << 8) | der[off++];
   }
-  const value = der.slice(off, off + len);
-  return { value, next: off + len };
+  return { len, next: off };
 }
 
 /** @param {Uint8Array} der @param {number} off */
-function skipTlv(der, off) {
-  return readTlv(der, off).next;
+function readTlv(der, off) {
+  const tag = der[off++];
+  const { len, next } = readLength(der, off);
+  const value = der.slice(next, next + len);
+  return { value, next: next + len };
+}
+
+/** @param {Uint8Array} der @param {number} off */
+function readFullTlv(der, off) {
+  const start = off;
+  const tag = der[off++];
+  const { len, next } = readLength(der, off);
+  return { tlv: der.slice(start, next + len), next: next + len };
 }
 
 /** @returns {Hm044DelegateState} */

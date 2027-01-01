@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
   genesisNetworkIdFromValue, verifyHm044Genesis, verifyHm044Delegate, createHm044DelegateState,
-  admitHm044Delegate,
+  admitHm044Delegate, es384PublicKeyBytesFromPem,
 } from '../src/hm044-network.js';
 
 const fixture = JSON.parse(readFileSync(new URL('../../../vectors/hm044-network/v1.json', import.meta.url), 'utf8'));
@@ -24,3 +24,10 @@ assert.equal(verifyHm044Delegate(generated, fixture.delegates.serviceCertificati
 assert.equal(verifyHm044Delegate(generated, fixture.delegates.expired, state, now).reason, 'expired');
 assert.equal(verifyHm044Genesis(fixture.reject.badAlgGenesis, now).reason, 'bad-record');
 assert.equal(verifyHm044Delegate(generated, fixture.delegates.wrongNetwork, state, now).reason, 'bad-record');
+
+const badSig = { ...generated, sig: 'AA' };
+assert.equal(verifyHm044Genesis(badSig, now).reason, 'bad-signature');
+
+const { execSync } = await import('node:child_process');
+const pubPem = execSync('openssl ecparam -name secp384r1 -genkey -noout 2>/dev/null | openssl ec -pubout 2>/dev/null', { encoding: 'utf8' });
+assert.equal(es384PublicKeyBytesFromPem(pubPem).length, 97);

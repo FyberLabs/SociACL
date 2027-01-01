@@ -50,4 +50,23 @@ fn hm044_vectors_match_rust_and_typescript_ids() {
         verify_hm044_genesis(&fixture["reject"]["badAlgGenesis"], 1_700_000_000),
         Err(Reason::BadRecord)
     );
+
+    let mut bad_sig = genesis.clone();
+    bad_sig["sig"] = serde_json::json!("AA");
+    assert_eq!(
+        verify_hm044_genesis(&bad_sig, 1_700_000_000),
+        Err(Reason::BadSignature)
+    );
+}
+
+#[test]
+fn operator_pem_spki_loads_p384_points() {
+    use sociacl_ids::es384_verifying_key_from_pem;
+    let pub_pem = std::process::Command::new("bash")
+        .args(["-lc", "openssl ecparam -name secp384r1 -genkey -noout | openssl ec -pubout"])
+        .output()
+        .expect("bash openssl");
+    assert!(pub_pem.status.success());
+    let pem_str = std::str::from_utf8(&pub_pem.stdout).unwrap();
+    assert!(es384_verifying_key_from_pem(pem_str).is_ok());
 }
