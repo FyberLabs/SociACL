@@ -75,3 +75,11 @@ hex signature with r, s and recovery byte (27/28 or 0/1).
 Only the root envelopes use the wallet. Delegates continue to issue ES384
 service certificates and revocations. [Wallet vectors](../../vectors/hm044-network/wallet.json)
 include a multibyte name, both service records and rejection examples.
+
+## Offline recovery
+
+An operator can include a separate ES384 public JWK as `recoveryPublicKey`
+at creation. The root signature and network ID cover that key. Keep its
+private key offline, separate from the signing root and reconciler.
+`freeze-until-out-of-band-proof` omits this field. Omitting it from legacy
+records preserves their original bytes and IDs.

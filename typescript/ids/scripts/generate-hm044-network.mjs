@@ -230,3 +230,14 @@ const wallet = {
   },
 };
 writeFileSync(join(dirname(out), 'wallet.json'), JSON.stringify(wallet, null, 2) + '\n');
+
+const recovery = { recoveryMethod: 'offline-es384', recoveryPublicKey: jwkFromSecret(56) };
+const freeze = { recoveryMethod: 'freeze-until-out-of-band-proof' };
+const recoveryVectors = {
+  generated: signEs384({ ...generatedGenesis, ...recovery }, rootGenKey),
+  wallet: walletSign({ ...genesis, ...recovery }, genesisDomain),
+  frozen: signEs384({ ...generatedGenesis, ...freeze }, rootGenKey),
+  invalidFreeze: signEs384({ ...generatedGenesis, ...recovery, ...freeze }, rootGenKey),
+  sameKey: signEs384({ ...generatedGenesis, ...recovery, recoveryPublicKey: rootGenJwk }, rootGenKey),
+};
+writeFileSync(join(dirname(out), 'recovery.json'), JSON.stringify(recoveryVectors, null, 2) + '\n');

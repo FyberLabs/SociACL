@@ -1,0 +1,161 @@
+{
+  "generated": {
+    "v": 1,
+    "kind": "hm044-network-genesis",
+    "name": "vectors.example.test",
+    "networkClass": "spanopticon",
+    "keycloakIssuer": "https://auth.vectors.example.test/realms/controlplane",
+    "realm": "controlplane",
+    "recoveryMethod": "offline-es384",
+    "root": {
+      "source": "generated",
+      "publicKey": {
+        "kty": "EC",
+        "crv": "P-384",
+        "alg": "ES384",
+        "use": "sig",
+        "key_ops": [
+          "verify"
+        ],
+        "x": "qofKIr6LBTeOscce8yCtdG4dO2KLp5uYWfdB4IJUKjhVAvJdv1UpbDpUXjhydgq3",
+        "y": "NhfeSpYmLG9dnpi_kpLcKfj0Hb0omhR86doxE7XwuMAKYLHOHX6BnXpDHXyQ6g5f"
+      }
+    },
+    "alg": "ES384",
+    "recoveryPublicKey": {
+      "kty": "EC",
+      "crv": "P-384",
+      "alg": "ES384",
+      "use": "sig",
+      "key_ops": [
+        "verify"
+      ],
+      "x": "LVboKab7gsZKRpfZYK-VHpBnrpH5JtNDBtpIqKrreGm2pn5tJ0JuBEKqA7NuGYjf",
+      "y": "9jZRTuHPB_W6Sz_yoGZFrn0x1YZq0xqj0kbrCzF37pnLdWbFFs50gIpmj5HwxH_K"
+    },
+    "sig": "XNQrWG1K6iA9M-enDrq_Xyp8K3w47OE5UwfWT_BB4J5fvQR03mP4iRx9z27U5hHwT7zwQ-Bs3RgW_vpRqyn2cXDXDWstj2W1tRyj3GH4ZRTbjRDZs6qBUdC2oRJlUmBo"
+  },
+  "wallet": {
+    "v": 1,
+    "kind": "hm044-network-genesis",
+    "name": "Réseau",
+    "networkClass": "spanopticon",
+    "keycloakIssuer": "https://auth.vectors.example.test/realms/controlplane",
+    "realm": "controlplane",
+    "recoveryMethod": "offline-es384",
+    "root": {
+      "source": "wallet",
+      "address": "0x1efF47bc3a10a45D4B230B5d10E37751FE6AA718"
+    },
+    "alg": "EIP-191",
+    "sig": "0xecb9ae9746925902fb369bb65cddca9aa72a8cd0f70922f35d5f12ce3ab539f13a465f7e9a497bcc4533df16d6185f6801c6bf73b6843707ed16bb5da28a16d11c",
+    "recoveryPublicKey": {
+      "kty": "EC",
+      "crv": "P-384",
+      "alg": "ES384",
+      "use": "sig",
+      "key_ops": [
+        "verify"
+      ],
+      "x": "LVboKab7gsZKRpfZYK-VHpBnrpH5JtNDBtpIqKrreGm2pn5tJ0JuBEKqA7NuGYjf",
+      "y": "9jZRTuHPB_W6Sz_yoGZFrn0x1YZq0xqj0kbrCzF37pnLdWbFFs50gIpmj5HwxH_K"
+    }
+  },
+  "frozen": {
+    "v": 1,
+    "kind": "hm044-network-genesis",
+    "name": "vectors.example.test",
+    "networkClass": "spanopticon",
+    "keycloakIssuer": "https://auth.vectors.example.test/realms/controlplane",
+    "realm": "controlplane",
+    "recoveryMethod": "freeze-until-out-of-band-proof",
+    "root": {
+      "source": "generated",
+      "publicKey": {
+        "kty": "EC",
+        "crv": "P-384",
+        "alg": "ES384",
+        "use": "sig",
+        "key_ops": [
+          "verify"
+        ],
+        "x": "qofKIr6LBTeOscce8yCtdG4dO2KLp5uYWfdB4IJUKjhVAvJdv1UpbDpUXjhydgq3",
+        "y": "NhfeSpYmLG9dnpi_kpLcKfj0Hb0omhR86doxE7XwuMAKYLHOHX6BnXpDHXyQ6g5f"
+      }
+    },
+    "alg": "ES384",
+    "sig": "xYBG6sXBz1LYg6xxhluqYjQ8IzlQ5L27bbdLnGlSHZnuFxHXIdd9OiFpwMNTlptDcVLRR85WQgjGd5ITrp69o-Fv5JDeV3e8H4E1aMvYy9LsoowkXURcQ_T3jX2bA_yO"
+  },
+  "invalidFreeze": {
+    "v": 1,
+    "kind": "hm044-network-genesis",
+    "name": "vectors.example.test",
+    "networkClass": "spanopticon",
+    "keycloakIssuer": "https://auth.vectors.example.test/realms/controlplane",
+    "realm": "controlplane",
+    "recoveryMethod": "freeze-until-out-of-band-proof",
+    "root": {
+      "source": "generated",
+      "publicKey": {
+        "kty": "EC",
+        "crv": "P-384",
+        "alg": "ES384",
+        "use": "sig",
+        "key_ops": [
+          "verify"
+        ],
+        "x": "qofKIr6LBTeOscce8yCtdG4dO2KLp5uYWfdB4IJUKjhVAvJdv1UpbDpUXjhydgq3",
+        "y": "NhfeSpYmLG9dnpi_kpLcKfj0Hb0omhR86doxE7XwuMAKYLHOHX6BnXpDHXyQ6g5f"
+      }
+    },
+    "alg": "ES384",
+    "recoveryPublicKey": {
+      "kty": "EC",
+      "crv": "P-384",
+      "alg": "ES384",
+      "use": "sig",
+      "key_ops": [
+        "verify"
+      ],
+      "x": "LVboKab7gsZKRpfZYK-VHpBnrpH5JtNDBtpIqKrreGm2pn5tJ0JuBEKqA7NuGYjf",
+      "y": "9jZRTuHPB_W6Sz_yoGZFrn0x1YZq0xqj0kbrCzF37pnLdWbFFs50gIpmj5HwxH_K"
+    },
+    "sig": "z9UrZquMA3rsXc7PIkGINYP9Yi788pPZ1fNZkFikEu2X0L-dVXtmE8RrE_E1kBy6UWhcmILsb-di8aTwmP5NcmTRz8RbBtYwneaEI0UQ7UJJ49MFxNpUzsNcQFWadv0P"
+  },
+  "sameKey": {
+    "v": 1,
+    "kind": "hm044-network-genesis",
+    "name": "vectors.example.test",
+    "networkClass": "spanopticon",
+    "keycloakIssuer": "https://auth.vectors.example.test/realms/controlplane",
+    "realm": "controlplane",
+    "recoveryMethod": "offline-es384",
+    "root": {
+      "source": "generated",
+      "publicKey": {
+        "kty": "EC",
+        "crv": "P-384",
+        "alg": "ES384",
+        "use": "sig",
+        "key_ops": [
+          "verify"
+        ],
+        "x": "qofKIr6LBTeOscce8yCtdG4dO2KLp5uYWfdB4IJUKjhVAvJdv1UpbDpUXjhydgq3",
+        "y": "NhfeSpYmLG9dnpi_kpLcKfj0Hb0omhR86doxE7XwuMAKYLHOHX6BnXpDHXyQ6g5f"
+      }
+    },
+    "alg": "ES384",
+    "recoveryPublicKey": {
+      "kty": "EC",
+      "crv": "P-384",
+      "alg": "ES384",
+      "use": "sig",
+      "key_ops": [
+        "verify"
+      ],
+      "x": "qofKIr6LBTeOscce8yCtdG4dO2KLp5uYWfdB4IJUKjhVAvJdv1UpbDpUXjhydgq3",
+      "y": "NhfeSpYmLG9dnpi_kpLcKfj0Hb0omhR86doxE7XwuMAKYLHOHX6BnXpDHXyQ6g5f"
+    },
+    "sig": "2BTJLXlYJeDpDW9WjkJTZdkuqXbtEBaoP4rHVFIJ3-3vST9N5jT2eVQGQnUhJe1_cPdzjXWw0CJPW7X6ma4jG1HUwJL9ZZEb5igQGaQBSv2RtdRRONBPMiCea_a05BuQ"
+  }
+}

@@ -29,6 +29,7 @@ export type Hm044Genesis = Readonly<{
   keycloakIssuer: string;
   realm: string;
   recoveryMethod: string;
+  recoveryPublicKey?: Es384Jwk;
   root: Hm044RootPin;
   alg: 'ES384';
   sig: string;

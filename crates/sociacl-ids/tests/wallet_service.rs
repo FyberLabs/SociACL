@@ -47,3 +47,21 @@ fn wallet_root_only_signs_domain_separated_envelopes() {
     wrong["root"]["address"] = json!("0x0000000000000000000000000000000000000000");
     assert!(verify_wallet_genesis(&wrong, now).is_err());
 }
+
+#[test]
+fn genesis_pins_a_distinct_optional_recovery_key() {
+    let cases: Value =
+        serde_json::from_str(include_str!("../../../vectors/hm044-network/recovery.json")).unwrap();
+    let (generated, _) = verify_hm044_genesis(&cases["generated"], 0).unwrap();
+    let (wallet, _) = verify_wallet_genesis(&cases["wallet"], 0).unwrap();
+    assert!(generated.recovery_public_key.is_some());
+    assert_eq!(wallet.recovery_public_key, generated.recovery_public_key);
+    let (frozen, _) = verify_hm044_genesis(&cases["frozen"], 0).unwrap();
+    assert!(frozen.recovery_public_key.is_none());
+    for name in ["sameKey", "invalidFreeze"] {
+        assert!(verify_hm044_genesis(&cases[name], 0).is_err());
+    }
+    let mut tampered = cases["generated"].clone();
+    tampered.as_object_mut().unwrap().remove("recoveryPublicKey");
+    assert!(verify_hm044_genesis(&tampered, 0).is_err());
+}
