@@ -1,3 +1,5 @@
+import { parseEip55 } from './ids.js';
+import { verifyPersonalSignature } from './personal-sign.js';
 import { compareStrings } from './compare-strings.js';
 import { p384 } from '@noble/curves/nist.js';
 import { sha256 } from '@noble/hashes/sha2.js';
@@ -158,7 +160,7 @@ function parseRootPin(input) {
 }
 
 /** @param {unknown} input */
-export function parseHm044Genesis(input) {
+function parseAnyGenesis(input) {
   const raw = data(input); if (!raw.ok) return raw;
   const r = raw.value;
   const fields = ['v', 'kind', 'name', 'networkClass', 'keycloakIssuer', 'realm', 'recoveryMethod', 'root', 'alg', 'sig'];
@@ -174,13 +176,50 @@ export function parseHm044Genesis(input) {
     if (!realm.length || realm.length > 64) return fail('bad-record');
     const recoveryMethod = wireString(r.recoveryMethod);
     if (!recoveryMethod.length || recoveryMethod.length > 128) return fail('bad-record');
+    const sig = wireString(r.sig);
+    if (r.alg === 'EIP-191') {
+      const pin = data(r.root); if (!pin.ok) return pin;
+      exact(pin.value, ['source', 'address']);
+      if (pin.value.source !== 'wallet') return fail('bad-record');
+      const address = parseEip55(pin.value.address); if (!address.ok) return address;
+      const root = Object.freeze({ source: 'wallet', address: address.value });
+      return ok(Object.freeze({ v: 1, kind: HM044_GENESIS_KIND, name, networkClass: r.networkClass,
+        keycloakIssuer, realm, recoveryMethod, root, alg: 'EIP-191', sig }));
+    }
     if (r.alg !== 'ES384') return fail('bad-record');
     const root = parseRootPin(r.root);
-    const sig = wireString(r.sig);
     return ok(Object.freeze({ v: 1, kind: HM044_GENESIS_KIND, name, networkClass: r.networkClass,
       keycloakIssuer, realm, recoveryMethod, root,
       alg: 'ES384', sig }));
   } catch { return fail('bad-record'); }
+}
+
+/** @param {unknown} input */
+export function parseHm044Genesis(input) {
+  const result = parseAnyGenesis(input);
+  if (!result.ok) return result;
+  return result.value.alg === 'ES384' ? ok(result.value) : fail('bad-record');
+}
+
+/** @param {{sig:string,kind:string}} record @param {string} address @param {string} prefix */
+function walletProof(record, address, prefix) {
+  if (record.sig.length !== 132 || !/^0x[0-9a-fA-F]{128}(?:1[bBcC]|0[01])$/.test(record.sig))
+    return fail('bad-signature');
+  const header = utf8.encode(prefix + '\n' + record.kind + '\n');
+  const message = new Uint8Array([...header, ...canonicalJsonWithoutSig(record)]);
+  return verifyPersonalSignature(message, record.sig, address);
+}
+
+/** @param {unknown} input @param {number} now */
+export function verifyWalletGenesis(input, now) {
+  if (!schemaInteger(now)) return fail('bad-record');
+  const parsed = parseAnyGenesis(input); if (!parsed.ok) return parsed;
+  const genesis = parsed.value;
+  if (genesis.alg !== 'EIP-191') return fail('bad-record');
+  const proof = walletProof(genesis, genesis.root.address, 'spanopticon-network-genesis/1');
+  if (!proof.ok) return proof;
+  const id = genesisNetworkIdFromValue(genesis);
+  return id.ok ? ok({ genesis, networkId: id.value }) : id;
 }
 
 /** @param {unknown} input @param {number} now */
@@ -204,6 +243,11 @@ export function verifyHm044Genesis(input, now) {
 
 /** @param {unknown} input */
 export function parseHm044Delegate(input) {
+  return parseDelegate(input, 'ES384');
+}
+
+/** @param {unknown} input @param {'ES384'|'EIP-191'} algorithm */
+function parseDelegate(input, algorithm) {
   const raw = data(input); if (!raw.ok) return raw;
   const r = raw.value;
   const fields = ['v', 'kind', 'networkId', 'seq', 'purpose', 'delegatePublicKey', 'notBefore', 'notAfter', 'revokedDelegateIds', 'alg', 'sig'];
@@ -233,7 +277,7 @@ export function parseHm044Delegate(input) {
     for (const id of r.revokedDelegateIds) {
       if (typeof id !== 'string' || id.length !== 64 || /[^0-9a-f]/.test(id)) return fail('bad-record');
     }
-    if (r.alg !== 'ES384') return fail('bad-record');
+    if (r.alg !== algorithm) return fail('bad-record');
     const delegatePublicKey = parseEs384Jwk(r.delegatePublicKey);
     const revoked = [];
     const seen = new Set();
@@ -246,14 +290,17 @@ export function parseHm044Delegate(input) {
     const sig = wireString(r.sig);
     return ok(Object.freeze({ v: 1, kind: HM044_DELEGATE_KIND, networkId: networkId.value, seq,
       purpose: String(r.purpose), ...mapping, delegatePublicKey, notBefore, notAfter,
-      revokedDelegateIds: revoked, alg: 'ES384', sig }));
+      revokedDelegateIds: revoked, alg: algorithm, sig }));
   } catch { return fail('bad-record'); }
 }
 
 /** @param {unknown} genesis @param {unknown} delegate @param {Hm044DelegateState} state @param {number} now */
 export function verifyHm044Delegate(genesis, delegate, state, now) {
-  const pinned = verifyHm044Genesis(genesis, now); if (!pinned.ok) return pinned;
-  const parsed = parseHm044Delegate(delegate); if (!parsed.ok) return parsed;
+  const raw = data(genesis); if (!raw.ok) return raw;
+  const pinned = raw.value.alg === 'EIP-191' ? verifyWalletGenesis(raw.value, now) : verifyHm044Genesis(raw.value, now);
+  if (!pinned.ok) return pinned;
+  const root = pinned.value.genesis.root;
+  const parsed = parseDelegate(delegate, pinned.value.genesis.alg); if (!parsed.ok) return parsed;
   if (parsed.value.networkId !== pinned.value.networkId) return fail('bad-record');
   const floorKey = `${parsed.value.networkId}\0${parsed.value.purpose}`;
   const floor = state.floors.get(floorKey) ?? 0;
@@ -261,12 +308,11 @@ export function verifyHm044Delegate(genesis, delegate, state, now) {
   if (!integer(now) || now > MAX_INTEGER) return fail('bad-record');
   if (now < parsed.value.notBefore) return fail('future-record');
   if (now >= parsed.value.notAfter) return fail('expired');
-  let rootKey;
-  try { rootKey = es384PublicKeyBytes(pinned.value.genesis.root.publicKey); }
-  catch { return fail('bad-key'); }
   try { es384PublicKeyBytes(parsed.value.delegatePublicKey); }
   catch { return fail('bad-key'); }
-  const verified = verifyEs384OverCanonical(rootKey, parsed.value);
+  const verified = root.source === 'wallet'
+    ? walletProof(parsed.value, root.address, 'spanopticon-network-delegate/1')
+    : verifyEs384OverCanonical(es384PublicKeyBytes(root.publicKey), parsed.value);
   if (!verified.ok) return verified;
   return ok(parsed.value);
 }
@@ -386,7 +432,7 @@ export function createHm044DelegateState() {
  *   issuer:string, clientId:string, kid:string, revokedDelegateIds:readonly string[], revokedKids:readonly string[]}} expected
  */
 export function verifyServiceRecord(genesis, delegate, record, state, now, expected) {
-  const root = parseHm044Genesis(genesis); if (!root.ok) return root;
+  const root = parseAnyGenesis(genesis); if (!root.ok) return root;
   const signed = verifyServiceDelegate(root.value, delegate, state, now, expected.network);
   if (!signed.ok) return signed;
   const signer = signed.value;
@@ -426,7 +472,7 @@ export function verifyServiceRecord(genesis, delegate, record, state, now, expec
     if (now < notBefore) return fail('future-record');
     if (now >= notAfter) return fail('expired');
     const bytes = es384PublicKeyBytes(publicKey);
-    if (bytesEqual(bytes, key) || bytesEqual(bytes, es384PublicKeyBytes(root.value.root.publicKey)))
+    if (bytesEqual(bytes, key) || (root.value.alg === 'ES384' && bytesEqual(bytes, es384PublicKeyBytes(root.value.root.publicKey))))
       return fail('bad-key');
     return ok({ kind: r.kind, publicKey, notBefore, notAfter });
   } catch { return fail('bad-record'); }

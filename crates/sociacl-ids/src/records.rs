@@ -773,9 +773,16 @@ fn siwe_verify(
     if at != l.len() {
         return Err(Reason::BadSignature);
     }
+    verify_personal_signature(proof.message.as_bytes(), &proof.signature, address)
+}
+
+pub(crate) fn verify_personal_signature(
+    message: &[u8],
+    signature_hex: &str,
+    address: &Eip55,
+) -> Result<(), Reason> {
     let sig = unhex(
-        proof
-            .signature
+        signature_hex
             .strip_prefix("0x")
             .ok_or(Reason::BadSignature)?,
     )
@@ -795,8 +802,8 @@ fn siwe_verify(
         id = k256::ecdsa::RecoveryId::from_byte(recovery ^ 1).ok_or(Reason::BadSignature)?;
     }
     let mut preimage =
-        format!("\x19Ethereum Signed Message:\n{}", proof.message.len()).into_bytes();
-    preimage.extend(proof.message.as_bytes());
+        format!("\x19Ethereum Signed Message:\n{}", message.len()).into_bytes();
+    preimage.extend_from_slice(message);
     let prehash = Keccak256::digest(preimage);
     let key = k256::ecdsa::VerifyingKey::recover_from_prehash(prehash.as_slice(), &signature, id)
         .map_err(|_| Reason::BadSignature)?;

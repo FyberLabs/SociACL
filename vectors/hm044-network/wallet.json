@@ -1,0 +1,89 @@
+{
+  "genesis": {
+    "v": 1,
+    "kind": "hm044-network-genesis",
+    "name": "Réseau",
+    "networkClass": "spanopticon",
+    "keycloakIssuer": "https://auth.vectors.example.test/realms/controlplane",
+    "realm": "controlplane",
+    "recoveryMethod": "operator-offline-backup",
+    "root": {
+      "source": "wallet",
+      "address": "0x1efF47bc3a10a45D4B230B5d10E37751FE6AA718"
+    },
+    "alg": "EIP-191",
+    "sig": "0x79a59a60debbd49d1600087929178381c19ab024d660f5893ba20f4b25472fae75365c19b93e01ba3a6f451fc8b75a34c97b785f666a722ea2795418fdd7f6b11b"
+  },
+  "networkId": "net:f4963456a6c90bd09d73fb2467874a3626139859480b10e38fe650c561ba878c",
+  "delegate": {
+    "v": 1,
+    "kind": "hm044-network-delegate",
+    "networkId": "net:f4963456a6c90bd09d73fb2467874a3626139859480b10e38fe650c561ba878c",
+    "seq": 1,
+    "purpose": "service-certification",
+    "delegatePublicKey": {
+      "kty": "EC",
+      "crv": "P-384",
+      "alg": "ES384",
+      "use": "sig",
+      "key_ops": [
+        "verify"
+      ],
+      "x": "LON7KRetDVxBGl7ZIKiLCVGF1FayeaGEENECNLYJuMcHewXKapT3bRDz856Hx2KT",
+      "y": "vyfj4Hug67naveb0hK3AT7q1t7iPgDVHggj224WSJ7tN2ki0-l0d_c-KfXvip2B-"
+    },
+    "notBefore": 1700000000,
+    "notAfter": 1733000000,
+    "revokedDelegateIds": [],
+    "alg": "EIP-191",
+    "spanopticonPrincipal": "Example.Network",
+    "sig": "0xe6ba96d055e27e7a4b3769526f0b1855eaf87811ba918328c131f272c7834023602d3b2acb95bcb60cf77ed373e7b1971ba05739d33b084562a7ce5dd95d389b1c"
+  },
+  "certificate": {
+    "v": 1,
+    "networkId": "net:f4963456a6c90bd09d73fb2467874a3626139859480b10e38fe650c561ba878c",
+    "keycloakIssuer": "https://auth.vectors.example.test/realms/controlplane",
+    "clientId": "catalog",
+    "kid": "catalog-01",
+    "delegateKid": "d34c55db6ba9911eef9330d74e03306b281abe14c8ab6aee6648017e89dbe68b",
+    "kind": "service-key-certificate",
+    "publicKey": {
+      "kty": "EC",
+      "crv": "P-384",
+      "alg": "ES384",
+      "use": "sig",
+      "key_ops": [
+        "verify"
+      ],
+      "x": "i8YFfaRv2vuobSyeI8L1vAtKKhJH6PLMcSbtO1ELA0GmGKjMCNG5kv_gb7rgBo-w",
+      "y": "_qGfJ_aIGmD78qIv0fGYXXd_51lZlK4NQv7SApnOlwVUxtCE3WB39Wy1l7jiLCzp"
+    },
+    "notBefore": 1700000010,
+    "notAfter": 1700000100,
+    "alg": "ES384",
+    "sig": "UOtnClevYLfmvYnrSZATgd4S8mSer1ExlfOCbGsL-3qYi4Zd3nKcySx45wg3Oq-wa9DKiuOQjqArsvIopmvNmrG0PkZ9DfHGRdsuFSv4UAd9nUYra436Bghw_4GTIaWB"
+  },
+  "revocation": {
+    "v": 1,
+    "networkId": "net:f4963456a6c90bd09d73fb2467874a3626139859480b10e38fe650c561ba878c",
+    "keycloakIssuer": "https://auth.vectors.example.test/realms/controlplane",
+    "clientId": "catalog",
+    "kid": "catalog-01",
+    "delegateKid": "d34c55db6ba9911eef9330d74e03306b281abe14c8ab6aee6648017e89dbe68b",
+    "kind": "service-key-revocation",
+    "revokedAt": 1700000050,
+    "alg": "ES384",
+    "sig": "cxVNlnVEyNrJ51-WAcUSpffo3-QsCl7VRO6KnfuNn-bQ4IrzrbyjW0etEl_WHLcZKfBh6dFarZOyqMhgqdf--wwGFSEuCsfMfSVcIvAkzmxACP6rvpMi0KxVSmltGz8t"
+  },
+  "rejectGenesis": {
+    "delegatePrefix": "0x5823bd44c77387bf55d46e31d8add02f5d3b9be15e0d9df25901ddd01d4fe8361a5495c77ca6d4171f3068470628ac25e577d61110a7d8593565c9e9dcc779701b",
+    "bare": "0xf12dd2228916411d4c520cb990dc95da4859dc85d4a4622ecb7248d971d7963530070a4d5332757e5fe54c98a9ee900b8e38ceafced5912e387215c13e7236771b",
+    "siwe": "0x8e71b7a2ab62336382faf497678c4cd12f58116c7a3b033b8cf81d72d1bcbb8d4226b9a1e4843d71adbdb19dd84bae0f4a69fb1928688b492148b0bb75c55e841b"
+  },
+  "rejectDelegate": {
+    "genesisPrefix": "0x172f42ed373f6ba2817e6b26976bda6076de0abfd875b0b8e1b252ae07c0f3a36e4a24e0d0d122372e2c7185466f3670fb23f91860efa05c280f63aeca0915cd1c",
+    "otherKind": "0x43c3aba1624faf00dd5272e4fd554bde8f39497e0f41d9119e245dcdf86e3b53290ac2b72605908a32d60e1964e48cd1016c86a8e3e50bd4b5003ade5f46668a1c",
+    "otherVersion": "0xbdbec70cf01ba0441de8c5e9b146095dc4e2bb98e6fece450a6c6a3489a2051234648f1796832c395de91b5b0782f521edac4e38f53e8205a9276fdd3fc54e411c",
+    "es384": "qfAx-gKrExLe-mpqs7U5aMUynLCsdATrp3EEbx-IWF40Rny-26_pCN_MVWf7hbk8Xnj7uvTVkoI7Ek1mirWECEpHG_5qsYoUH7LNTA24pjBVeF_YX_M5DVaVpin4s1ms"
+  }
+}

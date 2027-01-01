@@ -1,3 +1,6 @@
+import { secp256k1 } from '@noble/curves/secp256k1.js';
+import { keccak_256 } from '@noble/hashes/sha3.js';
+import { checksum } from '../src/ids.js';
 import { sha256 } from '@noble/hashes/sha2.js';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -191,3 +194,39 @@ const records = {
   },
 };
 writeFileSync(join(dirname(out), 'service-records.json'), JSON.stringify(records, null, 2) + '\n');
+
+const walletKey = secret(4).subarray(16);
+const address = checksum('0x' + hex(keccak_256(secp256k1.getPublicKey(walletKey, false).slice(1))).slice(-40));
+function personalSign(message) {
+  const digest = keccak_256(new Uint8Array([...utf8.encode('\x19Ethereum Signed Message:\n' + message.length), ...message]));
+  const sig = secp256k1.sign(digest, walletKey, { prehash: false, format: 'recovered' });
+  return '0x' + hex(Uint8Array.of(...sig.slice(1), 27 + sig[0]));
+}
+function walletSign(input, domain) {
+  const record = { ...input, alg: 'EIP-191' };
+  const header = utf8.encode(domain + '\n' + record.kind + '\n');
+  return { ...record, sig: personalSign(new Uint8Array([...header, ...canonicalJsonWithoutSig(record)])) };
+}
+const genesisDomain = 'spanopticon-network-genesis/1';
+const delegateDomain = 'spanopticon-network-delegate/1';
+const genesis = walletSign({ ...baseGenesis, name: 'Réseau', root: { source: 'wallet', address } }, genesisDomain);
+const networkId = val(genesisNetworkIdFromValue(genesis));
+const delegate = walletSign({ ...serviceMapping.newNetwork, networkId }, delegateDomain);
+const wallet = {
+  genesis, networkId, delegate,
+  certificate: signEs384({ ...certificate, networkId }, secret(41)),
+  revocation: signEs384({ ...revocation, networkId }, secret(41)),
+  rejectGenesis: {
+    delegatePrefix: walletSign(genesis, delegateDomain).sig,
+    bare: personalSign(canonicalJsonWithoutSig(genesis)),
+    siwe: personalSign(utf8.encode('example.test wants you to sign in with your Ethereum account:\n' + address
+      + '\n\n\nURI: https://example.test\nVersion: 1\nChain ID: 1\nNonce: abcdefgh\nIssued At: 2026-01-01T00:00:00Z')),
+  },
+  rejectDelegate: {
+    genesisPrefix: walletSign(delegate, genesisDomain).sig,
+    otherKind: walletSign({ ...delegate, kind: genesis.kind }, delegateDomain).sig,
+    otherVersion: walletSign(delegate, 'spanopticon-network-delegate/2').sig,
+    es384: serviceDelegate.sig,
+  },
+};
+writeFileSync(join(dirname(out), 'wallet.json'), JSON.stringify(wallet, null, 2) + '\n');

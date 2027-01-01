@@ -52,3 +52,26 @@ the key. A repeated revocation remains verifiable.
 
 [Shared fixtures](../../vectors/hm044-network/service-records.json) use the
 new-network delegate in the mapping examples.
+
+## Wallet roots
+
+Use `verify_wallet_genesis` or `verifyWalletGenesis` for an EOA root with
+`source: "wallet"` and an EIP-55 `address`. Pin the resulting network ID
+independently before admitting delegates. The original ES384 genesis
+verifiers keep their original contract. Delegate and service verification
+dispatch on the signed genesis algorithm.
+
+For both wallet envelopes set `alg` to `EIP-191`. Give `personal_sign`
+the UTF-8 encoding of the prefix, a newline, the exact record kind, a
+newline, and the canonical JSON excluding `sig`. No trailing newline.
+The Ethereum signed-message length is in bytes. Use a 0x-prefixed 65-byte
+hex signature with r, s and recovery byte (27/28 or 0/1).
+
+| Prefix | Signed kind |
+| --- | --- |
+| `spanopticon-network-genesis/1` | `hm044-network-genesis` |
+| `spanopticon-network-delegate/1` | `hm044-network-delegate` |
+
+Only the root envelopes use the wallet. Delegates continue to issue ES384
+service certificates and revocations. [Wallet vectors](../../vectors/hm044-network/wallet.json)
+include a multibyte name, both service records and rejection examples.

@@ -20,10 +20,10 @@ export { signingBytes, linkId, verifyKeySignature, signWithKeyring, verifySigned
   resolveWalletLink, resolveWalletLinkNow, resolveOidcLinkNow, prepareRetainedLinksNow, verifyingLinkMap, historyState, checkRotationPublish, checkRotationDraft } from './records.js';
 export { parseJsonInput } from './json.js';
 export { HM044_GENESIS_KIND, HM044_DELEGATE_KIND, parseGenesisNetworkId, parseEs384Jwk,
-  canonicalJsonWithoutSig, genesisNetworkIdFromValue, parseHm044Genesis, verifyHm044Genesis,
+  canonicalJsonWithoutSig, genesisNetworkIdFromValue, parseHm044Genesis, verifyHm044Genesis, verifyWalletGenesis,
   parseHm044Delegate, verifyHm044Delegate, verifyServiceDelegate, verifyServiceRecord, admitHm044Delegate, createHm044DelegateState,
   es384PublicKeyBytesFromPem } from './hm044-network.js';
-export type { GenesisNetworkId, Hm044Genesis, Hm044Delegate, Hm044DelegateState, ServiceNetwork, ServiceContext, ServiceRecord } from './hm044-network.d.ts';
+export type { GenesisNetworkId, Hm044Genesis, WalletGenesis, Hm044Delegate, Hm044DelegateState, ServiceNetwork, ServiceContext, ServiceRecord } from './hm044-network.d.ts';
 export { verifyWitnessPolicyEnvelope, MAX_WITNESS_POLICY_BYTES, MAX_WITNESS_ENVELOPE_BYTES } from './witness-policy.js';
 export { advanceWitnessPolicy, MAX_WITNESS_POLICY_HISTORY, MAX_WITNESS_STATE_BYTES } from './witness-policy.js';
 export { advanceWitnessCheckpoint, verifyWitnessCheckpoint, MAX_WITNESS_CHECKPOINT_BYTES, MAX_WITNESS_CHECKPOINT_ENVELOPE_BYTES } from './witness-checkpoint.js';
