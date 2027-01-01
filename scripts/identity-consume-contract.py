@@ -18,7 +18,7 @@ def snapshot():
     files = {name: (ROOT/'typescript/ids/dist'/name).read_bytes() for name in FILES}
     hashes = {f'docs/identity-consume/{name}': hashlib.sha256(data).hexdigest()
               for name, data in files.items()}
-    for directory in ('vectors/ids', 'vectors/mesh', 'vectors/agent-delegation', 'vectors/owner-bot-delegation', 'vectors/first-contact'):
+    for directory in ('vectors/ids', 'vectors/mesh', 'vectors/agent-delegation', 'vectors/owner-bot-delegation', 'vectors/first-contact', 'vectors/hm044-network'):
         for path in sorted((ROOT/directory).rglob('*.json')):
             hashes[path.relative_to(ROOT).as_posix()] = hashlib.sha256(path.read_bytes()).hexdigest()
     for vector in ('vectors/owner-device.json', 'vectors/network-history.json'):

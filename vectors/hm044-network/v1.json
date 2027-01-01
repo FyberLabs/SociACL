@@ -1,0 +1,229 @@
+{
+  "generated": {
+    "genesis": {
+      "v": 1,
+      "kind": "hm044-network-genesis",
+      "name": "vectors.example.test",
+      "networkClass": "spanopticon",
+      "keycloakIssuer": "https://auth.vectors.example.test/realms/controlplane",
+      "realm": "controlplane",
+      "recoveryMethod": "operator-offline-backup",
+      "root": {
+        "source": "generated",
+        "publicKey": {
+          "kty": "EC",
+          "crv": "P-384",
+          "alg": "ES384",
+          "use": "sig",
+          "key_ops": [
+            "verify"
+          ],
+          "x": "qofKIr6LBTeOscce8yCtdG4dO2KLp5uYWfdB4IJUKjhVAvJdv1UpbDpUXjhydgq3",
+          "y": "NhfeSpYmLG9dnpi_kpLcKfj0Hb0omhR86doxE7XwuMAKYLHOHX6BnXpDHXyQ6g5f"
+        }
+      },
+      "alg": "ES384",
+      "sig": "T8qMKEV_bNoxx1Ugbx80Emu66CujKPK37PfcjRsqiTZkcs3ngpjRWiAHsF2rDCP_QiJxoUAbzHNVzv-JEdHeQvD5TB3B-qU2GkIrVxvY9FvQB5hC3pugjV5DX___rEIz"
+    },
+    "networkId": "net:7bd0f75c2a70e384984206d52498c505af7fa8e8f80ea3aad5dae19c7b160afd"
+  },
+  "operator": {
+    "genesis": {
+      "v": 1,
+      "kind": "hm044-network-genesis",
+      "name": "operator.vectors.example.test",
+      "networkClass": "spanopticon",
+      "keycloakIssuer": "https://auth.vectors.example.test/realms/controlplane",
+      "realm": "controlplane",
+      "recoveryMethod": "operator-offline-backup",
+      "root": {
+        "source": "operator",
+        "publicKey": {
+          "kty": "EC",
+          "crv": "P-384",
+          "alg": "ES384",
+          "use": "sig",
+          "key_ops": [
+            "verify"
+          ],
+          "x": "CNmZBXuj0tlpJgBFxVuX8IkCWVmm9DTWUdIH0Z-5bp5P4Ohuvg5k-FuWqcdSld9h",
+          "y": "joDx-lsbPO23v-jf_W26dLJ12HW8bMQ-kE5QXyVqtCVf_UPpTTniLWFQHnAKlA6A"
+        }
+      },
+      "alg": "ES384",
+      "sig": "QH0Xrnpm8CbzsDhemg9yfiNdGGBmovSg7No4OAu0t7zovAwvY6tGEniwRYLwGQwUVSod-ogFTl-gC9iqSQQ78UmLfJbBjZRzKY8neLkyHS0gz0Rd8rLvBvnnbCFiYRWB"
+    },
+    "networkId": "net:3936d45629bca2121b54ac479e34a8f8aa513238cf083ed149423532393f94e3"
+  },
+  "delegates": {
+    "serviceCertification": {
+      "v": 1,
+      "kind": "hm044-network-delegate",
+      "networkId": "net:7bd0f75c2a70e384984206d52498c505af7fa8e8f80ea3aad5dae19c7b160afd",
+      "seq": 1,
+      "purpose": "service-certification",
+      "delegatePublicKey": {
+        "kty": "EC",
+        "crv": "P-384",
+        "alg": "ES384",
+        "use": "sig",
+        "key_ops": [
+          "verify"
+        ],
+        "x": "LON7KRetDVxBGl7ZIKiLCVGF1FayeaGEENECNLYJuMcHewXKapT3bRDz856Hx2KT",
+        "y": "vyfj4Hug67naveb0hK3AT7q1t7iPgDVHggj224WSJ7tN2ki0-l0d_c-KfXvip2B-"
+      },
+      "notBefore": 1700000000,
+      "notAfter": 1733000000,
+      "revokedDelegateIds": [],
+      "alg": "ES384",
+      "sig": "qfAx-gKrExLe-mpqs7U5aMUynLCsdATrp3EEbx-IWF40Rny-26_pCN_MVWf7hbk8Xnj7uvTVkoI7Ek1mirWECEpHG_5qsYoUH7LNTA24pjBVeF_YX_M5DVaVpin4s1ms"
+    },
+    "peering": {
+      "v": 1,
+      "kind": "hm044-network-delegate",
+      "networkId": "net:7bd0f75c2a70e384984206d52498c505af7fa8e8f80ea3aad5dae19c7b160afd",
+      "seq": 1,
+      "purpose": "peering",
+      "delegatePublicKey": {
+        "kty": "EC",
+        "crv": "P-384",
+        "alg": "ES384",
+        "use": "sig",
+        "key_ops": [
+          "verify"
+        ],
+        "x": "4DXosz764Jh_a5lFKShb5KnVUJPSucFVwIbis8AlqMHIYAl7tSmyaLf_lXGVGKwK",
+        "y": "l-xCdlDWAO5ss0zVLKCTm2exVJ-kLrK1a8EpeRZ6CQB1UQ3_vDlaS24EvsOj7Erp"
+      },
+      "notBefore": 1700000000,
+      "notAfter": 1702592000,
+      "revokedDelegateIds": [],
+      "alg": "ES384",
+      "sig": "8URPEautS_uA-2g6RtnambRl-JrFKbiRfAQPeGI50P9SD9AZKcaRGMKAZ_b6K108FfNOHk9kC6keHTJwAI9YxGShDCEYS-9v7_b5SEaFczy36mrtekqIzZa0bkhEspMw"
+    },
+    "expired": {
+      "v": 1,
+      "kind": "hm044-network-delegate",
+      "networkId": "net:7bd0f75c2a70e384984206d52498c505af7fa8e8f80ea3aad5dae19c7b160afd",
+      "seq": 2,
+      "purpose": "service-certification",
+      "delegatePublicKey": {
+        "kty": "EC",
+        "crv": "P-384",
+        "alg": "ES384",
+        "use": "sig",
+        "key_ops": [
+          "verify"
+        ],
+        "x": "nDrbkRH-JSylov9IXPWmT03lLvloml61q6jd-kdFpgWqSaQUj768Z4Dd3CSaJqM9",
+        "y": "g-jZX4E69NtQufgLIrSCmmncuEUvBXZjTGnEwBCKajLbrluBda90IDRAANxHNVBh"
+      },
+      "notBefore": 1600000000,
+      "notAfter": 1610000000,
+      "revokedDelegateIds": [],
+      "alg": "ES384",
+      "sig": "5NhcifMkIQRqDqitiLNUYX7v_0JLDdJR8a0z3CRLx4qPMm1YDCobvzRIwQDvzfxudCl7B4lFrNz1O-qgOsYedjoVTpEkIwNBaiSWyZCVeddegxwAZNImKzflYCXzdZSR"
+    },
+    "wrongNetwork": {
+      "v": 1,
+      "kind": "hm044-network-delegate",
+      "networkId": "net:3936d45629bca2121b54ac479e34a8f8aa513238cf083ed149423532393f94e3",
+      "seq": 1,
+      "purpose": "service-certification",
+      "delegatePublicKey": {
+        "kty": "EC",
+        "crv": "P-384",
+        "alg": "ES384",
+        "use": "sig",
+        "key_ops": [
+          "verify"
+        ],
+        "x": "LON7KRetDVxBGl7ZIKiLCVGF1FayeaGEENECNLYJuMcHewXKapT3bRDz856Hx2KT",
+        "y": "vyfj4Hug67naveb0hK3AT7q1t7iPgDVHggj224WSJ7tN2ki0-l0d_c-KfXvip2B-"
+      },
+      "notBefore": 1700000000,
+      "notAfter": 1733000000,
+      "revokedDelegateIds": [],
+      "alg": "ES384",
+      "sig": "9uEJUgINNcn4rjTby7tmA3xC9_JUvGToBjCiXhMjBAonL05A8_62M3yYP5V2J5B9e-DLU0kJCDx9tL5u1bDeflr7vFPc6mEiVaF2wW75BqLAzaEBOYR9KJpozFEMbUvz"
+    }
+  },
+  "roots": {
+    "generatedPrivateScalarHex": "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001",
+    "operatorPrivateScalarHex": "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000002"
+  },
+  "reject": {
+    "badAlgGenesis": {
+      "v": 1,
+      "kind": "hm044-network-genesis",
+      "name": "vectors.example.test",
+      "networkClass": "spanopticon",
+      "keycloakIssuer": "https://auth.vectors.example.test/realms/controlplane",
+      "realm": "controlplane",
+      "recoveryMethod": "operator-offline-backup",
+      "root": {
+        "source": "generated",
+        "publicKey": {
+          "kty": "EC",
+          "crv": "P-384",
+          "alg": "ES384",
+          "use": "sig",
+          "key_ops": [
+            "verify"
+          ],
+          "x": "qofKIr6LBTeOscce8yCtdG4dO2KLp5uYWfdB4IJUKjhVAvJdv1UpbDpUXjhydgq3",
+          "y": "NhfeSpYmLG9dnpi_kpLcKfj0Hb0omhR86doxE7XwuMAKYLHOHX6BnXpDHXyQ6g5f"
+        }
+      },
+      "alg": "ES256",
+      "sig": "T8qMKEV_bNoxx1Ugbx80Emu66CujKPK37PfcjRsqiTZkcs3ngpjRWiAHsF2rDCP_QiJxoUAbzHNVzv-JEdHeQvD5TB3B-qU2GkIrVxvY9FvQB5hC3pugjV5DX___rEIz"
+    },
+    "unknownAlgDelegate": {
+      "v": 1,
+      "kind": "hm044-network-delegate",
+      "networkId": "net:7bd0f75c2a70e384984206d52498c505af7fa8e8f80ea3aad5dae19c7b160afd",
+      "seq": 1,
+      "purpose": "service-certification",
+      "delegatePublicKey": {
+        "kty": "EC",
+        "crv": "P-384",
+        "alg": "ES384",
+        "use": "sig",
+        "key_ops": [
+          "verify"
+        ],
+        "x": "LON7KRetDVxBGl7ZIKiLCVGF1FayeaGEENECNLYJuMcHewXKapT3bRDz856Hx2KT",
+        "y": "vyfj4Hug67naveb0hK3AT7q1t7iPgDVHggj224WSJ7tN2ki0-l0d_c-KfXvip2B-"
+      },
+      "notBefore": 1700000000,
+      "notAfter": 1733000000,
+      "revokedDelegateIds": [],
+      "alg": "ES256",
+      "sig": "qfAx-gKrExLe-mpqs7U5aMUynLCsdATrp3EEbx-IWF40Rny-26_pCN_MVWf7hbk8Xnj7uvTVkoI7Ek1mirWECEpHG_5qsYoUH7LNTA24pjBVeF_YX_M5DVaVpin4s1ms"
+    },
+    "forkedSeq": {
+      "v": 1,
+      "kind": "hm044-network-delegate",
+      "networkId": "net:7bd0f75c2a70e384984206d52498c505af7fa8e8f80ea3aad5dae19c7b160afd",
+      "seq": 1,
+      "purpose": "service-certification",
+      "delegatePublicKey": {
+        "kty": "EC",
+        "crv": "P-384",
+        "alg": "ES384",
+        "use": "sig",
+        "key_ops": [
+          "verify"
+        ],
+        "x": "psNkWdEkP_f1BPMvwSEa_XSGzFMAPtGC3XTZdqSRFzSIKPWxkdA9HJ2kPo5aDozy",
+        "y": "WCefzflscdkc69EFwopx0AvXJVP6M2W0IomfV4Ia0ls4obwLxXuJ9i5t23aMY7QK"
+      },
+      "notBefore": 1700000000,
+      "notAfter": 1733000000,
+      "revokedDelegateIds": [],
+      "alg": "ES384",
+      "sig": "qfAx-gKrExLe-mpqs7U5aMUynLCsdATrp3EEbx-IWF40Rny-26_pCN_MVWf7hbk8Xnj7uvTVkoI7Ek1mirWECEpHG_5qsYoUH7LNTA24pjBVeF_YX_M5DVaVpin4s1ms"
+    }
+  }
+}

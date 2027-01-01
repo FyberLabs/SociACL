@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FyberLabs/SociACL/schemas/hm044-network/genesis.schema.json",
+  "title": "HM-044 Spanopticon network genesis",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "v",
+    "kind",
+    "name",
+    "networkClass",
+    "keycloakIssuer",
+    "realm",
+    "recoveryMethod",
+    "root",
+    "alg",
+    "sig"
+  ],
+  "properties": {
+    "v": { "const": 1 },
+    "kind": { "const": "hm044-network-genesis" },
+    "name": { "type": "string", "minLength": 1, "maxLength": 255 },
+    "networkClass": { "enum": ["spanopticon", "browser-only"] },
+    "keycloakIssuer": { "type": "string", "minLength": 1, "maxLength": 2048, "pattern": "^https://" },
+    "realm": { "type": "string", "minLength": 1, "maxLength": 64 },
+    "recoveryMethod": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "root": { "$ref": "#/$defs/rootPin" },
+    "alg": { "const": "ES384" },
+    "sig": { "type": "string", "minLength": 1, "maxLength": 128 }
+  },
+  "$defs": {
+    "es384Jwk": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kty", "crv", "x", "y", "alg", "use", "key_ops"],
+      "properties": {
+        "kty": { "const": "EC" },
+        "crv": { "const": "P-384" },
+        "x": { "type": "string" },
+        "y": { "type": "string" },
+        "alg": { "const": "ES384" },
+        "use": { "const": "sig" },
+        "key_ops": { "type": "array", "items": { "const": "verify" }, "minItems": 1, "maxItems": 1 }
+      }
+    },
+    "rootPin": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source", "publicKey"],
+      "properties": {
+        "source": { "enum": ["generated", "operator"] },
+        "publicKey": { "$ref": "#/$defs/es384Jwk" },
+        "certificatePem": { "type": "string", "minLength": 1 }
+      }
+    }
+  }
+}

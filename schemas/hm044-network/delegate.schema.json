@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FyberLabs/SociACL/schemas/hm044-network/delegate.schema.json",
+  "title": "HM-044 root-signed network delegate",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "v",
+    "kind",
+    "networkId",
+    "seq",
+    "purpose",
+    "delegatePublicKey",
+    "notBefore",
+    "notAfter",
+    "revokedDelegateIds",
+    "alg",
+    "sig"
+  ],
+  "properties": {
+    "v": { "const": 1 },
+    "kind": { "const": "hm044-network-delegate" },
+    "networkId": { "type": "string", "pattern": "^net:[0-9a-f]{64}$" },
+    "seq": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+    "purpose": { "enum": ["service-certification", "peering"] },
+    "delegatePublicKey": { "$ref": "genesis.schema.json#/$defs/es384Jwk" },
+    "notBefore": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+    "notAfter": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+    "revokedDelegateIds": {
+      "type": "array",
+      "items": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+    },
+    "alg": { "const": "ES384" },
+    "sig": { "type": "string", "minLength": 1, "maxLength": 128 }
+  }
+}

@@ -1,0 +1,269 @@
+import { compareStrings } from './compare-strings.js';
+import { p384 } from '@noble/curves/nist.js';
+import { sha256 } from '@noble/hashes/sha2.js';
+import { data, fail, hex, integer, ok, unb64, utf8 } from './util.js';
+
+/** @import { Result } from './types.js' */
+
+export const HM044_GENESIS_KIND = 'hm044-network-genesis';
+export const HM044_DELEGATE_KIND = 'hm044-network-delegate';
+const ES384_DOMAIN = utf8.encode('hm044-es384-v1\n');
+const GENESIS_ID_PREFIX = 'net:';
+const MAX_INTEGER = 9007199254740991;
+
+/** @typedef {`net:${string}`} GenesisNetworkId */
+/** @typedef {{source:'generated'|'operator', publicKey: Es384Jwk, certificatePem?: string}} Hm044RootPin */
+/** @typedef {{kty:'EC', crv:'P-384', x:string, y:string, alg:'ES384', use:'sig', key_ops:readonly['verify']}} Es384Jwk */
+/** @typedef {{floors: Map<string, number>}} Hm044DelegateState */
+
+/** @param {string} s @returns {Result<GenesisNetworkId>} */
+export function parseGenesisNetworkId(s) {
+  if (typeof s !== 'string' || !s.startsWith(GENESIS_ID_PREFIX)) return fail('bad-alphabet');
+  const body = s.slice(GENESIS_ID_PREFIX.length);
+  if (body.length !== 64 || /[^0-9a-f]/.test(body)) return fail('bad-length');
+  return ok(/** @type {GenesisNetworkId} */ (s));
+}
+
+/** @param {Record<string, unknown>} obj @param {readonly string[]} fields */
+function exact(obj, fields) {
+  if (Object.keys(obj).length !== fields.length || !fields.every(f => Object.hasOwn(obj, f))) throw Error('bad-record');
+}
+
+/** @param {unknown} v */
+function parseJwkCoordinate(v) {
+  if (typeof v !== 'string' || !v.length || v.length > 64) throw Error('bad-key');
+  const bytes = unb64(v);
+  if (btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replaceAll('=', '') !== v) throw Error('noncanonical');
+  return v;
+}
+
+/** @param {unknown} v @returns {Es384Jwk} */
+export function parseEs384Jwk(v) {
+  const j = data(v).ok ? v : null;
+  if (!j || typeof j !== 'object' || Array.isArray(j)) throw Error('bad-key');
+  exact(/** @type {Record<string, unknown>} */ (j), ['kty', 'crv', 'x', 'y', 'alg', 'use', 'key_ops']);
+  const r = /** @type {Record<string, unknown>} */ (j);
+  if (r.kty !== 'EC' || r.crv !== 'P-384' || r.alg !== 'ES384' || r.use !== 'sig'
+    || !Array.isArray(r.key_ops) || r.key_ops.length !== 1 || r.key_ops[0] !== 'verify') throw Error('bad-key');
+  return { kty: 'EC', crv: 'P-384', x: parseJwkCoordinate(r.x), y: parseJwkCoordinate(r.y),
+    alg: 'ES384', use: 'sig', key_ops: ['verify'] };
+}
+
+/** @param {Es384Jwk} jwk */
+export function es384PublicKeyBytes(jwk) {
+  const x = unb64(jwk.x), y = unb64(jwk.y);
+  if (x.length !== 48 || y.length !== 48) throw Error('bad-key');
+  return Uint8Array.of(4, ...x, ...y);
+}
+
+/** @param {unknown} value @param {boolean} stripSig @returns {unknown} */
+function canonicalizeValue(value, stripSig) {
+  if (value === null || typeof value === 'boolean' || typeof value === 'number' || typeof value === 'string') return value;
+  if (Array.isArray(value)) return value.map(v => canonicalizeValue(v, stripSig));
+  if (typeof value === 'object') {
+    /** @type {Record<string, unknown>} */
+    const out = Object.create(null);
+    for (const key of Object.keys(/** @type {Record<string, unknown>} */ (value)).sort(compareStrings)) {
+      if (stripSig && key === 'sig') continue;
+      out[key] = canonicalizeValue(/** @type {Record<string, unknown>} */ (value)[key], stripSig);
+    }
+    return out;
+  }
+  throw Error('bad-record');
+}
+
+/** @param {unknown} value */
+export function canonicalJsonWithoutSig(value) {
+  return utf8.encode(JSON.stringify(canonicalizeValue(value, true)));
+}
+
+/** @param {unknown} value @returns {Result<GenesisNetworkId>} */
+export function genesisNetworkIdFromValue(value) {
+  const bytes = canonicalJsonWithoutSig(value);
+  const digest = sha256(bytes);
+  return parseGenesisNetworkId(`${GENESIS_ID_PREFIX}${hex(digest)}`);
+}
+
+/** @param {unknown} v */
+function es384SignatureBytes(v) {
+  if (typeof v !== 'string') throw Error('bad-signature');
+  const raw = unb64(v);
+  if (raw.length !== 96) throw Error('bad-signature');
+  return raw;
+}
+
+/** @param {Uint8Array} publicKey @param {unknown} record */
+function verifyEs384OverCanonical(publicKey, record) {
+  const r = data(record).ok ? record : null;
+  if (!r || typeof r !== 'object' || Array.isArray(r)) return fail('bad-record');
+  const obj = /** @type {Record<string, unknown>} */ (r);
+  if (obj.alg !== 'ES384') return fail('bad-record');
+  const canonical = canonicalJsonWithoutSig(record);
+  const message = new Uint8Array([...ES384_DOMAIN, ...canonical]);
+  const sig = es384SignatureBytes(obj.sig);
+  if (!p384.verify(sig, message, publicKey, { prehash: true, lowS: true, format: 'compact' })) return fail('bad-signature');
+  return ok(true);
+}
+
+/** @param {unknown} input */
+function parseRootPin(input) {
+  const raw = data(input); if (!raw.ok) throw Error('bad-record');
+  exact(raw.value, ['source', 'publicKey']);
+  /** @type {'generated'|'operator'} */
+  const source = raw.value.source === 'generated' ? 'generated' : raw.value.source === 'operator' ? 'operator' : (() => { throw Error('bad-record'); })();
+  const publicKey = parseEs384Jwk(raw.value.publicKey);
+  const certificatePem = typeof raw.value.certificatePem === 'string' ? raw.value.certificatePem : undefined;
+  if (certificatePem && source !== 'operator') throw Error('bad-record');
+  return { source, publicKey, certificatePem };
+}
+
+/** @param {unknown} input */
+export function parseHm044Genesis(input) {
+  const raw = data(input); if (!raw.ok) return raw;
+  const r = raw.value;
+  const fields = ['v', 'kind', 'name', 'networkClass', 'keycloakIssuer', 'realm', 'recoveryMethod', 'root', 'alg', 'sig'];
+  try {
+    exact(r, fields);
+    if (r.v !== 1 || r.kind !== HM044_GENESIS_KIND) return fail('bad-record');
+    if (typeof r.name !== 'string' || !r.name.length || r.name.length > 255) return fail('bad-record');
+    if (r.networkClass !== 'spanopticon' && r.networkClass !== 'browser-only') return fail('bad-record');
+    if (typeof r.keycloakIssuer !== 'string' || !r.keycloakIssuer.startsWith('https://') || !r.keycloakIssuer.length || r.keycloakIssuer.length > 2048) return fail('bad-record');
+    if (typeof r.realm !== 'string' || !r.realm.length || r.realm.length > 64) return fail('bad-record');
+    if (typeof r.recoveryMethod !== 'string' || !r.recoveryMethod.length || r.recoveryMethod.length > 128) return fail('bad-record');
+    if (r.alg !== 'ES384') return fail('bad-record');
+    const root = parseRootPin(r.root);
+    return ok(Object.freeze({ v: 1, kind: HM044_GENESIS_KIND, name: r.name, networkClass: r.networkClass,
+      keycloakIssuer: r.keycloakIssuer, realm: r.realm, recoveryMethod: r.recoveryMethod, root,
+      alg: 'ES384', sig: String(r.sig) }));
+  } catch { return fail('bad-record'); }
+}
+
+/** @param {unknown} input @param {number} now */
+export function verifyHm044Genesis(input, now) {
+  if (!integer(now) || now > MAX_INTEGER) return fail('bad-record');
+  const parsed = parseHm044Genesis(input); if (!parsed.ok) return parsed;
+  const networkId = genesisNetworkIdFromValue(input); if (!networkId.ok) return networkId;
+  const publicKey = es384PublicKeyBytes(parsed.value.root.publicKey);
+  if (parsed.value.root.certificatePem) {
+    const fromPem = es384PublicKeyBytesFromPem(parsed.value.root.certificatePem);
+    if (!bytesEqual(fromPem, publicKey)) return fail('bad-key');
+  }
+  const verified = verifyEs384OverCanonical(publicKey, input);
+  if (!verified.ok) return verified;
+  return ok({ genesis: parsed.value, networkId: networkId.value });
+}
+
+/** @param {unknown} input */
+export function parseHm044Delegate(input) {
+  const raw = data(input); if (!raw.ok) return raw;
+  const r = raw.value;
+  const fields = ['v', 'kind', 'networkId', 'seq', 'purpose', 'delegatePublicKey', 'notBefore', 'notAfter', 'revokedDelegateIds', 'alg', 'sig'];
+  try {
+    exact(r, fields);
+    if (r.v !== 1 || r.kind !== HM044_DELEGATE_KIND) return fail('bad-record');
+    const networkId = parseGenesisNetworkId(String(r.networkId)); if (!networkId.ok) return networkId;
+    if (!integer(r.seq) || r.seq === 0) return fail('bad-sequence');
+    if (r.purpose !== 'service-certification' && r.purpose !== 'peering') return fail('bad-record');
+    const notBefore = /** @type {number} */ (r.notBefore);
+    const notAfter = /** @type {number} */ (r.notAfter);
+    const seq = /** @type {number} */ (r.seq);
+    if (!integer(notBefore) || !integer(notAfter) || notAfter <= notBefore) return fail('bad-record');
+    if (!Array.isArray(r.revokedDelegateIds)) return fail('bad-record');
+    for (const id of r.revokedDelegateIds) {
+      if (typeof id !== 'string' || id.length !== 64 || /[^0-9a-f]/.test(id)) return fail('bad-record');
+    }
+    if (r.alg !== 'ES384') return fail('bad-record');
+    const delegatePublicKey = parseEs384Jwk(r.delegatePublicKey);
+    const revoked = [...r.revokedDelegateIds].map(String).sort();
+    return ok(Object.freeze({ v: 1, kind: HM044_DELEGATE_KIND, networkId: networkId.value, seq,
+      purpose: String(r.purpose), delegatePublicKey, notBefore, notAfter,
+      revokedDelegateIds: revoked, alg: 'ES384', sig: String(r.sig) }));
+  } catch { return fail('bad-record'); }
+}
+
+/** @param {unknown} genesis @param {unknown} delegate @param {Hm044DelegateState} state @param {number} now */
+export function verifyHm044Delegate(genesis, delegate, state, now) {
+  const pinned = verifyHm044Genesis(genesis, now); if (!pinned.ok) return pinned;
+  const parsed = parseHm044Delegate(delegate); if (!parsed.ok) return parsed;
+  if (parsed.value.networkId !== pinned.value.networkId) return fail('bad-record');
+  const floorKey = `${parsed.value.networkId}\0${parsed.value.purpose}`;
+  const floor = state.floors.get(floorKey) ?? 0;
+  if (parsed.value.seq <= floor) return fail('rotation-conflict');
+  if (!integer(now) || now > MAX_INTEGER) return fail('bad-record');
+  if (now < parsed.value.notBefore) return fail('future-record');
+  if (now >= parsed.value.notAfter) return fail('expired');
+  const rootKey = es384PublicKeyBytes(pinned.value.genesis.root.publicKey);
+  const verified = verifyEs384OverCanonical(rootKey, delegate);
+  if (!verified.ok) return verified;
+  return ok(parsed.value);
+}
+
+/** @param {Hm044DelegateState} state @param {{networkId: GenesisNetworkId, purpose: string, seq: number}} delegate */
+export function admitHm044Delegate(state, delegate) {
+  const key = `${delegate.networkId}\0${delegate.purpose}`;
+  const prev = state.floors.get(key) ?? 0;
+  if (delegate.seq > prev) state.floors.set(key, delegate.seq);
+}
+
+/** @param {string} pem @returns {Uint8Array} */
+export function es384PublicKeyBytesFromPem(pem) {
+  const label = pem.includes('BEGIN CERTIFICATE') ? 'CERTIFICATE' : 'PUBLIC KEY';
+  const begin = `-----BEGIN ${label}-----`;
+  const end = `-----END ${label}-----`;
+  const s = pem.trim();
+  const i = s.indexOf(begin), j = s.indexOf(end);
+  if (i < 0 || j < 0) throw Error('bad-key');
+  const b64 = s.slice(i + begin.length, j).replace(/\s+/g, '');
+  const der = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+  const spki = label === 'CERTIFICATE' ? extractSpkiFromCert(der) : der;
+  return extractP384FromSpki(spki);
+}
+
+/** @param {Uint8Array} a @param {Uint8Array} b */
+function bytesEqual(a, b) {
+  return a.length === b.length && a.every((x, i) => x === b[i]);
+}
+
+/** @param {Uint8Array} der */
+function extractSpkiFromCert(der) {
+  let off = skipTlv(der, 0);
+  off = skipTlv(der, off);
+  const { value, next } = readTlv(der, off);
+  return value;
+}
+
+/** @param {Uint8Array} spki */
+function extractP384FromSpki(spki) {
+  let off = skipTlv(spki, 0);
+  off = skipTlv(spki, off);
+  const { value } = readTlv(spki, off);
+  const unused = value[0];
+  if (unused !== 0) throw Error('bad-key');
+  const point = value.slice(1);
+  if (point.length !== 97 || point[0] !== 4) throw Error('bad-key');
+  return point;
+}
+
+/** @param {Uint8Array} der @param {number} off */
+function readTlv(der, off) {
+  const tag = der[off++];
+  const lenByte = der[off++];
+  let len = lenByte;
+  if (lenByte & 0x80) {
+    const count = lenByte & 0x7f;
+    len = 0;
+    for (let i = 0; i < count; i++) len = (len << 8) | der[off++];
+  }
+  const value = der.slice(off, off + len);
+  return { value, next: off + len };
+}
+
+/** @param {Uint8Array} der @param {number} off */
+function skipTlv(der, off) {
+  return readTlv(der, off).next;
+}
+
+/** @returns {Hm044DelegateState} */
+export function createHm044DelegateState() {
+  return { floors: new Map() };
+}

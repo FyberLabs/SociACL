@@ -1,0 +1,26 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import {
+  genesisNetworkIdFromValue, verifyHm044Genesis, verifyHm044Delegate, createHm044DelegateState,
+  admitHm044Delegate,
+} from '../src/hm044-network.js';
+
+const fixture = JSON.parse(readFileSync(new URL('../../../vectors/hm044-network/v1.json', import.meta.url), 'utf8'));
+
+const now = 1_700_000_000;
+const generated = fixture.generated.genesis;
+const networkId = genesisNetworkIdFromValue(generated);
+assert.equal(networkId.ok && networkId.value, fixture.generated.networkId);
+
+const verified = verifyHm044Genesis(generated, now);
+assert.ok(verified.ok);
+assert.equal(verified.value.networkId, fixture.generated.networkId);
+
+const state = createHm044DelegateState();
+const delegate = verifyHm044Delegate(generated, fixture.delegates.serviceCertification, state, now);
+assert.ok(delegate.ok);
+admitHm044Delegate(state, delegate.value);
+assert.equal(verifyHm044Delegate(generated, fixture.delegates.serviceCertification, state, now).reason, 'rotation-conflict');
+assert.equal(verifyHm044Delegate(generated, fixture.delegates.expired, state, now).reason, 'expired');
+assert.equal(verifyHm044Genesis(fixture.reject.badAlgGenesis, now).reason, 'bad-record');
+assert.equal(verifyHm044Delegate(generated, fixture.delegates.wrongNetwork, state, now).reason, 'bad-record');
