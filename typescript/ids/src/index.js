@@ -21,7 +21,7 @@ export { parseJsonInput } from './json.js';
 export {
   HM044_GENESIS_KIND, HM044_DELEGATE_KIND, parseGenesisNetworkId, parseEs384Jwk,
   canonicalJsonWithoutSig, genesisNetworkIdFromValue, parseHm044Genesis, verifyHm044Genesis,
-  parseHm044Delegate, verifyHm044Delegate, admitHm044Delegate, createHm044DelegateState,
+  parseHm044Delegate, verifyHm044Delegate, verifyServiceDelegate, admitHm044Delegate, createHm044DelegateState,
   es384PublicKeyBytesFromPem,
 } from './hm044-network.js';
 export { verifyWitnessPolicyEnvelope, MAX_WITNESS_POLICY_BYTES, MAX_WITNESS_ENVELOPE_BYTES } from './witness-policy.js';

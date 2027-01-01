@@ -1,4 +1,4 @@
-import { writeFileSync, mkdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { p384 } from '@noble/curves/nist.js';
@@ -150,3 +150,14 @@ const fixture = {
 mkdirSync(dirname(out), { recursive: true });
 writeFileSync(out, JSON.stringify(fixture, null, 2) + '\n');
 console.log('wrote', out);
+const history = JSON.parse(readFileSync(join(root, 'vectors/network-history.json'), 'utf8'));
+const serviceMapping = {
+  newNetwork: signEs384({
+    ...serviceDelegate, spanopticonPrincipal: 'Example.Network',
+  }, rootGenKey),
+  existingNetwork: signEs384({
+    ...serviceDelegate, spanopticonPrincipal: history.principal,
+    originalGenesisHash: history.ids['founding-organization-break-glass'],
+  }, rootGenKey),
+};
+writeFileSync(join(dirname(out), 'service-mapping.json'), JSON.stringify(serviceMapping, null, 2) + '\n');
