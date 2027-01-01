@@ -129,7 +129,10 @@ function parseRootPin(input) {
   const publicKey = parseEs384Jwk(raw.value.publicKey);
   const certificatePem = typeof raw.value.certificatePem === 'string' ? raw.value.certificatePem : undefined;
   if (certificatePem && source !== 'operator') throw Error('bad-record');
-  return { source, publicKey, certificatePem };
+  /** @type {Hm044RootPin} */
+  const root = { source, publicKey };
+  if (certificatePem) root.certificatePem = certificatePem;
+  return root;
 }
 
 /** @param {unknown} input */

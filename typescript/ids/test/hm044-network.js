@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-  genesisNetworkIdFromValue, verifyHm044Genesis, verifyHm044Delegate, createHm044DelegateState,
+  genesisNetworkIdFromValue, parseHm044Genesis, verifyHm044Genesis, verifyHm044Delegate, createHm044DelegateState,
   admitHm044Delegate, es384PublicKeyBytesFromPem,
 } from '../src/hm044-network.js';
 
@@ -27,6 +27,12 @@ assert.equal(verifyHm044Delegate(generated, fixture.delegates.wrongNetwork, stat
 
 const badSig = { ...generated, sig: 'AA' };
 assert.equal(verifyHm044Genesis(badSig, now).reason, 'bad-signature');
+
+const generatedParsed = parseHm044Genesis(generated);
+assert.ok(generatedParsed.ok);
+assert.equal('certificatePem' in generatedParsed.value.root, false);
+const round = verifyHm044Genesis(generatedParsed.value, now);
+assert.ok(round.ok);
 
 const { execSync } = await import('node:child_process');
 const pubPem = execSync('openssl ecparam -name secp384r1 -genkey -noout 2>/dev/null | openssl ec -pubout 2>/dev/null', { encoding: 'utf8' });
