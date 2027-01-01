@@ -70,3 +70,16 @@ export function verifyServiceDelegate(genesis: unknown, delegate: unknown, state
 export function admitHm044Delegate(state: Hm044DelegateState, delegate: Pick<Hm044Delegate, 'networkId' | 'purpose' | 'seq'>): void;
 export function createHm044DelegateState(): Hm044DelegateState;
 export function es384PublicKeyBytesFromPem(pem: string): Uint8Array;
+export type ServiceContext = Readonly<{
+  network: ServiceNetwork;
+  issuer: string;
+  clientId: string;
+  kid: string;
+  revokedDelegateIds: readonly string[];
+  revokedKids: readonly string[];
+}>;
+export type ServiceRecord =
+  | { kind: 'service-key-certificate'; publicKey: Es384Jwk; notBefore: number; notAfter: number }
+  | { kind: 'service-key-revocation'; revokedAt: number };
+export function verifyServiceRecord(genesis: unknown, delegate: unknown, record: unknown,
+  state: Hm044DelegateState, now: number, expected: ServiceContext): Result<ServiceRecord>;

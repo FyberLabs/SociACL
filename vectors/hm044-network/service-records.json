@@ -1,0 +1,245 @@
+{
+  "certificate": {
+    "v": 1,
+    "networkId": "net:7bd0f75c2a70e384984206d52498c505af7fa8e8f80ea3aad5dae19c7b160afd",
+    "keycloakIssuer": "https://auth.vectors.example.test/realms/controlplane",
+    "clientId": "catalog",
+    "kid": "catalog-01",
+    "delegateKid": "d34c55db6ba9911eef9330d74e03306b281abe14c8ab6aee6648017e89dbe68b",
+    "kind": "service-key-certificate",
+    "publicKey": {
+      "kty": "EC",
+      "crv": "P-384",
+      "alg": "ES384",
+      "use": "sig",
+      "key_ops": [
+        "verify"
+      ],
+      "x": "i8YFfaRv2vuobSyeI8L1vAtKKhJH6PLMcSbtO1ELA0GmGKjMCNG5kv_gb7rgBo-w",
+      "y": "_qGfJ_aIGmD78qIv0fGYXXd_51lZlK4NQv7SApnOlwVUxtCE3WB39Wy1l7jiLCzp"
+    },
+    "notBefore": 1700000010,
+    "notAfter": 1700000100,
+    "alg": "ES384",
+    "sig": "hgQUakRxqI2J1AZHCzTr_Qw_QRd05VF9zUgZENDLjBAQGVs_MSQgbfy6R08CULk5X54e5fbKzFAzQXamEhb9JWGcdjDEwYndRfaK58iveuIhCsnXVhMpjGI_u-A44Fpt"
+  },
+  "revocation": {
+    "v": 1,
+    "networkId": "net:7bd0f75c2a70e384984206d52498c505af7fa8e8f80ea3aad5dae19c7b160afd",
+    "keycloakIssuer": "https://auth.vectors.example.test/realms/controlplane",
+    "clientId": "catalog",
+    "kid": "catalog-01",
+    "delegateKid": "d34c55db6ba9911eef9330d74e03306b281abe14c8ab6aee6648017e89dbe68b",
+    "kind": "service-key-revocation",
+    "revokedAt": 1700000050,
+    "alg": "ES384",
+    "sig": "MwTHU32--8QdQoo_AaPf4_gvH3lhkS6DsXKaGqN7P-9Xe1_mcCUmSIvqCjMN2mizLzZ7SAWWrvMCFFExtDOGwHHPARG52BAm0NJwqidojPZJs6qbTYRC5nh7fxmDYb0Y"
+  },
+  "reject": {
+    "peeringSigner": {
+      "v": 1,
+      "networkId": "net:7bd0f75c2a70e384984206d52498c505af7fa8e8f80ea3aad5dae19c7b160afd",
+      "keycloakIssuer": "https://auth.vectors.example.test/realms/controlplane",
+      "clientId": "catalog",
+      "kid": "catalog-01",
+      "delegateKid": "d34c55db6ba9911eef9330d74e03306b281abe14c8ab6aee6648017e89dbe68b",
+      "kind": "service-key-certificate",
+      "publicKey": {
+        "kty": "EC",
+        "crv": "P-384",
+        "alg": "ES384",
+        "use": "sig",
+        "key_ops": [
+          "verify"
+        ],
+        "x": "i8YFfaRv2vuobSyeI8L1vAtKKhJH6PLMcSbtO1ELA0GmGKjMCNG5kv_gb7rgBo-w",
+        "y": "_qGfJ_aIGmD78qIv0fGYXXd_51lZlK4NQv7SApnOlwVUxtCE3WB39Wy1l7jiLCzp"
+      },
+      "notBefore": 1700000010,
+      "notAfter": 1700000100,
+      "alg": "ES384",
+      "sig": "1m7OodDd5J3wFkzBbo3tZsbdztEHn7PCSM583h6JWfiQFl-k-6AO8G4K4XjN0Ug6JLhwIYRpASy4xwkaiyu_DnQ3GFp72s1mw9_gyU_stMluAWF16VOM2k0lYp4GyMak"
+    },
+    "peeringRevocation": {
+      "v": 1,
+      "networkId": "net:7bd0f75c2a70e384984206d52498c505af7fa8e8f80ea3aad5dae19c7b160afd",
+      "keycloakIssuer": "https://auth.vectors.example.test/realms/controlplane",
+      "clientId": "catalog",
+      "kid": "catalog-01",
+      "delegateKid": "d34c55db6ba9911eef9330d74e03306b281abe14c8ab6aee6648017e89dbe68b",
+      "kind": "service-key-revocation",
+      "revokedAt": 1700000050,
+      "alg": "ES384",
+      "sig": "Wsf1qr0pPrGhjhFDmtbHS0krJ6Q1alSvyYYxgS84zVyxTCF826Fd3GrwdFrBr3-YbRIUHfngGI25Y1gl3EUxkEuloRj8zvA296MoDC9T0MsVkxbblWrvsFn3DTtFbjIh"
+    },
+    "wrongDelegate": {
+      "v": 1,
+      "networkId": "net:7bd0f75c2a70e384984206d52498c505af7fa8e8f80ea3aad5dae19c7b160afd",
+      "keycloakIssuer": "https://auth.vectors.example.test/realms/controlplane",
+      "clientId": "catalog",
+      "kid": "catalog-01",
+      "delegateKid": "0000000000000000000000000000000000000000000000000000000000000000",
+      "kind": "service-key-certificate",
+      "publicKey": {
+        "kty": "EC",
+        "crv": "P-384",
+        "alg": "ES384",
+        "use": "sig",
+        "key_ops": [
+          "verify"
+        ],
+        "x": "i8YFfaRv2vuobSyeI8L1vAtKKhJH6PLMcSbtO1ELA0GmGKjMCNG5kv_gb7rgBo-w",
+        "y": "_qGfJ_aIGmD78qIv0fGYXXd_51lZlK4NQv7SApnOlwVUxtCE3WB39Wy1l7jiLCzp"
+      },
+      "notBefore": 1700000010,
+      "notAfter": 1700000100,
+      "alg": "ES384",
+      "sig": "7uV86HcuUpx0tl5QeRSopqZieGOYtwZ945PrnN_16l4FFq3BVmWZPXs7nnwlUHW0Bv3uL_u1StCCyPlypzvNG1zqeu5D27tRdzlMi2z2VV9ISKCWEu_6GFDsoo8T8dOi"
+    },
+    "outsideDelegate": {
+      "v": 1,
+      "networkId": "net:7bd0f75c2a70e384984206d52498c505af7fa8e8f80ea3aad5dae19c7b160afd",
+      "keycloakIssuer": "https://auth.vectors.example.test/realms/controlplane",
+      "clientId": "catalog",
+      "kid": "catalog-01",
+      "delegateKid": "d34c55db6ba9911eef9330d74e03306b281abe14c8ab6aee6648017e89dbe68b",
+      "kind": "service-key-certificate",
+      "publicKey": {
+        "kty": "EC",
+        "crv": "P-384",
+        "alg": "ES384",
+        "use": "sig",
+        "key_ops": [
+          "verify"
+        ],
+        "x": "i8YFfaRv2vuobSyeI8L1vAtKKhJH6PLMcSbtO1ELA0GmGKjMCNG5kv_gb7rgBo-w",
+        "y": "_qGfJ_aIGmD78qIv0fGYXXd_51lZlK4NQv7SApnOlwVUxtCE3WB39Wy1l7jiLCzp"
+      },
+      "notBefore": 1700000010,
+      "notAfter": 1733000001,
+      "alg": "ES384",
+      "sig": "YNonwsk4LKMaxC_NgrotX69_4D5cSX6tRtFIY7uoU4IuoOOqQn11d99qY3roFci5f80bS3xtgwzuGvo55MPNrxfbAobZoz4pguwKOxWLV_1piKarCrj41C-5UT7EH9ab"
+    },
+    "delegateAsService": {
+      "v": 1,
+      "networkId": "net:7bd0f75c2a70e384984206d52498c505af7fa8e8f80ea3aad5dae19c7b160afd",
+      "keycloakIssuer": "https://auth.vectors.example.test/realms/controlplane",
+      "clientId": "catalog",
+      "kid": "catalog-01",
+      "delegateKid": "d34c55db6ba9911eef9330d74e03306b281abe14c8ab6aee6648017e89dbe68b",
+      "kind": "service-key-certificate",
+      "publicKey": {
+        "kty": "EC",
+        "crv": "P-384",
+        "alg": "ES384",
+        "use": "sig",
+        "key_ops": [
+          "verify"
+        ],
+        "x": "LON7KRetDVxBGl7ZIKiLCVGF1FayeaGEENECNLYJuMcHewXKapT3bRDz856Hx2KT",
+        "y": "vyfj4Hug67naveb0hK3AT7q1t7iPgDVHggj224WSJ7tN2ki0-l0d_c-KfXvip2B-"
+      },
+      "notBefore": 1700000010,
+      "notAfter": 1700000100,
+      "alg": "ES384",
+      "sig": "YePjefLvwZdcCfu3AWYz1kw5YE2icFqjPXwQbq2TW_YzH55Tpy4gkfuNAluaxrHUcRZSi0XtFn7EtqOxM9aPk-S6qp9LB0y_vqgrba7ejB9yksChy3HcQeOEvTML9i13"
+    },
+    "rootAsService": {
+      "v": 1,
+      "networkId": "net:7bd0f75c2a70e384984206d52498c505af7fa8e8f80ea3aad5dae19c7b160afd",
+      "keycloakIssuer": "https://auth.vectors.example.test/realms/controlplane",
+      "clientId": "catalog",
+      "kid": "catalog-01",
+      "delegateKid": "d34c55db6ba9911eef9330d74e03306b281abe14c8ab6aee6648017e89dbe68b",
+      "kind": "service-key-certificate",
+      "publicKey": {
+        "kty": "EC",
+        "crv": "P-384",
+        "alg": "ES384",
+        "use": "sig",
+        "key_ops": [
+          "verify"
+        ],
+        "x": "qofKIr6LBTeOscce8yCtdG4dO2KLp5uYWfdB4IJUKjhVAvJdv1UpbDpUXjhydgq3",
+        "y": "NhfeSpYmLG9dnpi_kpLcKfj0Hb0omhR86doxE7XwuMAKYLHOHX6BnXpDHXyQ6g5f"
+      },
+      "notBefore": 1700000010,
+      "notAfter": 1700000100,
+      "alg": "ES384",
+      "sig": "drB3QP6CMYbP-EviwONqgLk5aMOepvqCvqXAQaOEz0cudTI2MpIM5bAa3LoO6uXaAU6TfOeJJx7OK4kb7nvfCDDNeTpRTl6eR0c_S3N8MaXbssVKIR1wnO033Nan96Nf"
+    },
+    "unknownAlgorithm": {
+      "v": 1,
+      "networkId": "net:7bd0f75c2a70e384984206d52498c505af7fa8e8f80ea3aad5dae19c7b160afd",
+      "keycloakIssuer": "https://auth.vectors.example.test/realms/controlplane",
+      "clientId": "catalog",
+      "kid": "catalog-01",
+      "delegateKid": "d34c55db6ba9911eef9330d74e03306b281abe14c8ab6aee6648017e89dbe68b",
+      "kind": "service-key-certificate",
+      "publicKey": {
+        "kty": "EC",
+        "crv": "P-384",
+        "alg": "ES384",
+        "use": "sig",
+        "key_ops": [
+          "verify"
+        ],
+        "x": "i8YFfaRv2vuobSyeI8L1vAtKKhJH6PLMcSbtO1ELA0GmGKjMCNG5kv_gb7rgBo-w",
+        "y": "_qGfJ_aIGmD78qIv0fGYXXd_51lZlK4NQv7SApnOlwVUxtCE3WB39Wy1l7jiLCzp"
+      },
+      "notBefore": 1700000010,
+      "notAfter": 1700000100,
+      "alg": "ES256",
+      "sig": "hgQUakRxqI2J1AZHCzTr_Qw_QRd05VF9zUgZENDLjBAQGVs_MSQgbfy6R08CULk5X54e5fbKzFAzQXamEhb9JWGcdjDEwYndRfaK58iveuIhCsnXVhMpjGI_u-A44Fpt"
+    },
+    "alteredKey": {
+      "v": 1,
+      "networkId": "net:7bd0f75c2a70e384984206d52498c505af7fa8e8f80ea3aad5dae19c7b160afd",
+      "keycloakIssuer": "https://auth.vectors.example.test/realms/controlplane",
+      "clientId": "catalog",
+      "kid": "catalog-01",
+      "delegateKid": "d34c55db6ba9911eef9330d74e03306b281abe14c8ab6aee6648017e89dbe68b",
+      "kind": "service-key-certificate",
+      "publicKey": {
+        "kty": "EC",
+        "crv": "P-384",
+        "alg": "ES384",
+        "use": "sig",
+        "key_ops": [
+          "verify"
+        ],
+        "x": "4hf9R8_5F4ao64ewz1RdymoOyg-gu9x6qthClL1vpyajExiAuBe3goYRyufZahmF",
+        "y": "woNTu-2rJ7qnz7e-guHK224SPMEXtFCN5YIoFXQNKEYD9EZ21qBs1d9LTtlislA3"
+      },
+      "notBefore": 1700000010,
+      "notAfter": 1700000100,
+      "alg": "ES384",
+      "sig": "hgQUakRxqI2J1AZHCzTr_Qw_QRd05VF9zUgZENDLjBAQGVs_MSQgbfy6R08CULk5X54e5fbKzFAzQXamEhb9JWGcdjDEwYndRfaK58iveuIhCsnXVhMpjGI_u-A44Fpt"
+    },
+    "alteredRevocation": {
+      "v": 1,
+      "networkId": "net:7bd0f75c2a70e384984206d52498c505af7fa8e8f80ea3aad5dae19c7b160afd",
+      "keycloakIssuer": "https://auth.vectors.example.test/realms/controlplane",
+      "clientId": "catalog",
+      "kid": "catalog-01",
+      "delegateKid": "d34c55db6ba9911eef9330d74e03306b281abe14c8ab6aee6648017e89dbe68b",
+      "kind": "service-key-revocation",
+      "revokedAt": 1700000049,
+      "alg": "ES384",
+      "sig": "MwTHU32--8QdQoo_AaPf4_gvH3lhkS6DsXKaGqN7P-9Xe1_mcCUmSIvqCjMN2mizLzZ7SAWWrvMCFFExtDOGwHHPARG52BAm0NJwqidojPZJs6qbTYRC5nh7fxmDYb0Y"
+    },
+    "extraField": {
+      "v": 1,
+      "networkId": "net:7bd0f75c2a70e384984206d52498c505af7fa8e8f80ea3aad5dae19c7b160afd",
+      "keycloakIssuer": "https://auth.vectors.example.test/realms/controlplane",
+      "clientId": "catalog",
+      "kid": "catalog-01",
+      "delegateKid": "d34c55db6ba9911eef9330d74e03306b281abe14c8ab6aee6648017e89dbe68b",
+      "kind": "service-key-revocation",
+      "revokedAt": 1700000050,
+      "alg": "ES384",
+      "reason": "other",
+      "sig": "RvTTJPVtRRd1pkX3rkslsaLSwpraP-mn5LJZT_mfQUsVyS4uCmnaoaF8cUCMCsqsFjkbeCG4xTDGuzffA3TnGXAZYp9dgDP4ai_jbzFzmk4lyXgCvcLubtP1ZzJuFZjN"
+    }
+  }
+}
