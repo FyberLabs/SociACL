@@ -1,6 +1,6 @@
 use sociacl_ids::{
-    genesis_network_id_from_value, verify_hm044_delegate, verify_hm044_genesis,
-    Hm044DelegateState, Reason,
+    es384_verifying_key, genesis_network_id_from_value, parse_es384_jwk, verify_hm044_delegate,
+    verify_hm044_genesis, Hm044DelegateState, Reason,
 };
 
 #[test]
@@ -49,6 +49,21 @@ fn hm044_vectors_match_rust_and_typescript_ids() {
     assert_eq!(
         verify_hm044_genesis(&fixture["reject"]["badAlgGenesis"], 1_700_000_000),
         Err(Reason::BadRecord)
+    );
+    let off_curve = parse_es384_jwk(&fixture["reject"]["offCurveJwk"]).unwrap();
+    assert_eq!(es384_verifying_key(&off_curve), Err(Reason::BadKey));
+    assert_eq!(
+        verify_hm044_delegate(
+            genesis,
+            &fixture["reject"]["offCurveDelegate"],
+            &Hm044DelegateState::default(),
+            1_700_000_000
+        ),
+        Err(Reason::BadKey)
+    );
+    assert_eq!(
+        verify_hm044_genesis(&fixture["reject"]["offCurveGenesisRoot"], 1_700_000_000),
+        Err(Reason::BadKey)
     );
 
     let mut bad_sig = genesis.clone();

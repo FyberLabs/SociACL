@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-  genesisNetworkIdFromValue, parseHm044Genesis, verifyHm044Genesis, verifyHm044Delegate, createHm044DelegateState,
-  admitHm044Delegate, es384PublicKeyBytesFromPem,
+  genesisNetworkIdFromValue, parseHm044Genesis, parseEs384Jwk, verifyHm044Genesis, verifyHm044Delegate,
+  createHm044DelegateState, admitHm044Delegate, es384PublicKeyBytes, es384PublicKeyBytesFromPem,
 } from '../src/hm044-network.js';
 
 const fixture = JSON.parse(readFileSync(new URL('../../../vectors/hm044-network/v1.json', import.meta.url), 'utf8'));
@@ -39,6 +39,13 @@ assert.equal(genesisNetworkIdFromValue(generated).value, genesisNetworkIdFromVal
 
 const badPemOrder = '-----END PUBLIC KEY-----\nAA==\n-----BEGIN PUBLIC KEY-----';
 assert.throws(() => es384PublicKeyBytesFromPem(badPemOrder), /bad-key/);
+
+assert.throws(() => es384PublicKeyBytes(parseEs384Jwk(fixture.reject.offCurveJwk)));
+assert.equal(
+  verifyHm044Delegate(generated, fixture.reject.offCurveDelegate, createHm044DelegateState(), now).reason,
+  'bad-key',
+);
+assert.equal(verifyHm044Genesis(fixture.reject.offCurveGenesisRoot, now).reason, 'bad-key');
 
 const { execSync } = await import('node:child_process');
 const pubPem = execSync('openssl ecparam -name secp384r1 -genkey -noout 2>/dev/null | openssl ec -pubout 2>/dev/null', { encoding: 'utf8' });

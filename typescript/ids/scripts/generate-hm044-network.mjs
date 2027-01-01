@@ -115,6 +115,12 @@ const badAlgGenesis = {
   sig: generatedGenesis.sig,
 };
 
+const offCurveCoord = b64(Buffer.alloc(48, 1));
+const offCurveJwk = {
+  kty: 'EC', crv: 'P-384', alg: 'ES384', use: 'sig', key_ops: ['verify'],
+  x: offCurveCoord, y: offCurveCoord,
+};
+
 const fixture = {
   generated: { genesis: generatedGenesis, networkId: generatedNetworkId },
   operator: { genesis: operatorGenesis, networkId: operatorNetworkId },
@@ -132,6 +138,12 @@ const fixture = {
     badAlgGenesis,
     unknownAlgDelegate: { ...serviceDelegate, alg: 'ES256' },
     forkedSeq: { ...serviceDelegate, seq: 1, delegatePublicKey: delegateKeyJwk(9) },
+    offCurveJwk,
+    offCurveDelegate: { ...serviceDelegate, delegatePublicKey: offCurveJwk },
+    offCurveGenesisRoot: {
+      ...generatedGenesis,
+      root: { source: 'generated', publicKey: offCurveJwk },
+    },
   },
 };
 

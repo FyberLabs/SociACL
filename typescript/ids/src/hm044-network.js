@@ -57,11 +57,17 @@ export function parseEs384Jwk(v) {
     alg: 'ES384', use: 'sig', key_ops: ['verify'] };
 }
 
+/** @param {Uint8Array} sec1 Uncompressed P-384 point (0x04 || x || y). */
+function assertP384Sec1Point(sec1) {
+  p384.Point.fromBytes(sec1).assertValidity();
+  return sec1;
+}
+
 /** @param {Es384Jwk} jwk */
 export function es384PublicKeyBytes(jwk) {
   const x = unb64(jwk.x), y = unb64(jwk.y);
   if (x.length !== 48 || y.length !== 48) throw Error('bad-key');
-  return Uint8Array.of(4, ...x, ...y);
+  return assertP384Sec1Point(Uint8Array.of(4, ...x, ...y));
 }
 
 /** @param {unknown} value @param {boolean} stripSig @returns {unknown} */
@@ -294,7 +300,7 @@ function extractP384FromSpki(spki) {
   if (bits.value[0] !== 0) throw Error('bad-key');
   const point = bits.value.slice(1);
   if (point.length !== 97 || point[0] !== 4) throw Error('bad-key');
-  return point;
+  return assertP384Sec1Point(point);
 }
 
 /** @param {Uint8Array} der @param {number} off */

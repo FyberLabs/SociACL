@@ -224,6 +224,65 @@
       "revokedDelegateIds": [],
       "alg": "ES384",
       "sig": "qfAx-gKrExLe-mpqs7U5aMUynLCsdATrp3EEbx-IWF40Rny-26_pCN_MVWf7hbk8Xnj7uvTVkoI7Ek1mirWECEpHG_5qsYoUH7LNTA24pjBVeF_YX_M5DVaVpin4s1ms"
+    },
+    "offCurveJwk": {
+      "kty": "EC",
+      "crv": "P-384",
+      "alg": "ES384",
+      "use": "sig",
+      "key_ops": [
+        "verify"
+      ],
+      "x": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEB",
+      "y": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEB"
+    },
+    "offCurveDelegate": {
+      "v": 1,
+      "kind": "hm044-network-delegate",
+      "networkId": "net:7bd0f75c2a70e384984206d52498c505af7fa8e8f80ea3aad5dae19c7b160afd",
+      "seq": 1,
+      "purpose": "service-certification",
+      "delegatePublicKey": {
+        "kty": "EC",
+        "crv": "P-384",
+        "alg": "ES384",
+        "use": "sig",
+        "key_ops": [
+          "verify"
+        ],
+        "x": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEB",
+        "y": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEB"
+      },
+      "notBefore": 1700000000,
+      "notAfter": 1733000000,
+      "revokedDelegateIds": [],
+      "alg": "ES384",
+      "sig": "qfAx-gKrExLe-mpqs7U5aMUynLCsdATrp3EEbx-IWF40Rny-26_pCN_MVWf7hbk8Xnj7uvTVkoI7Ek1mirWECEpHG_5qsYoUH7LNTA24pjBVeF_YX_M5DVaVpin4s1ms"
+    },
+    "offCurveGenesisRoot": {
+      "v": 1,
+      "kind": "hm044-network-genesis",
+      "name": "vectors.example.test",
+      "networkClass": "spanopticon",
+      "keycloakIssuer": "https://auth.vectors.example.test/realms/controlplane",
+      "realm": "controlplane",
+      "recoveryMethod": "operator-offline-backup",
+      "root": {
+        "source": "generated",
+        "publicKey": {
+          "kty": "EC",
+          "crv": "P-384",
+          "alg": "ES384",
+          "use": "sig",
+          "key_ops": [
+            "verify"
+          ],
+          "x": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEB",
+          "y": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEB"
+        }
+      },
+      "alg": "ES384",
+      "sig": "T8qMKEV_bNoxx1Ugbx80Emu66CujKPK37PfcjRsqiTZkcs3ngpjRWiAHsF2rDCP_QiJxoUAbzHNVzv-JEdHeQvD5TB3B-qU2GkIrVxvY9FvQB5hC3pugjV5DX___rEIz"
     }
   }
 }
