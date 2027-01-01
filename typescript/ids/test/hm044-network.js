@@ -79,6 +79,10 @@ assert.equal(
 
 assert.equal(parseHm044Genesis({ ...generated, sig: [generated.sig] }).reason, 'bad-record');
 assert.equal(parseHm044Delegate({ ...fixture.delegates.serviceCertification, sig: [generated.sig] }).reason, 'bad-record');
+assert.equal(
+  parseHm044Delegate({ ...fixture.delegates.serviceCertification, networkId: [fixture.generated.networkId] }).reason,
+  'bad-record',
+);
 
 const loneSurrogateGenesis = structuredClone(generated);
 loneSurrogateGenesis.name = '\uD800';
