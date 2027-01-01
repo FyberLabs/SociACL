@@ -15,19 +15,19 @@ Default-branch snapshots inspected on 2026-10-26 (America/New_York):
 | s3r.ch | `b712a14aeec3ef769683e8fa72bd9b7e10b01752` | No keyring opener or stale-result handler; local SEA wrapping uses a separate protocol |
 | Panopticon | `ffe60df45386ad60b6134dba71356571d328cf98` | No keyring opener or stale-result handler; recovery-session HTTP routes are a separate workflow |
 
-SociACL's [delivery API](https://github.com/FyberLabs/SociACL/blob/a9e0cca7098f6789eebacb22a23cb6c64d8f31c0/crates/sociacl-encdisc/src/delivery.rs#L152)
+SociACL's [delivery API](https://github.com/s3r-ch/SociACL/blob/a9e0cca7098f6789eebacb22a23cb6c64d8f31c0/crates/sociacl-encdisc/src/delivery.rs#L152)
 explicitly warns that a lost device's retired signing key can produce a stale
-result. The [TypeScript implementation](https://github.com/FyberLabs/SociACL/blob/a9e0cca7098f6789eebacb22a23cb6c64d8f31c0/typescript/contract/delivery-seal.ts)
+result. The [TypeScript implementation](https://github.com/s3r-ch/SociACL/blob/a9e0cca7098f6789eebacb22a23cb6c64d8f31c0/typescript/contract/delivery-seal.ts)
 likewise rejects that path without returning key material. Recovery-copy openers
 also compare the decoded sequence before completing keyring import; their stale
 error is not a successful keyring validation result.
 
-s3r.ch's [local wrap protocol](https://github.com/FyberLabs/s3r.ch/blob/b712a14aeec3ef769683e8fa72bd9b7e10b01752/lib/identity/wrap.ts)
+s3r.ch's [local wrap protocol](https://github.com/s3r-ch/s3r.ch/blob/b712a14aeec3ef769683e8fa72bd9b7e10b01752/lib/identity/wrap.ts)
 uses `s3r.ch/sea-wrap/aes-gcm/v1` and the `s3rch-wrap-v1:` paper format.
-[IdentityBar](https://github.com/FyberLabs/s3r.ch/blob/b712a14aeec3ef769683e8fa72bd9b7e10b01752/components/IdentityBar.tsx)
-creates those wraps, and [readLocalMeshPair](https://github.com/FyberLabs/s3r.ch/blob/b712a14aeec3ef769683e8fa72bd9b7e10b01752/lib/identity/mesh.ts#L82)
+[IdentityBar](https://github.com/s3r-ch/s3r.ch/blob/b712a14aeec3ef769683e8fa72bd9b7e10b01752/components/IdentityBar.tsx)
+creates those wraps, and [readLocalMeshPair](https://github.com/s3r-ch/s3r.ch/blob/b712a14aeec3ef769683e8fa72bd9b7e10b01752/lib/identity/mesh.ts#L82)
 opens them through `unwrapSeaPair`. These are not SociACL account-keyring openers.
-The `stale` status in [views-backup.ts](https://github.com/FyberLabs/s3r.ch/blob/b712a14aeec3ef769683e8fa72bd9b7e10b01752/lib/views-backup.ts)
+The `stale` status in [views-backup.ts](https://github.com/s3r-ch/s3r.ch/blob/b712a14aeec3ef769683e8fa72bd9b7e10b01752/lib/views-backup.ts)
 concerns View manifests, not account recovery.
 
 Panopticon's [recovery-session routes](https://github.com/FyberLabs/panopticon/blob/ffe60df45386ad60b6134dba71356571d328cf98/core/acl-service/src/acl_service/interfaces/api/sociacl_routes.py#L259)

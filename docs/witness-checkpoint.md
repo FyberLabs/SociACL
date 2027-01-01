@@ -2,7 +2,7 @@
 
 `verifyWitnessCheckpoint(checkpointJson, policyEnvelopeJson, expected)` and
 Rust's `verify_witness_checkpoint` implement the cryptographic boundary needed by
-[#136](https://github.com/FyberLabs/SociACL/issues/136). They authenticate a complete
+[#136](https://github.com/s3r-ch/SociACL/issues/136). They authenticate a complete
 management snapshot and a matching live policy using independent keys. They do
 not install trust, consume requests, reconcile local continuity, or authorize
 recovery/root migration. The [bootstrap contract](witness-policy-bootstrap.md)

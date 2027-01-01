@@ -9,7 +9,7 @@ import subprocess
 import sys
 import time
 
-REPO='FyberLabs/SociACL'
+REPO='s3r-ch/SociACL'
 PACKAGES={'ids':('typescript/ids','sociacl-ids'),'sociacl':('typescript','sociacl')}
 VERSION=re.compile(r'(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)')
 
@@ -82,7 +82,7 @@ def prepare(prefix,out,env):
         proofs=json.loads(run('gh','attestation','verify',str(out/filename),'--bundle',str(out/bundle),'--repo',REPO,
             '--signer-workflow',REPO+'/.github/workflows/ci.yml','--source-ref','refs/heads/master',
             '--source-digest',revision,'--format','json'))
-        invocation=re.compile(r'https://github.com/FyberLabs/SociACL/actions/runs/'+re.escape(str(m['test_run_id']))+r'/attempts/[1-9][0-9]*')
+        invocation=re.compile(r'https://github.com/s3r-ch/SociACL/actions/runs/'+re.escape(str(m['test_run_id']))+r'/attempts/[1-9][0-9]*')
         if not any(invocation.fullmatch(str(row.get('verificationResult',{}).get('statement',{}).get('predicate',{}).get('runDetails',{}).get('metadata',{}).get('invocationId',''))) for row in proofs):
             raise ValueError('package was not attested by the successful test run')
         m={**m,'channel':'prod'}

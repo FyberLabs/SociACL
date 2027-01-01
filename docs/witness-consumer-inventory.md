@@ -1,6 +1,6 @@
 # Witness-policy consumer inventory
 
-Source audit for [#136](https://github.com/FyberLabs/SociACL/issues/136), performed
+Source audit for [#136](https://github.com/s3r-ch/SociACL/issues/136), performed
 2026-10-28 against these fetched default-branch revisions:
 
 | Repository | Revision | Current integration boundary |
@@ -15,7 +15,7 @@ other repositories, branches, dynamically loaded clients or external consumers.
 ## Owner and application boundaries
 
 s3r.ch's
-[`lib/identity/check.ts`](https://github.com/FyberLabs/s3r.ch/blob/2c815a4aee7662abe2eb0a927b4cb1716b8c7a62/lib/identity/check.ts)
+[`lib/identity/check.ts`](https://github.com/s3r-ch/s3r.ch/blob/2c815a4aee7662abe2eb0a927b4cb1716b8c7a62/lib/identity/check.ts)
 explicitly reimplements the consume contract without importing SociACL through
 npm, crates, NAPI or WASM. Its package manifest has no `sociacl-ids` dependency.
 Its local SEA wrapping and identity UI are distinct from SociACL account-keyring

@@ -24,7 +24,7 @@ admission. A valid id, an author label, a derived `claim_` or `ext_` id, or a co
 format requires a minted id with an embedded principal; derived ids remain
 feed/claim identifiers and cannot acquire an owner through these APIs.
 
-[#81](https://github.com/FyberLabs/SociACL/issues/81) removes the unsigned
+[#81](https://github.com/s3r-ch/SociACL/issues/81) removes the unsigned
 `sociacl/ir` entry and `MemoryDelegateAcl.putObject(object, owner)`. It also
 removes the Rust core-plane adapter's `add_principal`, `add_claim`, `add_item`,
 `add_feed_node`, `apply_see_grant`, free `check*`, `cancel`, `remint`, `elect_*`,
@@ -48,7 +48,7 @@ owner aborts the pair and preserves that change. Histories are resolved once
 per distinct principal, including self-requests. Members timestamps are
 nonnegative safe integers in both TypeScript and Rust.
 
-[FyberLabs/s3r.ch](https://github.com/FyberLabs/s3r.ch) owns feed, UX, and the TypeScript graph. That work lives on s3r.ch PR #7 (`cursor/gundb-feed-rearchitecture-9b12`). Check runs in the browser on the Gun mesh. WASM later is optional and is **not** the lab-feed path.
+[s3r-ch/s3r.ch](https://github.com/s3r-ch/s3r.ch) owns feed, UX, and the TypeScript graph. That work lives on s3r.ch PR #7 (`cursor/gundb-feed-rearchitecture-9b12`). Check runs in the browser on the Gun mesh. WASM later is optional and is **not** the lab-feed path.
 
 The consume contract is **[s3rch-check.d.ts](s3rch-check.d.ts)** ([s3rch-check.md](s3rch-check.md)). The Gun adapter surface for that product is **light Check + `delegate` only**.
 
@@ -76,7 +76,7 @@ A Social Light hop can factor Check. It cannot mint. The consume contract names 
 
 Mesh see grants are Gun-native dest-ACL nodes under `grantSoul`: `s3rch/acl/<owner key>/<object>/<accessor key>`. Post grants are `postSoul`: `s3rch/acl/<owner key>/post/<object>/<accessor key>`. Owner and accessor keys are `p_` plus 128 lowercase hex. They do not fork `items` or `users`. Each peer Checks its locally HAM-merged graph at now. Cancel is owner-only privilege-down (`stated: 0` and a `hamState` bump) and must be visible on the next Check after merge (no cached allow). `checkPost` allows only when see also passes. A hop, a hint, a wrap, a request, or an inbox delivery never grants. Soul builders are `grantSoul`, `postSoul`, `membershipSoul`, and `objectSetSoul`. `aclKey` and `aclPrincipalKey` are deleted.
 
-Wrapped-key grants, recipient-side discovery, and rotation on revoke are specified in [encrypted-discovery.md](encrypted-discovery.md). `crates/sociacl-encdisc` implements that path. This crate evaluates plaintext `MeshSeeGrant` rows, plaintext `MeshPostGrant` rows (`checkPost`), and direct `same-group` / `named-circle` edges. A wrap is not a grant. A hop, a hint, a wrap, a request, or an inbox delivery never mints. SEA `priv` and `epriv` never go on Gun. SociACL runs no index. A per-contact inbox lane, when a product stores one, is indexed by its lane id hex alone, never under a principal soul or a `~pub` path. The contact-lane secret stays off Gun. The disclosed base lane id is not that secret. This crate does not wire that index. See [encrypted-discovery.md](encrypted-discovery.md). s3r.ch product draft: [FyberLabs/s3r.ch#108](https://github.com/FyberLabs/s3r.ch/pull/108). This repo does not edit s3r.ch.
+Wrapped-key grants, recipient-side discovery, and rotation on revoke are specified in [encrypted-discovery.md](encrypted-discovery.md). `crates/sociacl-encdisc` implements that path. This crate evaluates plaintext `MeshSeeGrant` rows, plaintext `MeshPostGrant` rows (`checkPost`), and direct `same-group` / `named-circle` edges. A wrap is not a grant. A hop, a hint, a wrap, a request, or an inbox delivery never mints. SEA `priv` and `epriv` never go on Gun. SociACL runs no index. A per-contact inbox lane, when a product stores one, is indexed by its lane id hex alone, never under a principal soul or a `~pub` path. The contact-lane secret stays off Gun. The disclosed base lane id is not that secret. This crate does not wire that index. See [encrypted-discovery.md](encrypted-discovery.md). s3r.ch product draft: [s3r-ch/s3r.ch#108](https://github.com/s3r-ch/s3r.ch/pull/108). This repo does not edit s3r.ch.
 
 Case C remains a generic core-plane feature. The signed mesh does not accept ownership from a frozen core bundle.
 
@@ -225,7 +225,7 @@ Elect and Case C mint have no Gun adapter entry points.
 
 ## What this does not do
 
-- Open or edit FyberLabs/s3r.ch
+- Open or edit s3r-ch/s3r.ch
 - Evaluate wrapped keys or blinded grant rows (`sociacl-encdisc` does; see [encrypted-discovery.md](encrypted-discovery.md))
 - Run an index (one public index, per-group indexes, and local indexes are product storage)
 - Add a second graph schema or a second user node

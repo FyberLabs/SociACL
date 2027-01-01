@@ -3,8 +3,8 @@
 Status: initial design dated 2026-10-16, amended for sociacl-ids 0.6 during review of #57 and for sociacl-ids 0.7 Rotate v3 (#64). Sections 4.4–4.6 below reflect the current record contract. The [normative review amendment](identity-review-amendment.md) supersedes the original grammar and history rules where stated; the [package README](../typescript/ids/README.md) documents the implemented API.
 
 Repos referenced:
-- `FyberLabs/SociACL`: Rust workspace `crates/*`, JS package `typescript/` (ESM, JSDoc, `tsc --strict`), vectors in `vectors/`.
-- `FyberLabs/s3r.ch`: Next.js/TypeScript client using Gun, viem and TanStack Query.
+- `s3r-ch/SociACL`: Rust workspace `crates/*`, JS package `typescript/` (ESM, JSDoc, `tsc --strict`), vectors in `vectors/`.
+- `s3r-ch/s3r.ch`: Next.js/TypeScript client using Gun, viem and TanStack Query.
 - `FyberLabs/panopticon`: Python services plus a Next.js `frontend/` (zod, openapi-typescript, TanStack Query).
 
 Line references are as of SociACL `main@7279ef6`, SociACL PR #56 head `d51e33f`, s3r.ch `feat/views-route@da3a396` and panopticon `main`.
@@ -346,7 +346,7 @@ Property tests (fast-check in TS, proptest in Rust; at least 10k cases per prope
   - `tsc --strict --noEmit` on `typescript/ids`.
   - A browser-compat check: bundle with esbuild for `--platform=browser` and fail if `node:` imports appear.
   - A vector check that fails if any `vectors/ids/*.json` case isn't loaded by both suites. Each suite emits the vector names it ran, and CI compares the two sets.
-  - Release job on `ids-v*`, and on a push to protected `master` that creates that tag: `npm pack`, attach the tgz, and publish a sha256 of the tgz. Unprotected `master` does not create the tag ([#60](https://github.com/FyberLabs/SociACL/issues/60)).
+  - Release job on `ids-v*`, and on a push to protected `master` that creates that tag: `npm pack`, attach the tgz, and publish a sha256 of the tgz. Unprotected `master` does not create the tag ([#60](https://github.com/s3r-ch/SociACL/issues/60)).
 
 ## 8. Non-goals (this PR)
 
@@ -368,7 +368,7 @@ Property tests (fast-check in TS, proptest in Rust; at least 10k cases per prope
 - [ ] TS and Rust produce identical signing bytes, `linkId`s, path keys and souls.
 - [ ] Verification works end to end with fixed test keys for a wallet link, an OIDC link (test JWKS), a rotate via wallet, a rotate via fresh OIDC login, a fork, and a revoke.
 - [ ] No `node:` imports in `typescript/ids` (browser bundle check).
-- [ ] The release job produces `sociacl-ids-0.10.0.tgz` on tag `ids-v0.10.0`. [#60](https://github.com/FyberLabs/SociACL/issues/60) is that protected-`master` release. A sample consumer (an `examples/consumer` folder in the SociACL repo) installs it from the local tgz and runs the parsers.
+- [ ] The release job produces `sociacl-ids-0.10.0.tgz` on tag `ids-v0.10.0`. [#60](https://github.com/s3r-ch/SociACL/issues/60) is that protected-`master` release. A sample consumer (an `examples/consumer` folder in the SociACL repo) installs it from the local tgz and runs the parsers.
 - [ ] The PR touches only `typescript/ids/**`, `crates/sociacl-ids/**`, `vectors/ids/**`, `Cargo.toml` (members), `Cargo.lock`, `scripts/test-all.sh`, `.github/workflows/ci.yml`, `CHANGELOG.md` and docs.
 
 ---

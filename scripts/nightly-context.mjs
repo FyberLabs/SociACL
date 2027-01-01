@@ -5,7 +5,7 @@ export function requireInfraNightly(env = process.env) {
       env.GITHUB_ACTOR === 'cchamilt' && env.GITHUB_TRIGGERING_ACTOR === 'cchamilt');
   if (env.GITHUB_ACTIONS !== 'true' || !authorizedEvent ||
       env.GITHUB_WORKFLOW_REF !== 'FyberLabs/infra/.github/workflows/nightly-integration.yml@refs/heads/main' ||
-      env.NIGHTLY_SUITE !== 'sociacl-browser' || env.GITHUB_REPOSITORY !== 'FyberLabs/SociACL') {
+      env.NIGHTLY_SUITE !== 'sociacl-browser' || env.GITHUB_REPOSITORY !== 's3r-ch/SociACL') {
     throw new Error('Integration execution requires the central Infra nightly batch');
   }
 }
