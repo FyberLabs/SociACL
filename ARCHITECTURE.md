@@ -113,17 +113,15 @@ A will is a named macro body bound to an object (or a group, network, or device 
 
 An attestation is an Ed25519-signed statement from a pre-enrolled issuer. Enrollment records the verify key. The plane never stores the signing key. Check may use identity or device liveness as a factor on an already-named predicate. Remint may use enrolled-station liveness for a principal the ACL already names. Elect does not start because someone attested silence or a station was loud. After a cut, only pre-cut attestations from pre-cut enrollments count.
 
-## Public vs ITAR
+## Public authority plane
 
 This repository is the **public** authority plane: graph, verbs, clocks, hash cache, named predicates.
-
-**ITAR** is named only. ITAR-controlled technical data, waveforms, and related implementation do not belong in this tree.
 
 ## Composition
 
 Hypermesh and chain/IPFS object stores are separate. This plane does not embed them.
 
-Social Light is an attestation channel. SociACL is the authority plane. They compose. They do not merge names. Named public-safe kinds only: `convention-badge` and `enrolled-station`. LightIFF is not implemented here and must not be.
+Social Light is an attestation channel. SociACL is the authority plane. They compose. They do not merge names. Named public-safe kinds only: `convention-badge` and `enrolled-station`.
 
 GunDB is an adapter, not a second authority plane. In-graph Gun data is the native ACL. A Check object is a stored minted `ObjectId` whose `sociacl-object-v2` record has been verified. A derived `claim_` / `ext_` id alone cannot supply ownership. The unsigned core-plane Gun adapter and `sociacl/ir` runtime are removed; generic core-plane state cannot supply signed mesh authority. The accessor is a `PrincipalId`. Permission callers take those ids. Mesh see grants HAM-merge under `grantSoul` and do not fork items or users. SociACL never launched, so there is no pre-v2 ACL graph to migrate. A permalink / RSS3 / RSS / issuer HTTP URL is a leaf, not a node. A handoff hint is untrusted and cannot mint. A Social Light hop may factor Check and cannot mint. Destination Check (including `delegate`) issues the grant. `crates/sociacl-gun` is the reference implementation. s3r.ch runs light Check in the browser on the Gun mesh. See [docs/s3rch-check.md](docs/s3rch-check.md) and [docs/gun.md](docs/gun.md). Wrapped-key grants, recipient-side discovery, and rotation on revoke are specified in [docs/encrypted-discovery.md](docs/encrypted-discovery.md). `crates/sociacl-encdisc` implements the account SEA key, enrollment, the wrapped-key edge, the canonical ids, blinded rows, and presenter binding. `crates/sociacl-gun` evaluates plaintext see grants and direct `same-group` / `named-circle` membership. It does not evaluate wrapped keys. Check is unchanged. SociACL runs no index. AImmune / Brewnix IR copies [docs/aimmune-ir-check.d.ts](docs/aimmune-ir-check.d.ts) and runs light Check + `delegate` in the browser. It does not import this crate. See [docs/aimmune-ir-check.md](docs/aimmune-ir-check.md).
 

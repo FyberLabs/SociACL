@@ -15,7 +15,7 @@ canonical signed Gun object ids.
 
 `crates/sociacl-core` in this repo is the primitive source of truth ([PR #11](https://github.com/s3r-ch/SociACL/pull/11) delegate, [PR #13](https://github.com/s3r-ch/SociACL/pull/13) / [s3rch-check.d.ts](s3rch-check.d.ts) light see, [verbs.md](verbs.md)). It is not a runtime they load.
 
-The Brewnix object/mask table lives in [Brewnix/inference-iface `docs/sociacl-ir-binding-v0.md`](https://github.com/Brewnix/inference-iface/blob/main/docs/sociacl-ir-binding-v0.md). Do not fork those primitives here. This file is the TypeScript consume surface they copy.
+The Brewnix object/mask table lives in [Brewnix/inference-iface `docs/sociacl-ir-binding-v0.md`](https://github.com/Brewnix/inference-iface/blob/main/docs/sociacl-ir-binding-v0.md). Those primitives remain defined in Brewnix. This file is the TypeScript interface consumers copy.
 
 ## What they implement
 
@@ -50,6 +50,6 @@ site:{site_id}:host  later — not this cut
 
 `site_id` is the same token as envelopes / grants / auditor scope.
 
-CheckResult, AccessorId, and HandoffHint match [s3rch-check.d.ts](s3rch-check.d.ts). Copy or re-type. Do not add an npm package to share them.
+CheckResult, AccessorId, and HandoffHint match [s3rch-check.d.ts](s3rch-check.d.ts). Consumers can copy or redeclare these definitions directly without installing a shared npm package.
 
 The Rust crate in this repo remains the full plane. See [verbs.md](verbs.md) for that map.

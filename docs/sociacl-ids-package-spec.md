@@ -348,7 +348,7 @@ Property tests (fast-check in TS, proptest in Rust; at least 10k cases per prope
   - A vector check that fails if any `vectors/ids/*.json` case isn't loaded by both suites. Each suite emits the vector names it ran, and CI compares the two sets.
   - Release job on `ids-v*`, and on a push to protected `master` that creates that tag: `npm pack`, attach the tgz, and publish a sha256 of the tgz. Unprotected `master` does not create the tag ([#60](https://github.com/s3r-ch/SociACL/issues/60)).
 
-## 8. Non-goals (this PR)
+## 8. Non-goals
 
 - No changes to callers: SociACL `src/*.js`, the existing `crates/sociacl-gun`, s3r.ch and Panopticon stay as they are. Appendix B lists them for later PRs.
 - No alias folding, no `sameObjectId`/`sameAccessor`-style helpers, and no acceptance of `s3rch/users/<wallet>` or raw-vs-soul spellings.
@@ -381,7 +381,7 @@ Property tests (fast-check in TS, proptest in Rust; at least 10k cases per prope
 - s3r.ch `lib/identity/check.ts:478-492`: `grantNamesObject` matched `object.endsWith('/chat/'+id)`, so a grant could cross rooms.
 - At least 8 copies of key encoding across TS and Rust: `gun.js`, `post.js`, `group.js`, `request.js`, `contract/migration.ts`, `soul.rs`, `encdisc/migration.rs`, plus s3r.ch `lib/identity/check.ts:219-300`.
 
-## Appendix B: call sites to migrate later (not in this PR)
+## Appendix B: remaining call sites to migrate
 
 **SociACL**, `main@7279ef6` unless marked #56 (`d51e33f`):
 - TS key encoding and accessors:
