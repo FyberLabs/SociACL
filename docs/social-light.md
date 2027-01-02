@@ -89,7 +89,7 @@ Fail closed on:
 - forbidden channel (`flash`, `ping`, `nearby`, …)
 - forbidden claim (`flash`, `ping`, `loud`, `silence`, …)
 - unsigned statement (64 zero bytes is not a signature)
-- Reserved identification channel names
+- Reserved identification ids in the issuer, subject, enrollment, or bound object
 - forged signature at verify time (`sociacl-core` owns verify)
 
 `social-light` owns delivery of the bytes. `sociacl-core` owns verify.
