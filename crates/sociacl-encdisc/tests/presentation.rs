@@ -660,12 +660,12 @@ fn hop_and_wrap_do_not_mint_and_a_forbidden_hop_fails_closed() {
     let binding = bound(&world, &built, now);
     let status = status_for(&world, 1, GrantStated::Live, 2, &world.revision, now);
     let mut check = input(&world, built, now, Some(binding), None, Some(status));
-    check.hop = Some(HopFactor::Bytes(b"lightiff-token".to_vec()));
+    check.hop = Some(HopFactor::Bytes(b"flash".to_vec()));
     let forbidden = check_presented_grant(&world, check);
     assert_eq!(forbidden.result.reason, "forbidden");
     assert_unchanged(&forbidden, now);
 
-    for name in ["itar", "saas", "flash", "ping"] {
+    for name in ["saas", "flash", "ping", "nearby", "loud", "silence"] {
         let built = build(&world, &payload, false);
         let binding = bound(&world, &built, now);
         let status = status_for(&world, 1, GrantStated::Live, 2, &world.revision, now);

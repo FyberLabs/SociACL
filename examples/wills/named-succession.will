@@ -1,5 +1,5 @@
 # Small-group named succession. The list is the template.
-# military-rank / corporate-succession are aliases of these macros.
+# corporate-succession is an alias of named-successor-list.
 
 will desk-succession for object desk
 written-by alice

@@ -77,9 +77,9 @@ def test_forbidden_channel_fails():
     plane.enroll("alice", "principal", pk)
     try:
         plane.encode_social_light(
-            "lightiff", sk, "alice", "alice", "identity-live", "doc"
+            "ping", sk, "alice", "alice", "identity-live", "doc"
         )
-        raise AssertionError("LightIFF channel must fail closed")
+        raise AssertionError("reserved channel must fail closed")
     except Error:
         pass
     try:

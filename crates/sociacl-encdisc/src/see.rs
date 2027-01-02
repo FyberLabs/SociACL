@@ -2,11 +2,12 @@
 //!
 //! This is the destination decision for an opened private grant. It does
 //! not change `sociacl-gun`, and it does not take a hop or a wrap. A hop
-//! that names LightIFF, ITAR, or a SaaS channel is refused by the caller
-//! before this function runs. A normal hop is not an argument here, so it
-//! cannot flip `allowed`.
+//! on a reserved channel name is refused by the caller before this
+//! function runs. A normal hop is not an argument here, so it cannot flip
+//! `allowed`.
 
 use crate::grant::{GrantStated, SignedGrantPayload};
+use std::sync::RwLock;
 
 /// Group or circle predicate. Direct edges only.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -251,11 +252,27 @@ fn json_string_list(document: &str, key: &str) -> Vec<String> {
     out
 }
 
+static RESERVED_CHANNEL_PREDICATE: RwLock<Option<fn(&str) -> bool>> = RwLock::new(None);
+
+/// Optional deployment hook consulted after the shared forbidden-name list.
+/// When set, the predicate runs on the trimmed lowercase channel or writer
+/// string; a `true` result treats the name as reserved (same as `hop_forbidden`).
+pub fn set_reserved_channel_predicate(pred: Option<fn(&str) -> bool>) {
+    *RESERVED_CHANNEL_PREDICATE.write().unwrap() = pred;
+}
+
 /// Named channels this tree does not implement.
 pub fn hop_forbidden(name: &str) -> bool {
     let value = name.trim().to_ascii_lowercase();
     if value.is_empty() {
         return false;
+    }
+    if RESERVED_CHANNEL_PREDICATE
+        .read()
+        .unwrap()
+        .is_some_and(|pred| pred(&value))
+    {
+        return true;
     }
     let names = forbidden_names();
     names.exact.iter().any(|item| item == &value)
@@ -297,8 +314,8 @@ mod tests {
     #[test]
     fn forbidden_names_follow_the_shared_vector() {
         let names = super::forbidden_names();
-        assert!(names.exact.len() >= 15);
-        assert!(names.contains.len() >= 4);
+        assert_eq!(names.exact.len(), 6);
+        assert!(names.contains.is_empty());
         for name in &names.exact {
             assert!(hop_forbidden(name), "{name}");
             assert!(hop_forbidden(&name.to_ascii_uppercase()), "{name}");
@@ -307,12 +324,17 @@ mod tests {
             assert!(hop_forbidden(&format!("zz{needle}zz")), "{needle}");
         }
         assert!(hop_forbidden(" Flash "));
-        assert!(hop_forbidden("ITAR"));
         assert!(!hop_forbidden(""));
         assert!(!hop_forbidden("   "));
         assert!(!hop_forbidden("0xbob"));
         assert!(!hop_forbidden("diff"));
         assert!(!hop_forbidden("field-iff-extra"));
+
+        super::set_reserved_channel_predicate(Some(|name| name == "custom-reserved"));
+        assert!(hop_forbidden("custom-reserved"));
+        assert!(!hop_forbidden("custom-open"));
+        super::set_reserved_channel_predicate(None);
+        assert!(!hop_forbidden("custom-reserved"));
     }
 
     struct Empty;

@@ -6,8 +6,8 @@
 //! on unnamed verbs, missing enrollment, dead-hand shapes, and mixed clocks.
 //!
 //! `highest-still-attesting-rank` and `named-successor-list` are named
-//! templates. `military-rank` and `corporate-succession` are aliases for
-//! those templates, not doctrine tables.
+//! templates. `corporate-succession` is an alias for `named-successor-list`,
+//! not a doctrine table.
 
 use std::collections::BTreeSet;
 
@@ -447,7 +447,7 @@ fn parse_will(src: &str) -> Result<Will, WillError> {
             "discover" => clauses.push(parse_discover(&tokens)?),
             "elect" => clauses.push(parse_elect(&tokens)?),
             "destroy" => clauses.push(parse_destroy(&tokens)?),
-            "highest-still-attesting-rank" | "military-rank" => {
+            "highest-still-attesting-rank" => {
                 clauses.push(parse_rank(&tokens)?);
             }
             "named-successor-list" | "corporate-succession" => {

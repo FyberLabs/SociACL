@@ -1,5 +1,9 @@
 # Changelog
 
+## sociacl 0.3.0
+
+- Removed deployment-specific identifier validation and will aliases; see extension hooks.
+
 ## sociacl 0.2.0 and sociacl-ids 0.12.0
 
 - **Breaking:** Account, forum, grant, and witness signatures use ES384. P-256

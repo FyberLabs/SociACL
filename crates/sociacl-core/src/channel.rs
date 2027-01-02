@@ -5,8 +5,8 @@
 //! friend. SociACL is the authority plane. The two compose. They do
 //! not merge names.
 //!
-//! Named public-safe kinds only. LightIFF, field IFF, waveforms, and
-//! challenge-response are not implemented here and must not be.
+//! Named public-safe kinds only. Reserved carrier strings are refused at
+//! parse time; deployments may add rules outside this crate.
 
 use crate::attestation::{Attestation, AttestationClaim};
 use crate::check::{CheckRequest, CheckResult};
@@ -31,8 +31,7 @@ impl AttestationChannel {
         match s {
             "convention-badge" => Ok(Self::ConventionBadge),
             "enrolled-station" => Ok(Self::EnrolledStation),
-            "lightiff" | "light-iff" | "field-iff" | "iff" | "waveform" | "frequency"
-            | "challenge-response" | "flash" | "ping" | "loud" | "nearby" | "proximity" => {
+            "flash" | "ping" | "loud" | "nearby" | "proximity" | "silence" | "saas" => {
                 Err(AttestationError::ForbiddenChannel(s.to_string()))
             }
             other => Err(AttestationError::UnnamedChannel(other.to_string())),

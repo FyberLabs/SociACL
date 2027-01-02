@@ -32,54 +32,6 @@ pub struct HopFrame {
     pub share_token: Option<String>,
 }
 
-/// Ids that look like LightIFF, field IFF, or a waveform token.
-/// Those products are not this channel.
-pub fn is_lightiff_shaped_id(id: &str) -> bool {
-    let s = id.trim().to_ascii_lowercase();
-    if s.is_empty() {
-        return false;
-    }
-    matches!(
-        s.as_str(),
-        "lightiff"
-            | "light-iff"
-            | "light_iff"
-            | "field-iff"
-            | "fieldiff"
-            | "field_iff"
-            | "iff"
-            | "waveform"
-            | "frequency"
-            | "challenge-response"
-            | "challengeresponse"
-    ) || s.contains("lightiff")
-        || s.contains("light-iff")
-        || s.contains("light_iff")
-        || s.contains("field-iff")
-        || s.starts_with("iff-")
-        || s.ends_with("-iff")
-}
-
-fn reject_lightiff_id(id: &NodeId) -> Result<(), AttestationError> {
-    if is_lightiff_shaped_id(id.as_str()) {
-        Err(AttestationError::ForbiddenChannel(id.as_str().to_string()))
-    } else {
-        Ok(())
-    }
-}
-
-fn reject_statement_ids(statement: &SocialLightStatement) -> Result<(), AttestationError> {
-    let att = &statement.attestation;
-    reject_lightiff_id(&att.issuer)?;
-    reject_lightiff_id(&att.subject)?;
-    reject_lightiff_id(&att.enrollment)?;
-    match &att.binding {
-        AttestationBinding::ObjectVersion { object, .. }
-        | AttestationBinding::Snapshot { object, .. } => reject_lightiff_id(object)?,
-    }
-    Ok(())
-}
-
 fn reject_unsigned(att: &Attestation) -> Result<(), AttestationError> {
     if att.signature.0 == [0u8; AttestationSig::LEN] {
         Err(AttestationError::UnsignedHopFrame)
@@ -173,7 +125,6 @@ impl SocialLightStatement {
     /// verify the signature against an enrollment.
     pub fn encode(&self) -> Result<Vec<u8>, AttestationError> {
         AttestationChannel::parse(self.channel.as_str())?;
-        reject_statement_ids(self)?;
         reject_unsigned(&self.attestation)?;
         let hop = HopFrame::accept(
             VERSION,
@@ -194,7 +145,6 @@ impl SocialLightStatement {
             attestation,
             share_token: hop.share_token,
         };
-        reject_statement_ids(&statement)?;
         reject_unsigned(&statement.attestation)?;
         Ok(statement)
     }

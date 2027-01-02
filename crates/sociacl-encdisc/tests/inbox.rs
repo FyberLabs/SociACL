@@ -219,7 +219,7 @@ fn one_lane_per_reader_and_not_per_device() {
     assert_eq!(
         lanes
             .admit(&RecipientInbox {
-                accessor: "itar".to_string(),
+                accessor: "flash".to_string(),
                 lane_id: "33".repeat(32),
             })
             .unwrap_err(),
@@ -232,7 +232,7 @@ fn one_lane_per_reader_and_not_per_device() {
     )
     .is_err());
     assert!(AuthenticatedWriterChannel::open_with_possession(
-        "lightiff",
+        "ping",
         secret.sea_pub(),
         &"11".repeat(64)
     )
@@ -637,8 +637,8 @@ fn writer_auth_runs_before_quotas_and_the_allowlist() {
     assert_eq!(bare_sig.decision.filter, InboxWriteFilter::WriterAuth);
     assert_unchanged(&state, &bare_sig);
 
-    let itar = WriterAppendProof {
-        writer: "itar".to_string(),
+    let reserved = WriterAppendProof {
+        writer: "flash".to_string(),
         writer_pub: desk.bob.sea_pub().to_string(),
         signature: desk.bob.sign_writer_append(&desk.entry.entry_id).unwrap(),
     };
@@ -648,7 +648,7 @@ fn writer_auth_runs_before_quotas_and_the_allowlist() {
         &state,
         10,
         &enrolled,
-        Some(&WriterAppendAuth::Signature(itar)),
+        Some(&WriterAppendAuth::Signature(reserved)),
         None,
     )
     .unwrap();
@@ -1183,7 +1183,7 @@ fn malformed_state_and_rows_fail_closed() {
     assert!(InboxWritePolicy::parse("named-writers").is_ok());
     assert!(InboxWritePolicy::parse("public").is_err());
     assert!(InboxLane::open("").is_err());
-    assert!(InboxLane::open("lightiff").is_err());
+    assert!(InboxLane::open("flash").is_err());
 
     let mut lanes = ReaderInboxes::default();
     assert_eq!(

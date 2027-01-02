@@ -41,17 +41,6 @@ fn parse_device_will_template() {
 }
 
 #[test]
-fn military_rank_alias_is_named_template_not_doctrine() {
-    let will =
-        Will::parse("will desk for object desk\nwritten-by alice\nmilitary-rank circle ops\n")
-            .unwrap();
-    assert!(matches!(
-        will.body.clauses[0],
-        WillClause::HighestStillAttestingRank { .. }
-    ));
-}
-
-#[test]
 fn corporate_succession_alias_is_named_successor_list() {
     let will = Will::parse(
         "will desk for object desk\nwritten-by alice\ncorporate-succession bob carol\n",
@@ -215,7 +204,6 @@ fn will_macro_names_are_unknown_check_predicates() {
         "highest-still-attesting-rank",
         "named-successor-list",
         "heir-template",
-        "military-rank",
         "corporate-succession",
     ] {
         plane.set_object_property(&doc, "predicate", name).unwrap();

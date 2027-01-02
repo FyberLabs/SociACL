@@ -1,8 +1,8 @@
 use sociacl_core::{
-    is_lightiff_shaped_id, Attestation, AttestationBinding, AttestationChannel, AttestationClaim,
-    AttestationError, AttestationSig, CheckRequest, EnrollmentKind, HolderSecret, HopFrame,
-    IssuerSecret, Plane, PredicateId, SocialLightStatement, SocialLightView, Timestamp, VerbError,
-    HOP_MAGIC, HOP_VERSION,
+    Attestation, AttestationBinding, AttestationChannel, AttestationClaim, AttestationError,
+    AttestationSig, CheckRequest, EnrollmentKind, HolderSecret, HopFrame, IssuerSecret, Plane,
+    PredicateId, SocialLightStatement, SocialLightView, Timestamp, VerbError, HOP_MAGIC,
+    HOP_VERSION,
 };
 
 fn enroll(plane: &mut Plane, issuer: &str, kind: EnrollmentKind) -> IssuerSecret {
@@ -200,51 +200,7 @@ fn forbidden_claim_and_unnamed_channel_fail() {
         AttestationError::ForbiddenChannel(_)
     ));
     assert!(matches!(
-        HopFrame::decode(&slhp_frame("lightiff", b"opaque", None)).unwrap_err(),
-        AttestationError::ForbiddenChannel(_)
-    ));
-}
-
-#[test]
-fn lightiff_shaped_ids_fail_closed() {
-    for id in [
-        "lightiff",
-        "light-iff",
-        "field-iff",
-        "iff",
-        "alice-lightiff",
-        "iff-station",
-        "badge-iff",
-    ] {
-        assert!(is_lightiff_shaped_id(id), "{id}");
-    }
-    assert!(!is_lightiff_shaped_id("alice"));
-    assert!(!is_lightiff_shaped_id("station-hall"));
-
-    let mut plane = Plane::new();
-    let alice = plane.add_person("alice").id;
-    plane.add_person("bob");
-    plane.add_object("doc", &alice);
-    let secret = enroll(&mut plane, "alice", EnrollmentKind::Principal);
-    let mut att = plane
-        .identity_attestation("alice", "bob", &"doc".into())
-        .unwrap()
-        .sign(&secret);
-    att.issuer = "lightiff".into();
-    att.enrollment = "lightiff".into();
-    let light = SocialLightStatement::convention_badge(att);
-    assert!(matches!(
-        light.encode().unwrap_err(),
-        AttestationError::ForbiddenChannel(_)
-    ));
-
-    assert!(matches!(
-        SocialLightStatement::decode(&slhp_frame(
-            "convention-badge",
-            &att_bytes("field-iff", "identity-live"),
-            None
-        ))
-        .unwrap_err(),
+        HopFrame::decode(&slhp_frame("saas", b"opaque", None)).unwrap_err(),
         AttestationError::ForbiddenChannel(_)
     ));
 }

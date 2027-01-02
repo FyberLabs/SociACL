@@ -1,14 +1,5 @@
 {
   "exact": [
-    "lightiff",
-    "light-iff",
-    "light_iff",
-    "field-iff",
-    "fieldiff",
-    "field_iff",
-    "iff",
-    "waveform",
-    "itar",
     "saas",
     "flash",
     "ping",
@@ -16,12 +7,7 @@
     "loud",
     "silence"
   ],
-  "contains": [
-    "lightiff",
-    "light-iff",
-    "light_iff",
-    "itar"
-  ],
+  "contains": [],
   "possession": {
     "writer": "B8Iw0gtay4TidRJFz-psZiiSvPhIagGBJ6peFgSab92KtTJtD2m1twjrWVq07W72.VXew2zvL1KCoQwbgM272XDt5lJ-HO1s00bZo_utEFDolv-B53EvsNuguh65kJBnp",
     "writerPub": "B8Iw0gtay4TidRJFz-psZiiSvPhIagGBJ6peFgSab92KtTJtD2m1twjrWVq07W72.VXew2zvL1KCoQwbgM272XDt5lJ-HO1s00bZo_utEFDolv-B53EvsNuguh65kJBnp",
