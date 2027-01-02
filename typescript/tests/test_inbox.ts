@@ -202,7 +202,7 @@ test("writer channel brand is unforgeable", () => {
     ),
   );
   assert.throws(() =>
-    AuthenticatedWriterChannel.openWithPossession("itar", pub, names.possession.signature),
+    AuthenticatedWriterChannel.openWithPossession("flash", pub, names.possession.signature),
   );
   for (const name of names.exact) {
     assert.equal(writerNameForbidden(name), true, name);
@@ -216,5 +216,5 @@ test("writer channel brand is unforgeable", () => {
   assert.equal(writerNameForbidden("field-iff-extra"), false);
   assert.equal(writerNameForbidden("0xbob"), false);
   assert.equal(writerNameForbidden(" Flash "), true);
-  assert.equal(writerNameForbidden("ITAR"), true);
+  assert.equal(writerNameForbidden(" SaaS "), true);
 });

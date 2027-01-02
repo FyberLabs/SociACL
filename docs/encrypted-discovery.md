@@ -20,6 +20,10 @@ Light Check stays `CHECK(see, object, accessor)` at `now`.
 - `meta`, dest-ACL souls, and `UrlLeaf` fail closed.
 - This page adds no verb. `crates/sociacl-gun` evaluates plaintext `MeshSeeGrant` rows, plaintext `MeshPostGrant` rows (`checkPost`), and direct group and circle membership. A wrap is not an input to that check. An inbox delivery is not a grant.
 
+## Reserved channel and writer names
+
+`vectors/encrypted-discovery/forbidden-names.json` lists public reserved strings: `saas`, `flash`, `ping`, `nearby`, `loud`, and `silence`. The Rust reference crate and the TypeScript contract load that file for inbox writers, lane ids, accessors, and hop factors. A deployment may register additional reserved names with `set_reserved_channel_predicate` in `crates/sociacl-encdisc` (exported from the crate root). That optional `fn(&str) -> bool` runs after the shared list on the trimmed lowercase string; when it returns true, the name is refused the same way as a built-in reserved name. Clear it with `None`. Integrations that do not use the Rust crate should mirror the vector file and apply their own predicate in application code.
+
 Plaintext dest ACL today is a `MeshSeeGrant` on a `GunAclEdge` (`hamState`) at `grantSoul(owner, object, accessor)`, under `aclSoul(owner)`:
 
 ```

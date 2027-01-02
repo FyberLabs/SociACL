@@ -233,8 +233,9 @@ pub use rotation::{
 };
 pub use sea::{sign_sea, verify_sea};
 pub use see::{
-    check_group_see, check_opened_grant, hop_forbidden, CheckResult, GroupPredicate, HandoffHint,
-    HopFactor, IdentitySeeGrant, MeshMembership, ObjectSetName, PresentedGroup, SeeGraph,
+    check_group_see, check_opened_grant, hop_forbidden, set_reserved_channel_predicate,
+    CheckResult, GroupPredicate, HandoffHint, HopFactor, IdentitySeeGrant, MeshMembership,
+    ObjectSetName, PresentedGroup, SeeGraph,
 };
 pub use store_write::{
     resolve_store_account, sign_store_write, store_write_message, verify_store_write,

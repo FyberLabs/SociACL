@@ -19,14 +19,7 @@ fn named_channels_only() {
         AttestationChannel::parse("enrolled-station").unwrap(),
         AttestationChannel::EnrolledStation
     );
-    for s in [
-        "lightiff",
-        "field-iff",
-        "waveform",
-        "flash",
-        "ping",
-        "nearby",
-    ] {
+    for s in ["flash", "ping", "nearby", "saas", "loud", "silence"] {
         assert!(
             matches!(
                 AttestationChannel::parse(s),

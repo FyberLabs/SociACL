@@ -2574,7 +2574,7 @@ mod tests {
             unsafe {
                 sociacl_social_light_encode(
                     plane,
-                    c("lightiff").as_ptr(),
+                    c("ping").as_ptr(),
                     sk.as_ptr(),
                     sk.len(),
                     c("alice").as_ptr(),
