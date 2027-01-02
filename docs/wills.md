@@ -21,7 +21,7 @@ highest-still-attesting-rank circle <id>
 named-successor-list <id>+
 ```
 
-`military-rank` is an alias for `highest-still-attesting-rank`. `corporate-succession` is an alias for `named-successor-list`. They are named instances, not doctrine tables. Circle order is jointly stated `in-circle` time, then node id. Rank numbers are not loaded from anywhere.
+`corporate-succession` is an alias for `named-successor-list`. It is a named instance, not a doctrine table. Circle order is jointly stated `in-circle` time, then node id. Rank numbers are not loaded from anywhere.
 
 A will may contain both clocks. Remint stays on keep-operating. Elect stays on Elect. That is composition, not a mix.
 

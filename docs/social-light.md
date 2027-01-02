@@ -2,7 +2,7 @@
 
 Social Light is a named attestation channel on SociACL. It is not a verb, a grant, a friend, or a product folder of this repository.
 
-[FyberLabs/socialight](https://github.com/FyberLabs/socialight) is the sibling that owns delivery: badge and station nodes, hops, and later radio or optical carriers. That repo's `socialight-hop` crate published hop frame v1 (`SLHP`). This repository consumes that exact layout. It verifies the attestation bytes and evaluates Check / Remint / Discover. The names stay split. Do not merge them. There is no FyberLabs/SocialLight software repo.
+[FyberLabs/socialight](https://github.com/FyberLabs/socialight) is the sibling that owns delivery: badge and station nodes, hops, and later radio or optical carriers. That repo's `socialight-hop` crate published hop frame v1 (`SLHP`). This repository consumes that exact layout. It verifies the attestation bytes and evaluates Check / Remint / Discover. The two projects use distinct names. There is no FyberLabs/SocialLight software repo.
 
 `crates/social-light` is a local in-process lab in this tree. It is not socialight and it is not pulled from that repo. socialight delivers. SociACL verifies.
 
@@ -22,25 +22,21 @@ socialight's 2026-03-29 notes still describe a hosted control plane and an optic
 
 ## Ancestor hardware
 
-FyberLabs/FlexModule (2014) is a light-plus-radio convention badge. Cite it as ancestor hardware. Do not port Diptrace boards. No BOM is defined here. FlexModule reachability is not a friend edge.
+FyberLabs/FlexModule (2014) is a light-plus-radio convention badge and the ancestor of this badge hardware. No BOM is defined here. FlexModule reachability is not a friend edge.
 
-The FyberLabs website mentions Social Light as a convention badge. Leave the site alone.
+The FyberLabs website describes Social Light as a convention badge.
 
-Panopticon listed Social Light as not started. Do not add a Panopticon product folder or SaaS here.
-
-Signal-based identification is out of scope and not implemented. No waveforms, frequencies, challenge-response, or export-controlled content.
-
-## Product law
+## Authorization rules
 
 A flash, badge ping, or radio hop is a carrier. It is not a grant, friend, heir, or owner.
 
 - Check may use a statement as a factor on an already-named predicate.
-- s3r.ch mesh Check names this `HopFactor` on `checkSee(..., hint?, hop?)` in [s3rch-check.d.ts](s3rch-check.d.ts). The `object` is a `GunFeedNode` id or a held claim id itself (`ens:…` / `unstoppable:…` / `fc:…` / `lens:…` / `rss3:…` on `GunUserNode.indicators`). Do not invent `s3rch/users/<wallet>/claims/…`. Hop missing does not fail. Hop alone never allows. Hop never mints a grant. `acceptHop` / `decodeHop` do not verify (mirror `acceptHint`). URL handoffs stay `HandoffHint`. See [gun.md](gun.md).
+- s3r.ch mesh Check names this `HopFactor` on `checkSee(..., hint?, hop?)` in [s3rch-check.d.ts](s3rch-check.d.ts). The `object` is a `GunFeedNode` id or a held claim id itself (`ens:…` / `unstoppable:…` / `fc:…` / `lens:…` / `rss3:…` on `GunUserNode.indicators`). Clients use the existing id rather than constructing one such as `s3rch/users/<wallet>/claims/…`. Hop missing does not fail. Hop alone never allows. Hop never mints a grant. `acceptHop` / `decodeHop` do not verify (mirror `acceptHint`). URL handoffs stay `HandoffHint`. See [gun.md](gun.md).
 - Remint may use enrolled-station liveness for a principal the ACL already names.
 - Discover may report a living badge principal and an optional voluntary share-token.
 - Elect from a flash always fails. Silence does not Elect.
 - Nearby is not a grant. Hearing a frame does not mint a friend.
-- No SaaS. MIT.
+- Social Light is distributed under the MIT license.
 
 ## Interface
 
@@ -90,10 +86,10 @@ Named channels only:
 Fail closed on:
 
 - unnamed channel
-- forbidden channel (`lightiff`, `flash`, `ping`, `nearby`, …)
+- forbidden channel (`flash`, `ping`, `nearby`, …)
 - forbidden claim (`flash`, `ping`, `loud`, `silence`, …)
 - unsigned statement (64 zero bytes is not a signature)
-- Reserved identification ids (`lightiff`, `field-iff`, `iff`, `*-iff`, `iff-*`)
+- Reserved identification channel names
 - forged signature at verify time (`sociacl-core` owns verify)
 
 `social-light` owns delivery of the bytes. `sociacl-core` owns verify.
@@ -111,10 +107,6 @@ python/sociacl                       thin ctypes of the C ABI
 
 C matches `sociacl.h` style. Elect is visible and always fails (`sociacl_social_light_elect`). Python wraps the same calls.
 
-## What this PR does not do
+## Scope
 
-- Clone or vendor FyberLabs/socialight
-- Rewrite the FyberLabs website
-- Add billing, accounts, or a control-plane server
-- Grow FlexModule hardware
-- Implement signal-based identification
+This repository does not vendor FyberLabs/socialight and does not provide billing, accounts, or a control-plane server.

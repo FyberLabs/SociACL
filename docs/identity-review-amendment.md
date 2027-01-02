@@ -444,7 +444,7 @@ pinned runtime dependencies. Release builds have read-only repository access,
 disable dependency lifecycle scripts and checkout credentials, and require the
 tagged commit to be on protected `master`. Only the artifact publishing job has
 write permission; it executes no package source. Branch protection still needs
-repository configuration before a release; this PR does not change admin settings.
+repository configuration before a release.
 
 The source audit and persisted-ID inventory prerequisite are recorded in the
 [migration roadmap](identity-migration-roadmap.md). Consumer migrations and

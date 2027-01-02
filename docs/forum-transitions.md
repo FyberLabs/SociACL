@@ -29,7 +29,7 @@ and require a current Check. All operations leave the admitted owner unchanged. 
 
 The in-memory offer store has the graph's lifetime. After a restart, applications
 must reconstruct it from authenticated, ordered history through the same
-transitions; raw persisted rows cannot be inserted as trusted offers. This PR
+transitions; raw persisted rows cannot be inserted as trusted offers. SociACL
 does not provide a durable replay adapter or remove s3r.ch's existing copies.
 
 Shared vectors are `vectors/mesh/forum-transitions.json`, with canonical ids in
